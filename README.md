@@ -169,3 +169,7 @@ Follow [AGENTS.md](AGENTS.md) and the installed Next.js documentation when chang
 5. **Install app** ခလုတ်ကို သုံးပါ။ iPhone/iPad တွင် Safari → Share → Add to Home Screen ဖြင့် ထည့်သွင်းနိုင်ပါသည်။
 
 အသေးစိတ်အတွက် [လုပ်ဆောင်ချက်များ](FEATURES.md#myanmar) နှင့် [အသုံးပြုသူလမ်းညွှန်](USER_GUIDE.md#myanmar) ကို ဖတ်ပါ။ ပလက်ဖောင်းအတွင်း ငွေပေးချေမှု၊ escrow နှင့် ပို့ဆောင်ရေး မပါဝင်ပါ။
+
+## Optional merchant storefronts
+
+WL-01 adds registered platform subdomains and a membership-protected `/manage` shell. White-label routing defaults off. See the [operator guide](docs/white-label/README.md) for disposable XYZ and ABC fixtures, authorization, rollout and rollback, and the [implementation status](docs/white-label/status.md) for validation and remaining work.
