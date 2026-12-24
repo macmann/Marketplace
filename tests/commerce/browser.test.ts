@@ -70,7 +70,10 @@ test("host-only login, denial, suspension, recovery and logout", async () => {
   await page.getByText(/OWNER/).waitFor();
   await capture("manage");
   await page.goto(a + "/manage");
-  assert.equal(await page.locator("h1").innerText(), "Merchant sign in");
+  assert.match(
+    await page.locator("h1").innerText(),
+    /Merchant sign in|ဆိုင်အကောင့်ဝင်ရန်/,
+  );
   const [actor] = await query(
     "SELECT id FROM users WHERE email='operator@wl.invalid'",
   );
@@ -82,7 +85,7 @@ test("host-only login, denial, suspension, recovery and logout", async () => {
     await administer(actor.id, { slug: "xyz", action: "ACTIVE" });
   }
   await page.goto(x + "/manage");
-  await page.locator("button").click();
+  await page.locator("button[name=logout]").click();
   await page.getByText("Merchant sign in").waitFor();
 });
 test("ordinary marketplace login stays on the root host", async () => {
