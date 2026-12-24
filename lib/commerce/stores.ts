@@ -23,8 +23,8 @@ export const permissions = {
   FULFILMENT: read,
   VIEWER: read,
 } as const;
-type Role = keyof typeof permissions;
-type Store = {
+export type Role = keyof typeof permissions;
+export type Store = {
   id: string;
   slug: string;
   hostname: string;
@@ -48,7 +48,7 @@ export async function resolve(raw: string) {
   const [store] = await query<Store>(lookup, [host.hostname]);
   return store ? Object.freeze(store) : null;
 }
-async function transaction<T>(
+export async function transaction<T>(
   actor: string,
   work: (
     db: PoolClient,
@@ -88,7 +88,7 @@ type Member = {
   role: Role;
   status: "ACTIVE" | "SUSPENDED" | "REVOKED";
 };
-async function membership(
+export async function membership(
   db: PoolClient,
   store: string,
   actor: string,
@@ -219,6 +219,32 @@ export function administer(actor: string, c: Command) {
     return id;
   });
 }
+export async function authorizeStore(
+  db: PoolClient,
+  store: Readonly<Store>,
+  actor: string,
+  writes: boolean,
+) {
+  await db.query(
+    "SELECT id FROM stores WHERE id=$1 " +
+      (writes ? "FOR UPDATE" : "FOR SHARE"),
+    [store.id],
+  );
+  const [current] = (
+    await db.query<Store>(lookup + " AND s.id=$2", [store.hostname, store.id])
+  ).rows;
+  if (!current || classify(current.hostname).kind !== "STOREFRONT")
+    throw Error("Denied");
+  const [m] = (
+    await db.query<{ role: Role; id: string; name: string }>(
+      `SELECT m.id,m.role,u.name FROM store_memberships m JOIN users u ON u.id=m.user_id
+ WHERE m.store_id=$1 AND m.user_id=$2 AND m.status='ACTIVE' AND NOT u.suspended AND u.deleted_at IS NULL`,
+      [current.id, actor],
+    )
+  ).rows;
+  if (!m) throw Error("denied");
+  return { current, m };
+}
 type Operation =
   | { action: "rename"; name: string }
   | { action: "read" | "members" | "audit" }
@@ -232,23 +258,7 @@ export function manage(
   return transaction(actor, async (db, audit) => {
     // Serialize writes before reading membership, including concurrent owner changes.
     const writes = ["member", "settings", "rename"].includes(op.action);
-    await db.query(
-      "SELECT id FROM stores WHERE id=$1 " +
-        (writes ? "FOR UPDATE" : "FOR SHARE"),
-      [store.id],
-    );
-    const [current] = (
-      await db.query<Store>(lookup + " AND s.id=$2", [store.hostname, store.id])
-    ).rows;
-    if (!current || classify(current.hostname).kind !== "STOREFRONT")
-      throw Error("Denied");
-    const [m] = (
-      await db.query<{ role: Role; id: string; name: string }>(
-        `SELECT m.id,m.role,u.name FROM store_memberships m JOIN users u ON u.id=m.user_id
- WHERE m.store_id=$1 AND m.user_id=$2 AND m.status='ACTIVE' AND NOT u.suspended AND u.deleted_at IS NULL`,
-        [current.id, actor],
-      )
-    ).rows;
+    const { current, m } = await authorizeStore(db, store, actor, writes);
     const needed = {
       rename: "store.update",
       read: "store.read",
@@ -290,7 +300,7 @@ export function manage(
     }
     if (op.action === "rename") {
       await db.query(
-        "UPDATE stores SET display_name=$2,updated_at=now() WHERE id=$1",
+        "UPDATE stores SET display_name=$2,brand_revision=brand_revision+1,updated_at=now() WHERE id=$1",
         [current.id, op.name],
       );
       await audit(current.id, "rename", current.id, {
@@ -299,7 +309,7 @@ export function manage(
     }
     if (op.action === "settings") {
       await db.query(
-        "UPDATE stores SET locale=$2,description=$3,accent=$4,updated_at=now() WHERE id=$1",
+        "UPDATE stores SET locale=$2,description=$3,accent=$4,brand_revision=brand_revision+1,updated_at=now() WHERE id=$1",
         [current.id, op.locale, op.description, op.accent],
       );
       await audit(current.id, "settings", current.id, {

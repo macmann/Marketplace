@@ -23,7 +23,7 @@ try {
   ]) {
     const email = name + "@wl.invalid";
     const [user] = await query(
-      "INSERT INTO users(name,email,password_hash,role) VALUES($1,$2,$3,$4) ON CONFLICT(email) DO UPDATE SET password_hash=excluded.password_hash RETURNING id",
+      "INSERT INTO users(name,email,password_hash,role,email_verified) VALUES($1,$2,$3,$4,true) ON CONFLICT(email) DO UPDATE SET password_hash=excluded.password_hash,email_verified=true RETURNING id",
       [
         name,
         email,
