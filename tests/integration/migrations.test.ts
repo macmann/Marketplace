@@ -42,7 +42,28 @@ test("versioned migrations adopt original data, repeat safely, and reject change
     } = await scoped.query(
       "INSERT INTO users(email,password_hash,name) VALUES('original@example.test','original-hash','Original member') RETURNING id",
     );
+    await scoped.query(
+      "INSERT INTO categories(id,name_en,name_my) VALUES('original','Original','Original')",
+    );
+    await scoped.query(
+      "INSERT INTO locations(id,name_en,name_my,kind) VALUES('original','Original','Original','CITY')",
+    );
+    const {
+      rows: [listing],
+    } = await scoped.query(
+      "INSERT INTO listings(seller_id,category_id,location_id,title,description,listing_type,price,condition) VALUES($1,'original','original','Original item','Existing','SALE',100,'GOOD') RETURNING id",
+      [original.id],
+    );
     assert.equal((await migrate()).code, 0);
+    assert.deepEqual(
+      (
+        await scoped.query(
+          "SELECT seller_id,title,price FROM listings WHERE id=$1",
+          [listing.id],
+        )
+      ).rows,
+      [{ seller_id: original.id, title: "Original item", price: "100" }],
+    );
     const {
       rows: [upgraded],
     } = await scoped.query("SELECT * FROM users WHERE id=$1", [original.id]);
