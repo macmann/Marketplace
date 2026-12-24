@@ -1,4 +1,6 @@
-# WL-01 operator guide
+# Store foundation and operator tools
+
+For the current onboarding, publication, email and branding workflows see the [WL-02 guide](wl-02/README.md) and [latest validation](wl-02/status.md).
 
 ## Try two stores locally
 
@@ -77,19 +79,19 @@ The shared database retains existing users and individual listings. Migration 01
 | STAFF, FULFILMENT, VIEWER | Yes | No | No | No |
 | Nonmember, including platform roles | No | No | No | No |
 
-The shell is read-only. Mutations are service operations. Store owners may add other owners. Management locks the store before rechecking the host, user and ACTIVE membership. All service membership writes serialize on that row and roll back if no active owner remains. REVOKED and SUSPENDED lose access immediately on the next request. Global account suspension or deletion also removes access. Direct database writes bypass application rules. Restrict SQL access to trusted processes. No RLS is claimed. A later RLS rollout needs separate non-owner runtime roles, transaction-local context, explicit worker and operator policies and pool reuse tests.
+The management portal supports profile edits and owner-led team management. Use verified invitations for new members and deliberate transfers. Existing platform recovery tools remain privileged. Management locks the store before rechecking the host, user and ACTIVE membership. All service membership writes serialize on that row and roll back if no active owner remains. REVOKED and SUSPENDED lose access immediately on the next request. Global account suspension or deletion also removes access. Direct database writes bypass application rules. Restrict SQL access to trusted processes. No RLS is claimed. A later RLS rollout needs separate non-owner runtime roles, transaction-local context, explicit worker and operator policies and pool reuse tests.
 
 Proxy normalizes Host, handles one trailing dot and numeric ports, and ignores forwarded host and client tenant claims. Root and www bypass tenant SQL. Localhost and IPv4 loopback support local health checks. With routing off, unrelated legacy hosts continue to reach the marketplace. With routing on, only the configured marketplace origin is additionally allowed outside the platform namespace. Only one nonreserved DNS label under the root is eligible for lookup. Only / and /manage are routed on merchant hosts. The server supplies the view marker and resolves the original hostname against a verified active domain and ACTIVE store. Unknown or inactive stores return 404. No shared tenant cache. Public HTML is escaped and private/no-store. Merchant email login uses the marketplace password verifier, rate limits and host-only HTTP-only session cookie. Form submissions require a matching Origin. No shared parent-domain cookie or cross-domain SSO. A valid session alone never grants merchant access.
 
 ## Rollout and rollback
 
-1. Back up PostgreSQL and rehearse restore. Validate the existing marketplace, media worker and Redis configuration in staging. Run migration 011 through the existing checksum runner with the feature disabled. Use matching web and tools image revisions.
+1. Back up PostgreSQL and rehearse restore. Validate the existing marketplace, media worker and Redis configuration in staging. Run migrations through 012 through the existing checksum runner with the feature disabled. Use matching web and tools image revisions.
 2. Keep APP_URL at the canonical HTTPS marketplace origin. Set PLATFORM_ROOT_DOMAIN to the lowercase base name without scheme, wildcard, trailing dot or port (default zaysine.online). Use COOKIE_SECURE=true. Keep WHITE_LABEL_ENABLED=false until staging checks pass. Only literal true and false are accepted.
 3. For public access provision explicit host records or wildcard DNS and wildcard TLS plus apex coverage. Keep the existing apex and www router. In Coolify/Traefik preserve Host, reject conflicting forwarded headers, overwrite forwarded IP and protocol, block direct backend access and validate the expected public hosts. Give explicit infrastructure routes priority and exclude reserved hosts from merchant routing, especially vpn.zaysine.online. Preserve its DNS, certificates and routing. With Cloudflare use strict end-to-end TLS and bypass edge caching for merchant HTML and management.
 4. Enable all participating replicas and operator tools together behind restricted ingress. Create, activate and check a pilot store. Verify root login and discovery, health and readiness, unknown domains, sign-out, session isolation and suspension before expanding traffic. Monitor database latency, pool saturation, denied requests and audit rows. No production changes are performed by this guide.
 5. For recovery close merchant ingress first, turn the flag off on every replica and tool, restart and verify the marketplace and workers. Roll back application images if needed. Keep the additive schema, migration history, ownership and events. Disabling does not erase data or invalidate existing sessions. Revoke compromised sessions separately. Restoring an old backup can lose subsequent marketplace writes.
 
-## Future interfaces and WL-02
+## Future interfaces
 
 Keep HTTP parsing and serializers outside commerce services. Proposed /api/v1/storefront returns a public allowlist of name, description, locale, currency and accent after the same domain checks. Proposed /api/v1/stores/{id}/... requires verified platform authentication and server-side authorization for that exact active store and operation. Derive the actor from the session or future validated token. Return 404 for undiscoverable resources and 403 for denied actions on known resources. Version incompatible changes separately. Android, iOS, merchant apps, mall, standalone stores and delegated AI clients must use the same checks. Package names and embedded UUIDs grant no privileges.
 
@@ -97,4 +99,4 @@ Products, variants, stock, orders, payments, fulfilment, promotions, store/custo
 
 See [the native design](../native-store-builder.md). Bind permanent Android package and iOS bundle identities to the store UUID independently of historical domains. Store mutable branding as versioned revisions. Record immutable releases with revision, build metadata and artifact digests. Signing profiles should reference external secret storage. No native build, mobile auth, custom domain proof, checkout or inventory ships here.
 
-WL-02 should add merchant onboarding, owner transfer and invitations, self-service profile editing, localized management, and review of account recovery and operator access before expanding permissions.
+WL-02 implements onboarding and merchant management. Keep account recovery and operator access under review before expanding permissions.

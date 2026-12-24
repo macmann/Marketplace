@@ -172,4 +172,4 @@ Follow [AGENTS.md](AGENTS.md) and the installed Next.js documentation when chang
 
 ## Optional merchant storefronts
 
-WL-01 adds registered platform subdomains and a membership-protected `/manage` shell. White-label routing defaults off. See the [operator guide](docs/white-label/README.md) for disposable XYZ and ABC fixtures, authorization, rollout and rollback, and the [implementation status](docs/white-label/status.md) for validation and remaining work.
+WL-02 adds assisted and self-service onboarding, review, verified invitations and merchant branding to the WL-01 subdomains. See [merchant and operator instructions](docs/white-label/wl-02/README.md) and [validation](docs/white-label/wl-02/status.md). White-label routing defaults off. See the [operator guide](docs/white-label/README.md) for disposable XYZ and ABC fixtures, authorization, rollout and rollback, and the [historical WL-01 status](docs/white-label/status.md) for validation and remaining work.
