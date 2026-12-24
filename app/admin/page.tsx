@@ -102,6 +102,9 @@ export default async function Admin({
   return (
     <section className="wrap page">
       <h1>{ui("Marketplace administration")}</h1>
+      {u.role === "ADMIN" && process.env.WHITE_LABEL_ENABLED === "true" && (
+        <a href="/admin/merchants">Merchants · ဆိုင်များ</a>
+      )}
       <Notice error={f.error} />
       {canModerate && (
         <form className="panel filter-row">

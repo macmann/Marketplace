@@ -3,6 +3,12 @@ import { classify } from "./lib/commerce/host";
 export function proxy(request: NextRequest) {
   const host = classify(request.headers.get("host") ?? "");
   const path = request.nextUrl.pathname;
+  if (
+    host.kind === "STOREFRONT" &&
+    path === "/merchant.js" &&
+    request.method === "GET"
+  )
+    return NextResponse.next();
   // Next image optimizer creates a hostless internal request for the public logo.
   if (!request.headers.has("host") && path === "/zaysine-logo.webp")
     return NextResponse.next();

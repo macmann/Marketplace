@@ -124,6 +124,15 @@ export default async function Layout({
               </Link>
               <p>{t.about}</p>
               <Link href="/safety">{r.safety}</Link>
+              {process.env.WHITE_LABEL_ENABLED === "true" && (
+                <a href="/open-store">
+                  {lang === "my"
+                    ? "ကျွန်ုပ်၏ဆိုင်များ"
+                    : process.env.MERCHANT_SELF_REGISTRATION_ENABLED === "true"
+                      ? "Open a store"
+                      : "My stores"}
+                </a>
+              )}
             </div>
             <div>
               <strong>{t.tagline}</strong>
