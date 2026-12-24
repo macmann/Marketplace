@@ -1,3 +1,4 @@
+import { compare } from "bcryptjs";
 import { cookies, headers } from "next/headers";
 import { createHash, randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
@@ -70,4 +71,17 @@ export async function authRateLimit(email: string) {
   /* Coolify must overwrite X-Forwarded-For. */ const ip =
     h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
   await rateLimit("auth-ip:" + digest(ip), 50, 900);
+}
+
+export async function passwordUser(email: string, password: string) {
+  const [user] = await query(
+    "SELECT id,password_hash FROM users WHERE email=$1 AND NOT suspended AND deleted_at IS NULL",
+    [email],
+  );
+  const valid = await compare(
+    password,
+    user?.password_hash ??
+      "$2b$12$C6UzMDM.H6dfI/f/IKcEe.9wSa8UhUaRrYbtk3g.Qj6h1Z0qWzYMe",
+  );
+  return valid && user?.password_hash ? { id: user.id as string } : null;
 }

@@ -2,7 +2,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { hash, compare } from "bcryptjs";
+import { hash } from "bcryptjs";
 import { query, pool } from "@/lib/db";
 import {
   requireUser,
@@ -10,6 +10,7 @@ import {
   currentUser,
   createSession,
   authRateLimit,
+  passwordUser,
   rateLimit,
   digest,
 } from "@/lib/auth";
@@ -72,14 +73,8 @@ export async function login(f: FormData) {
   } catch {
     fail("/login", "Too many attempts. Try again later.");
   }
-  const [u] = await query("SELECT * FROM users WHERE email=$1", [email]);
-  const valid = await compare(
-    value(f, "password"),
-    u?.password_hash ??
-      "$2b$12$C6UzMDM.H6dfI/f/IKcEe.9wSa8UhUaRrYbtk3g.Qj6h1Z0qWzYMe",
-  );
-  if (!u || !valid || u.suspended)
-    fail("/login", "Email or password is incorrect.");
+  const u = await passwordUser(email, value(f, "password"));
+  if (!u) fail("/login", "Email or password is incorrect.");
   await createSession(u.id);
   redirect("/account");
 }

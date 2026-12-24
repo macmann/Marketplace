@@ -3,6 +3,18 @@ const config: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
   experimental: { serverActions: { bodySizeLimit: "25mb" } },
+  // Keep the destination relative even on loopback-bound standalone servers.
+  async rewrites() {
+    return {
+      beforeFiles: ["/", "/manage"].map((source) => ({
+        source,
+        has: [{ type: "header" as const, key: "x-store-view" }],
+        destination: "/tenant",
+      })),
+      afterFiles: [],
+      fallback: [],
+    };
+  },
   async headers() {
     return [
       {

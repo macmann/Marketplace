@@ -4,6 +4,8 @@ x-app-env: &app-env
   REDIS_URL: ${REDIS_URL:?Set REDIS_URL to the shared Redis connection URL}
   REDIS_KEY_PREFIX: ${REDIS_KEY_PREFIX:-marketplace}
   APP_URL: ${APP_URL:?Set APP_URL to your public HTTPS URL}
+  WHITE_LABEL_ENABLED: ${WHITE_LABEL_ENABLED:-false}
+  PLATFORM_ROOT_DOMAIN: ${PLATFORM_ROOT_DOMAIN:-zaysine.online}
   COOKIE_SECURE: ${COOKIE_SECURE:-true}
   UPLOAD_DIR: /app/uploads
   TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}

@@ -1,0 +1,28 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { classify } from "./lib/commerce/host";
+export function proxy(request: NextRequest) {
+  const host = classify(request.headers.get("host") ?? "");
+  const path = request.nextUrl.pathname;
+  // Next image optimizer creates a hostless internal request for the public logo.
+  if (!request.headers.has("host") && path === "/zaysine-logo.webp")
+    return NextResponse.next();
+  if (host.kind === "MARKETPLACE" && path !== "/tenant") {
+    if (!request.headers.has("x-store-view")) return NextResponse.next();
+    const headers = new Headers(request.headers);
+    headers.delete("x-store-view");
+    return NextResponse.next({ request: { headers } });
+  }
+  if (
+    host.kind === "STOREFRONT" &&
+    (path === "/" || path === "/manage") &&
+    !request.headers.has("next-action")
+  ) {
+    const headers = new Headers(request.headers);
+    headers.set("x-store-view", path);
+    return NextResponse.next({ request: { headers } });
+  }
+  return new NextResponse("Not found", {
+    status: 404,
+    headers: { "Cache-Control": "private, no-store" },
+  });
+}
