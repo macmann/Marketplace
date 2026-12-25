@@ -36,12 +36,12 @@ export type Store = {
   timezone: string;
   accent: string;
 };
-const lookup = `SELECT s.id,s.slug,d.hostname,s.status,s.display_name,s.description,s.locale,s.currency,s.timezone,s.accent
- FROM store_domains d JOIN stores s ON s.id=d.store_id
- WHERE d.hostname=$1 AND d.active AND d.verified_at IS NOT NULL AND s.status='ACTIVE'
+export const eligibleStore = ` FROM store_domains d JOIN stores s ON s.id=d.store_id
+ WHERE d.active AND d.verified_at IS NOT NULL AND s.status='ACTIVE'
  AND EXISTS (SELECT 1 FROM store_memberships owner JOIN users account ON account.id=owner.user_id
  WHERE owner.store_id=s.id AND owner.role='OWNER' AND owner.status='ACTIVE'
  AND NOT account.suspended AND account.deleted_at IS NULL)`;
+const lookup = `SELECT s.id,s.slug,d.hostname,s.status,s.display_name,s.description,s.locale,s.currency,s.timezone,s.accent ${eligibleStore} AND d.hostname=$1`;
 export async function resolve(raw: string) {
   const host = classify(raw);
   if (host.kind !== "STOREFRONT") return null;

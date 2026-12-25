@@ -3,6 +3,9 @@ import { classify } from "./lib/commerce/host";
 export function proxy(request: NextRequest) {
   const host = classify(request.headers.get("host") ?? "");
   const path = request.nextUrl.pathname;
+  // v1 validates the configured API origin itself, including on reserved hosts.
+  if (path === "/api/v1" || path.startsWith("/api/v1/"))
+    return NextResponse.next();
   if (
     host.kind === "STOREFRONT" &&
     path === "/merchant.js" &&

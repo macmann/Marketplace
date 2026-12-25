@@ -2,7 +2,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { hash } from "bcryptjs";
 import { query, pool } from "@/lib/db";
 import {
   requireUser,
@@ -11,6 +10,7 @@ import {
   createSession,
   authRateLimit,
   passwordUser,
+  createPasswordAccount,
   rateLimit,
   digest,
 } from "@/lib/auth";
@@ -49,16 +49,13 @@ export async function register(f: FormData) {
   let id: string;
   try {
     await authRateLimit(a.email);
-    const rows = await query(
-      "INSERT INTO users(email,password_hash,name) VALUES($1,$2,$3) ON CONFLICT(email) DO NOTHING RETURNING id",
-      [a.email, await hash(a.password, 12), a.name],
-    );
-    if (!rows.length)
+    const created = await createPasswordAccount(a);
+    if (!created)
       fail(
         "/register",
         "Unable to create an account with these details. Try logging in.",
       );
-    id = rows[0].id;
+    id = created;
   } catch (e) {
     if (e instanceof Error && e.message === "NEXT_REDIRECT") throw e;
     fail("/register", "Registration unavailable. Please try again later.");

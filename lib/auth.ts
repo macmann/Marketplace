@@ -1,9 +1,10 @@
-import { compare } from "bcryptjs";
+import { compare, hash } from "bcryptjs";
 import { cookies, headers } from "next/headers";
 import { createHash, randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { permits, type Permission } from "./permissions";
 import { query } from "./db";
+import type { PoolClient } from "pg";
 export type User = {
   id: string;
   name: string;
@@ -73,11 +74,27 @@ export async function authRateLimit(email: string) {
   await rateLimit("auth-ip:" + digest(ip), 50, 900);
 }
 
-export async function passwordUser(email: string, password: string) {
-  const [user] = await query(
-    "SELECT id,password_hash FROM users WHERE email=$1 AND NOT suspended AND deleted_at IS NULL",
-    [email],
+export async function createPasswordAccount(a: {
+  name: string;
+  email: string;
+  password: string;
+}) {
+  const [row] = await query(
+    "INSERT INTO users(email,password_hash,name) VALUES($1,$2,$3) ON CONFLICT(email) DO NOTHING RETURNING id",
+    [a.email, await hash(a.password, 12), a.name],
   );
+  return row?.id as string | undefined;
+}
+export async function passwordUser(
+  email: string,
+  password: string,
+  db?: PoolClient,
+) {
+  const sql =
+    "SELECT id,password_hash FROM users WHERE email=$1 AND NOT suspended AND deleted_at IS NULL";
+  const [user] = db
+    ? (await db.query(sql + " FOR SHARE", [email])).rows
+    : await query(sql, [email]);
   const valid = await compare(
     password,
     user?.password_hash ??

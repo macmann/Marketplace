@@ -11,6 +11,9 @@ export async function maintenance() {
   );
   await query("DELETE FROM daily_metrics WHERE day<current_date-400");
   await query("DELETE FROM sessions WHERE expires_at<now()");
+  await query(
+    "DELETE FROM mobile_sessions WHERE expires_at<now() OR revoked_at<now()-interval '7 days'",
+  );
   await query("DELETE FROM rate_limits WHERE reset_at<now()-interval '1 day'");
   await query(
     "DELETE FROM auth_challenges WHERE expires_at<now() OR consumed_at IS NOT NULL",
