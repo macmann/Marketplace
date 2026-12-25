@@ -1,0 +1,7 @@
+# iOS integration
+
+Use application UUID 00000003-0000-4000-8000-000000000004 and bundle identifier online.zaysine.shops.xyz. This IOS record shares the XYZ store with Android and owns separate configuration, builds and sessions. Compare the [captured response](../../../contracts/commerce/examples/ios-bootstrap.json) with [Android](../../../contracts/commerce/examples/xyz-bootstrap.json).
+
+Run the [local setup](README.md) on the simulator host. Request http://localhost:3030/api/v1/apps/00000003-0000-4000-8000-000000000004/bootstrap?platform=IOS&build=10&engine=1.0.0&schemas=1&templates=boutique.v1,catalog.v1. Use a debug-only local network exception if necessary. Pin the API origin in build configuration and require HTTPS for release. Supply an integer build counter separately from the human release version.
+
+Use URLSession and Codable with the [same envelope, template order, compatibility checks, cache limits, refresh serialization and error handling](android-handoff.md). Use Keychain with a device-only accessibility class for refresh tokens. Keep access tokens in memory, disable credential synchronization and clear account data on sign-out. Verify origin, audience and bundle binding before applying any configuration. Use compiled SwiftUI views only. Test missing logos, Burmese text, no-store merchant payloads, fallback and unavailable responses. No Swift generation, simulator, signing, archive or App Store validation has been performed.

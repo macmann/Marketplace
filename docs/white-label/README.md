@@ -1,6 +1,8 @@
 # Store foundation and operator tools
 
 For the current onboarding, publication, email and branding workflows see the [WL-02 guide](wl-02/README.md) and [latest validation](wl-02/status.md).
+See the [WL-03 mobile backend](wl-03/README.md) for versioned endpoints, application management and native handoff.
+
 
 ## Try two stores locally
 
