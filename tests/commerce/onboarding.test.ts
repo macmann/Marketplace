@@ -175,10 +175,17 @@ test("assisted preview, ownership claim, review, publication, team and switch", 
   await admin.goto(root + "/admin/merchants?stores=1&q=" + label);
   await admin.getByText("XYZ Fashion", { exact: true }).click();
   await action(admin, "SUSPENDED");
-  assert.equal((await admin.goto(host))?.status(), 404);
-  await admin.goBack();
-  await action(admin, "ACTIVE");
-  assert.equal((await admin.goto(host))?.status(), 200);
+  // Wait for the updated controls before testing the public host independently.
+  await admin.locator("button[value=ACTIVE]").first().waitFor();
+  const storefront = await browser.newPage();
+  try {
+    assert.equal((await storefront.goto(host))?.status(), 404);
+    await action(admin, "ACTIVE");
+    await admin.locator("button[value=SUSPENDED]").first().waitFor();
+    assert.equal((await storefront.goto(host))?.status(), 200);
+  } finally {
+    await storefront.close();
+  }
 });
 test("self onboarding in Burmese, feedback, correction and activation", async () => {
   const merchant = await signed("ordinary", 375),
