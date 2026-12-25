@@ -1,0 +1,13 @@
+{
+  "error": {
+    "code": "UPDATE_REQUIRED",
+    "message": "Update required.",
+    "retryable": false,
+    "minimumBuild": 2,
+    "latestBuild": 10
+  },
+  "meta": {
+    "requestId": "641328f6-da2a-492d-8955-566b806480b6",
+    "apiVersion": "v1"
+  }
+}

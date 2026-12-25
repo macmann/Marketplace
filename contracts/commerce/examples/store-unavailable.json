@@ -1,0 +1,11 @@
+{
+  "error": {
+    "code": "STORE_UNAVAILABLE",
+    "message": "Store unavailable.",
+    "retryable": false
+  },
+  "meta": {
+    "requestId": "2a12556d-6c59-48a0-8d7f-c050eccb234d",
+    "apiVersion": "v1"
+  }
+}

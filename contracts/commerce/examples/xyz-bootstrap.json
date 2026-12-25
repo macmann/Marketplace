@@ -1,0 +1,74 @@
+{
+  "data": {
+    "state": "READY",
+    "schemaVersion": 1,
+    "configurationRevision": 1,
+    "presentationRevision": 1,
+    "selection": "CURRENT",
+    "application": {
+      "id": "00000003-0000-4000-8000-000000000001",
+      "type": "CUSTOMER",
+      "platform": "ANDROID",
+      "channel": "PRODUCTION",
+      "name": "XYZ Fashion",
+      "identifier": "online.zaysine.shops.xyz"
+    },
+    "store": {
+      "id": "5221f0af-6d43-450b-ab13-3d2d8acab118",
+      "name": "XYZ Fashion",
+      "domain": "xyz.localhost",
+      "currency": "MMK",
+      "timezone": "Asia/Yangon",
+      "description": "Everyday clothing and accessories from Yangon.",
+      "category": "",
+      "region": "",
+      "township": "",
+      "address": "",
+      "phone": "",
+      "email": "",
+      "defaultLocale": "en"
+    },
+    "branding": {
+      "primaryColor": "#953c60",
+      "secondaryColor": "#edf5ef",
+      "brandingRevision": 2,
+      "logoUrl": null
+    },
+    "layout": {
+      "templateId": "boutique",
+      "templateVersion": 1,
+      "sections": [
+        "StoreHeader",
+        "StoreInformation",
+        "EmptyState"
+      ]
+    },
+    "localization": {
+      "defaultLocale": "en",
+      "selectedLocale": "en",
+      "supportedLocales": [
+        "en",
+        "my"
+      ]
+    },
+    "capabilities": {
+      "customerAccounts": true,
+      "merchantStores": false,
+      "commercialCatalogue": false,
+      "shoppingCart": false,
+      "checkout": false,
+      "customerChat": false,
+      "pushNotifications": false
+    },
+    "compatibility": {
+      "minimumBuild": 2,
+      "latestBuild": 10,
+      "updateRequired": false,
+      "updateRecommended": false
+    }
+  },
+  "meta": {
+    "requestId": "6537ae71-1bd3-4019-88ef-f0d3ea3cadf3",
+    "apiVersion": "v1"
+  }
+}

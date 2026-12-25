@@ -1,0 +1,60 @@
+{
+  "data": {
+    "state": "READY",
+    "schemaVersion": 1,
+    "configurationRevision": 1,
+    "presentationRevision": 1,
+    "selection": "CURRENT",
+    "application": {
+      "id": "00000003-0000-4000-8000-000000000003",
+      "type": "MERCHANT",
+      "platform": "ANDROID",
+      "channel": "PRODUCTION",
+      "name": "ZaySine Merchant",
+      "identifier": "online.zaysine.merchant"
+    },
+    "store": null,
+    "branding": {
+      "primaryColor": "#136652",
+      "secondaryColor": "#edf5ef",
+      "brandingRevision": 1,
+      "logoUrl": null
+    },
+    "layout": {
+      "templateId": "boutique",
+      "templateVersion": 1,
+      "sections": [
+        "StoreHeader",
+        "StoreInformation",
+        "EmptyState"
+      ]
+    },
+    "localization": {
+      "defaultLocale": "en",
+      "selectedLocale": "en",
+      "supportedLocales": [
+        "en",
+        "my"
+      ]
+    },
+    "capabilities": {
+      "customerAccounts": false,
+      "merchantStores": true,
+      "commercialCatalogue": false,
+      "shoppingCart": false,
+      "checkout": false,
+      "customerChat": false,
+      "pushNotifications": false
+    },
+    "compatibility": {
+      "minimumBuild": 2,
+      "latestBuild": 10,
+      "updateRequired": false,
+      "updateRecommended": false
+    }
+  },
+  "meta": {
+    "requestId": "383d22e8-638f-46ce-ad09-477200eddad4",
+    "apiVersion": "v1"
+  }
+}

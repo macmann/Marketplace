@@ -15,7 +15,12 @@
     "format": "prettier --write app lib scripts tests *.ts *.json *.yaml .github/workflows/*.yml",
     "format:check": "prettier --check app lib scripts tests *.ts *.json *.yaml .github/workflows/*.yml",
     "test:integration": "node --env-file-if-exists=.env --import tsx --test --test-concurrency=1 tests/integration/*.test.ts",
-    "benchmark": "tsx scripts/benchmark.ts"
+    "benchmark": "tsx scripts/benchmark.ts",
+    "mobile:generate": "node --import tsx scripts/mobile-openapi.ts --write",
+    "mobile:contracts": "node --import tsx scripts/mobile-openapi.ts",
+    "mobile:fixtures": "node --import tsx scripts/mobile-fixtures.ts",
+    "mobile:test": "npm run mobile:contracts && node --import tsx --test --test-concurrency=1 tests/mobile/*.test.ts",
+    "mobile:benchmark": "node --import tsx scripts/mobile-benchmark.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.0.0",
@@ -32,6 +37,7 @@
     "zod": "^4.0.0"
   },
   "devDependencies": {
+    "@apidevtools/swagger-parser": "^12.1.0",
     "@playwright/test": "^1.64.1",
     "@types/node": "^24.0.0",
     "@types/nodemailer": "^8.0.2",
@@ -39,6 +45,9 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@types/web-push": "^3.6.4",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "openapi-typescript": "^7.13.0",
     "prettier": "^3.9.10",
     "tsx": "^4.0.0",
     "typescript": "^5.9.0"

@@ -36,6 +36,7 @@ jobs:
           docker compose config --quiet
           test "$(docker compose config --services | sort | tr '\n' ' ')" = "migrate web worker "
       - run: npm test
+      - run: npm run mobile:contracts
       - run: npm run db:migrate && npm run db:seed
       - run: npm run db:migrate # Verify migration repeatability
       - run: npm run test:integration

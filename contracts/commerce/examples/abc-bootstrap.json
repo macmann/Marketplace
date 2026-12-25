@@ -1,0 +1,74 @@
+{
+  "data": {
+    "state": "READY",
+    "schemaVersion": 1,
+    "configurationRevision": 1,
+    "presentationRevision": 1,
+    "selection": "CURRENT",
+    "application": {
+      "id": "00000003-0000-4000-8000-000000000002",
+      "type": "CUSTOMER",
+      "platform": "ANDROID",
+      "channel": "PRODUCTION",
+      "name": "ABC Electronics",
+      "identifier": "online.zaysine.shops.abc"
+    },
+    "store": {
+      "id": "2b9efb90-8c0d-44c8-9108-e43f29cda25b",
+      "name": "ABC Electronics",
+      "domain": "abc.localhost",
+      "currency": "MMK",
+      "timezone": "Asia/Yangon",
+      "description": "လျှပ်စစ်ပစ္စည်းများနှင့် ဆက်စပ်ပစ္စည်းများ",
+      "category": "",
+      "region": "",
+      "township": "",
+      "address": "",
+      "phone": "",
+      "email": "",
+      "defaultLocale": "my"
+    },
+    "branding": {
+      "primaryColor": "#16558a",
+      "secondaryColor": "#edf5ef",
+      "brandingRevision": 2,
+      "logoUrl": null
+    },
+    "layout": {
+      "templateId": "catalog",
+      "templateVersion": 1,
+      "sections": [
+        "StoreHeader",
+        "EmptyState",
+        "StoreInformation"
+      ]
+    },
+    "localization": {
+      "defaultLocale": "my",
+      "selectedLocale": "my",
+      "supportedLocales": [
+        "en",
+        "my"
+      ]
+    },
+    "capabilities": {
+      "customerAccounts": true,
+      "merchantStores": false,
+      "commercialCatalogue": false,
+      "shoppingCart": false,
+      "checkout": false,
+      "customerChat": false,
+      "pushNotifications": false
+    },
+    "compatibility": {
+      "minimumBuild": 2,
+      "latestBuild": 10,
+      "updateRequired": false,
+      "updateRecommended": false
+    }
+  },
+  "meta": {
+    "requestId": "902ad866-ed6b-4b85-bc94-69f753c4a701",
+    "apiVersion": "v1"
+  }
+}

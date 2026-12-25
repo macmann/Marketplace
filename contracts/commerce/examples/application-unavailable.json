@@ -1,0 +1,11 @@
+{
+  "error": {
+    "code": "APPLICATION_UNAVAILABLE",
+    "message": "Application unavailable.",
+    "retryable": false
+  },
+  "meta": {
+    "requestId": "d876925f-a784-477d-a2b5-52305f9347cc",
+    "apiVersion": "v1"
+  }
+}

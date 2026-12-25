@@ -1,0 +1,142 @@
+import { readFileSync, writeFileSync } from "node:fs";
+import SwaggerParser from "@apidevtools/swagger-parser";
+import { z } from "zod";
+import { routes } from "../lib/mobile/routes";
+import {
+  schemas,
+  bodies,
+  envelope,
+  errorSchema,
+  hints,
+  id,
+  codes,
+} from "../lib/mobile/contracts";
+function json(schema: z.ZodType, io: "input" | "output" = "output") {
+  const result = z.toJSONSchema(schema, { io, target: "draft-2020-12" });
+  delete result.$schema;
+  return result;
+}
+const models: Record<string, unknown> = { Error: json(errorSchema) };
+for (const [key, value] of Object.entries(schemas))
+  models[key] = json(envelope(value));
+for (const [key, value] of Object.entries(bodies))
+  models[key] = json(value, "input");
+const content = (name: string) => ({
+  "application/json": { schema: { $ref: "#/components/schemas/" + name } },
+});
+const paths: Record<string, unknown> = {};
+const query = json(hints, "input");
+for (const [operationId, r] of Object.entries(routes)) {
+  const conditional = r.response === "Bootstrap";
+  const parameters: object[] = [];
+  for (const [, name] of r.path.matchAll(/{(\w+)}/g))
+    parameters.push({
+      name,
+      in: "path",
+      required: true,
+      schema: name === "revision" ? query.properties!.build : json(id),
+    });
+  if (conditional) {
+    for (const [name, schema] of Object.entries(query.properties!))
+      parameters.push({
+        name,
+        in: "query",
+        schema,
+        required: name === "build",
+      });
+    parameters.push({
+      name: "If-None-Match",
+      in: "header",
+      schema: { type: "string" },
+    });
+  }
+  if (r.context !== "public")
+    parameters.push(
+      {
+        name: "X-Application-Id",
+        in: "header",
+        required: true,
+        schema: json(id),
+      },
+      {
+        name: "X-Native-Build",
+        in: "header",
+        required: true,
+        schema: query.properties!.build,
+      },
+    );
+  const success =
+    r.response === "WebP"
+      ? { "image/webp": { schema: { type: "string", format: "binary" } } }
+      : content(r.response);
+  if (conditional && "application/json" in success)
+    Object.assign(success["application/json"]!, {
+      examples: Object.fromEntries(
+        [
+          "xyz-bootstrap",
+          "abc-bootstrap",
+          "merchant-bootstrap",
+          "ios-bootstrap",
+          "configuration-fallback",
+        ].map((name) => [
+          name,
+          { externalValue: "./examples/" + name + ".json" },
+        ]),
+      ),
+    });
+  paths["/" + r.path] = {
+    [r.method.toLowerCase()]: {
+      operationId,
+      description: r.description,
+      parameters,
+      security: ["merchant", "session"].includes(r.context)
+        ? [{ bearerAuth: [] }]
+        : [],
+      ...("body" in r
+        ? { requestBody: { required: true, content: content(r.body) } }
+        : {}),
+      responses: {
+        200: {
+          description: "Success",
+          content: success,
+          ...(conditional
+            ? { headers: { ETag: { schema: { type: "string" } } } }
+            : {}),
+        },
+        ...(conditional
+          ? { 304: { description: "Still available and unchanged" } }
+          : {}),
+        default: { $ref: "#/components/responses/Failure" },
+      },
+    },
+  };
+}
+const spec = {
+  openapi: "3.1.0",
+  info: {
+    title: "ZaySine mobile",
+    version: "1.0.0",
+    description:
+      "Build is a positive decimal integer up to 2100000000. Lists return all accessible entries. See examples/ for captured responses.",
+  },
+  servers: [{ url: "/api/v1" }],
+  paths,
+  components: {
+    schemas: models,
+    securitySchemes: { bearerAuth: { type: "http", scheme: "bearer" } },
+    responses: {
+      Failure: {
+        description: "Error status by code",
+        content: content("Error"),
+        "x-status-by-code": codes,
+      },
+    },
+  },
+};
+const file = "contracts/commerce/openapi.json",
+  serialized = JSON.stringify(spec, null, 2) + "\n";
+if (process.argv.includes("--write")) writeFileSync(file, serialized);
+if (readFileSync(file, "utf8") !== serialized)
+  throw Error("Run npm run mobile:generate");
+await SwaggerParser.validate(file);
+console.log("Validated", Object.keys(paths).length, "mobile operations");
