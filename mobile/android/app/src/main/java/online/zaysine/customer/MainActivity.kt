@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -30,12 +31,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.toColorInt
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private val model by viewModels<CustomerModel>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
@@ -43,9 +46,10 @@ class MainActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         setContent {
             val state by model.state.collectAsStateWithLifecycle()
-            Storefront(state,model)
+            Storefront(state, model)
         }
     }
+
     override fun onStart() {
         super.onStart()
         model.foreground()
@@ -53,32 +57,52 @@ class MainActivity : ComponentActivity() {
 }
 
 enum class Page(val title: Int) {
-    Home(R.string.home), Info(R.string.info), Account(R.string.account), Settings(R.string.settings),
-    Join(R.string.join), Recovery(R.string.recover), Verify(R.string.verify), Devices(R.string.sessions)
+    Home(R.string.home),
+    Info(R.string.info),
+    Account(R.string.account),
+    Settings(R.string.settings),
+    Join(R.string.join),
+    Recovery(R.string.recover),
+    Verify(R.string.verify),
+    Devices(R.string.sessions),
 }
 
 fun contrast(background: Color) = if (background.luminance() > 0.179f) Color.Black else Color.White
-private fun color(hex: String) = Color(android.graphics.Color.parseColor(hex))
+
+private fun color(hex: String) = Color(hex.toColorInt())
 
 @Composable
 fun Storefront(state: ScreenState, actions: CustomerModel) {
     val context = LocalContext.current
     val current = LocalConfiguration.current
-    val localized = remember(current,state.language) {
-        context.createConfigurationContext(DeviceConfig(current).apply { setLocale(Locale(state.language)) })
-    }
+    val localized =
+        remember(current, state.language) {
+            context.createConfigurationContext(
+                DeviceConfig(current).apply { setLocale(Locale(state.language)) }
+            )
+        }
     val dark = isSystemInDarkTheme()
     val primary = color(state.decoration?.primaryColor ?: BuildConfig.PRIMARY)
     val secondary = color(state.decoration?.secondaryColor ?: BuildConfig.SECONDARY)
-    val colors = (if (dark) darkColorScheme() else lightColorScheme()).copy(
-        primary = primary, onPrimary = contrast(primary), secondaryContainer = secondary,
-        onSecondaryContainer = contrast(secondary),
-        background = if (dark) Color(0xff17181b) else Color(0xfffffdfa),
-        surface = if (dark) Color(0xff17181b) else Color(0xfffffdfa)
-    )
-    CompositionLocalProvider(LocalContext provides localized, LocalConfiguration provides localized.resources.configuration) {
+    // Keep the full brand on the hero. Controls also need contrast on the page itself.
+    val accent =
+        if (dark && primary.luminance() < .32f) lerp(primary, Color.White, .62f)
+        else if (!dark && primary.luminance() > .17f) lerp(primary, Color.Black, .62f) else primary
+    val colors =
+        (if (dark) darkColorScheme() else lightColorScheme()).copy(
+            primary = accent,
+            onPrimary = contrast(accent),
+            secondaryContainer = secondary,
+            onSecondaryContainer = contrast(secondary),
+            background = if (dark) Color(0xff17181b) else Color(0xfffffdfa),
+            surface = if (dark) Color(0xff17181b) else Color(0xfffffdfa),
+        )
+    CompositionLocalProvider(
+        LocalContext provides localized,
+        LocalConfiguration provides localized.resources.configuration,
+    ) {
         MaterialTheme(colorScheme = colors) {
-            Surface(modifier = Modifier.fillMaxSize()) { Content(state,actions) }
+            Surface(modifier = Modifier.fillMaxSize()) { Content(state, actions) }
         }
     }
 }
@@ -89,35 +113,60 @@ private fun Content(state: ScreenState, actions: CustomerModel) {
     val config = (state.phase as? Phase.Ready)?.config
     val accounts = config?.capabilities?.customerAccounts == true
     val go: (Page) -> Unit = {
-        if (!state.busy) { actions.dismiss(); page = it }
+        if (!state.busy) {
+            actions.dismiss()
+            page = it
+        }
     }
     val back = {
-        go(when(page) {
-            Page.Join,Page.Recovery,Page.Verify,Page.Devices -> Page.Account
-            else -> Page.Home
-        })
+        go(
+            when (page) {
+                Page.Join,
+                Page.Recovery,
+                Page.Verify,
+                Page.Devices -> Page.Account
+                else -> Page.Home
+            }
+        )
     }
     BackHandler(page != Page.Home) { back() }
-    LaunchedEffect(state.customer,state.phase,state.notice) {
+    LaunchedEffect(state.customer, state.phase, state.notice) {
         if (config != null) {
-            if ((!accounts && page !in listOf(Page.Home,Page.Settings,Page.Info)) ||
-                (page == Page.Devices && state.customer == null)) page = if (accounts) Page.Account else Page.Home
+            if (
+                (!accounts && page !in listOf(Page.Home, Page.Settings, Page.Info)) ||
+                    (page == Page.Devices && state.customer == null)
+            )
+                page = if (accounts) Page.Account else Page.Home
             if (state.notice == "VERIFICATION_REQUIRED") page = Page.Verify
-            if (state.customer != null && page in listOf(Page.Join,Page.Verify,Page.Recovery)) page = Page.Account
+            if (state.customer != null && page in listOf(Page.Join, Page.Verify, Page.Recovery))
+                page = Page.Account
         }
     }
     if (config == null) {
-        Box(Modifier.fillMaxSize().safeDrawingPadding(),contentAlignment = Alignment.Center) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                Mark(null,actions)
-                Text(label(R.string.app_name),style = MaterialTheme.typography.headlineSmall)
+        Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.Center) {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()).padding(32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                Box(
+                    Modifier.clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary)
+                        .padding(5.dp)
+                ) {
+                    Mark(null, actions)
+                }
+                Text(label(R.string.app_name), style = MaterialTheme.typography.headlineSmall)
                 when (val phase = state.phase) {
-                    Phase.Loading -> { CircularProgressIndicator(); Text(label(R.string.loading)) }
+                    Phase.Loading -> {
+                        CircularProgressIndicator()
+                        Text(label(R.string.loading))
+                    }
                     is Phase.Stopped -> {
                         Text(label(message(phase.code)))
                         Reference(phase.reference)
-                        if (phase.code != "APPLICATION_RETIRED") Button(onClick = { actions.refresh() }) { Text(label(R.string.retry)) }
+                        if (phase.code != "APPLICATION_RETIRED")
+                            Button(onClick = { actions.refresh() }) { Text(label(R.string.retry)) }
                     }
                     else -> Unit
                 }
@@ -125,64 +174,103 @@ private fun Content(state: ScreenState, actions: CustomerModel) {
         }
         return
     }
-    val tabs = listOfNotNull(Page.Home,Page.Info,Page.Account.takeIf { accounts })
-    Scaffold(bottomBar = {
-        if (page in tabs) NavigationBar {
-            tabs.forEach { tab ->
-                val icon = when(tab) {
-                    Page.Home -> Icons.Default.Home
-                    Page.Info -> Icons.Default.Info
-                    else -> Icons.Default.Person
+    val tabs = listOfNotNull(Page.Home, Page.Info, Page.Account.takeIf { accounts })
+    Scaffold(
+        bottomBar = {
+            if (page in tabs)
+                NavigationBar {
+                    tabs.forEach { tab ->
+                        val icon =
+                            when (tab) {
+                                Page.Home -> Icons.Default.Home
+                                Page.Info -> Icons.Default.Info
+                                else -> Icons.Default.Person
+                            }
+                        NavigationBarItem(
+                            selected = tab == page,
+                            onClick = { go(tab) },
+                            icon = { Icon(icon, null) },
+                            label = {
+                                Text(label(if (tab == Page.Info) R.string.tab_info else tab.title))
+                            },
+                        )
+                    }
                 }
-                NavigationBarItem(selected = tab == page,onClick = { go(tab) },
-                    icon = { Icon(icon,null) },label = { Text(label(tab.title)) })
-            }
         }
-    }) { insets ->
-        Box(Modifier.padding(insets).imePadding().fillMaxSize(),contentAlignment = Alignment.TopCenter) {
+    ) { insets ->
+        Box(
+            Modifier.padding(insets).imePadding().fillMaxSize(),
+            contentAlignment = Alignment.TopCenter,
+        ) {
             key(page) {
-                Column(Modifier.widthIn(max = 620.dp).fillMaxWidth().verticalScroll(rememberScrollState())
-                    .padding(horizontal = 22.dp,vertical = 12.dp),verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(
+                    Modifier.widthIn(max = 620.dp)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 22.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        if (page != Page.Home) IconButton(onClick = back) { Icon(Icons.Default.ArrowBack,label(R.string.back)) }
-                        Text(if (page == Page.Home) label(R.string.app_name) else label(page.title),
-                            modifier = Modifier.weight(1f),fontWeight = FontWeight.Bold,fontSize = 19.sp)
-                        if (page != Page.Settings) IconButton({ go(Page.Settings) }) { Icon(Icons.Default.Settings,label(R.string.settings)) }
+                        if (page != Page.Home)
+                            IconButton(onClick = back) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, label(R.string.back))
+                            }
+                        Text(
+                            if (page == Page.Home) label(R.string.app_name) else label(page.title),
+                            modifier = Modifier.weight(1f),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 19.sp,
+                        )
+                        if (page != Page.Settings)
+                            IconButton({ go(Page.Settings) }) {
+                                Icon(Icons.Default.Settings, label(R.string.settings))
+                            }
                     }
                     if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                     if (config.compatibility.updateRecommended) Text(label(R.string.recommended))
                     if (state.notice != null && state.notice != "VERIFICATION_REQUIRED") {
-                        Text(label(message(state.notice)),color = MaterialTheme.colorScheme.error)
+                        Text(label(message(state.notice)), color = MaterialTheme.colorScheme.error)
                         Reference(state.reference)
                     }
                     val store = config.store!!
                     when (page) {
-                        Page.Home -> config.layout.sections.forEach { section ->
-                            when(section) {
-                                "StoreHeader" -> Hero(config,actions)
-                                "EmptyState" -> EmptyCollection()
-                                "StoreInformation" -> {
-                                    if (store.description.isNotBlank()) Text(store.description,lineHeight = 28.sp)
-                                    OutlinedButton({ go(Page.Info) },Modifier.fillMaxWidth()) { Text(label(R.string.info)) }
+                        Page.Home ->
+                            config.layout.sections.forEach { section ->
+                                when (section) {
+                                    "StoreHeader" -> Hero(config, actions)
+                                    "EmptyState" -> EmptyCollection()
+                                    "StoreInformation" -> {
+                                        if (store.description.isNotBlank())
+                                            Text(store.description, lineHeight = 28.sp)
+                                        OutlinedButton({ go(Page.Info) }, Modifier.fillMaxWidth()) {
+                                            Text(label(R.string.info))
+                                        }
+                                    }
                                 }
                             }
-                        }
                         Page.Info -> StoreDetails(store)
                         Page.Settings -> {
-                            Text(label(R.string.language),fontWeight = FontWeight.Bold)
-                            listOf("en" to "English","my" to "မြန်မာ").forEach { (id,text) ->
-                                Row(Modifier.fillMaxWidth().clickable { actions.refresh(id) }.heightIn(min = 52.dp),
-                                    verticalAlignment = Alignment.CenterVertically) {
-                                    RadioButton(state.language == id,null)
-                                    Text(text,Modifier.padding(start = 16.dp))
+                            Text(label(R.string.language), fontWeight = FontWeight.Bold)
+                            listOf("en" to "English", "my" to "မြန်မာ").forEach { (id, text) ->
+                                Row(
+                                    Modifier.fillMaxWidth()
+                                        .clickable { actions.refresh(id) }
+                                        .heightIn(min = 52.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    RadioButton(state.language == id, null)
+                                    Text(text, Modifier.padding(start = 16.dp))
                                 }
                             }
                             HorizontalDivider()
                             Text(label(R.string.version) + "  " + BuildConfig.VERSION_NAME)
                             OutlinedButton({ go(Page.Info) }) { Text(label(R.string.info)) }
-                            if (accounts) OutlinedButton({ go(Page.Account) }) { Text(label(R.string.account)) }
+                            if (accounts)
+                                OutlinedButton({ go(Page.Account) }) {
+                                    Text(label(R.string.account))
+                                }
                         }
-                        else -> if (accounts) AccountScreen(page,state,actions,go)
+                        else -> if (accounts) AccountScreen(page, state, actions, go)
                     }
                     Spacer(Modifier.height(12.dp))
                 }
@@ -195,43 +283,114 @@ private fun Content(state: ScreenState, actions: CustomerModel) {
 private fun Mark(config: Config?, actions: CustomerModel) {
     val url = config?.branding?.logoUrl
     key(url) {
-        val bitmap by produceState<Bitmap?>(null,url) { if (url != null) value = actions.logo(config!!) }
+        val bitmap by
+            produceState<Bitmap?>(null, url) { if (url != null) value = actions.logo(config!!) }
         val shape = Modifier.size(82.dp).clip(CircleShape)
         val image = bitmap
-        if (image != null) Image(image.asImageBitmap(),null,shape.background(Color.White))
-        else Image(painterResource(R.drawable.mark),null,shape.background(color(BuildConfig.PRIMARY)))
+        if (image != null) Image(image.asImageBitmap(), null, shape.background(Color.White))
+        else
+            Image(
+                painterResource(R.drawable.mark),
+                null,
+                shape.background(color(BuildConfig.PRIMARY)),
+            )
     }
 }
 
 @Composable
 private fun Hero(config: Config, actions: CustomerModel) {
-    val scheme = MaterialTheme.colorScheme
+    val brand = color(config.branding.primaryColor)
     val fashion = config.layout.templateId == "boutique"
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(if (fashion) 30.dp else 12.dp)).background(scheme.primary)) {
+    Box(
+        Modifier.fillMaxWidth()
+            .clip(RoundedCornerShape(if (fashion) 30.dp else 12.dp))
+            .background(brand)
+    ) {
         Canvas(Modifier.matchParentSize()) {
-            val ink = scheme.onPrimary.copy(alpha = 0.11f)
+            val ink = contrast(brand).copy(alpha = 0.11f)
             repeat(6) { i ->
-                if (fashion) drawCircle(ink, size.width * (.14f + i*.075f),
-                    androidx.compose.ui.geometry.Offset(size.width,size.height*.15f),style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()))
-                else drawLine(ink,androidx.compose.ui.geometry.Offset(size.width*(.6f+i*.12f),0f),
-                    androidx.compose.ui.geometry.Offset(size.width*(.3f+i*.12f),size.height),7.dp.toPx())
+                if (fashion)
+                    drawCircle(
+                        ink,
+                        size.width * (.14f + i * .075f),
+                        androidx.compose.ui.geometry.Offset(size.width, size.height * .15f),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(3.dp.toPx()),
+                    )
+                else
+                    drawLine(
+                        ink,
+                        androidx.compose.ui.geometry.Offset(size.width * (.6f + i * .12f), 0f),
+                        androidx.compose.ui.geometry.Offset(
+                            size.width * (.3f + i * .12f),
+                            size.height,
+                        ),
+                        7.dp.toPx(),
+                    )
             }
         }
-        Column(Modifier.padding(24.dp),verticalArrangement = Arrangement.spacedBy(22.dp)) {
-            Mark(config,actions)
-            Text(config.store!!.name,fontSize = 32.sp,lineHeight = 46.sp,fontWeight = FontWeight.Bold,
-                color = scheme.onPrimary,fontFamily = if (fashion) FontFamily.Serif else FontFamily.SansSerif)
+        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+            Mark(config, actions)
+            Text(
+                config.store!!.name,
+                fontSize = 32.sp,
+                lineHeight = 46.sp,
+                fontWeight = FontWeight.Bold,
+                color = contrast(brand),
+                fontFamily = if (fashion) FontFamily.Serif else FontFamily.SansSerif,
+            )
         }
     }
 }
 
 @Composable
 private fun EmptyCollection() {
-    Surface(color = MaterialTheme.colorScheme.secondaryContainer,shape = RoundedCornerShape(18.dp)) {
-        Column(Modifier.fillMaxWidth().padding(24.dp),verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(Icons.Default.FavoriteBorder,null)
-            Text(label(R.string.coming),style = MaterialTheme.typography.titleLarge,lineHeight = 32.sp)
-            Text(label(R.string.empty),lineHeight = 26.sp)
+    val contrastColor = MaterialTheme.colorScheme.onSecondaryContainer
+    Surface(
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        shape = RoundedCornerShape(18.dp),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Canvas(Modifier.size(46.dp, 38.dp)) {
+                val ink = contrastColor
+                val stroke = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx())
+                drawRoundRect(
+                    ink,
+                    androidx.compose.ui.geometry.Offset(0f, 10.dp.toPx()),
+                    androidx.compose.ui.geometry.Size(30.dp.toPx(), 26.dp.toPx()),
+                    androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()),
+                    stroke,
+                )
+                drawArc(
+                    ink,
+                    180f,
+                    180f,
+                    false,
+                    androidx.compose.ui.geometry.Offset(8.dp.toPx(), 1.dp.toPx()),
+                    androidx.compose.ui.geometry.Size(14.dp.toPx(), 20.dp.toPx()),
+                    style = stroke,
+                )
+                drawLine(
+                    ink,
+                    androidx.compose.ui.geometry.Offset(40.dp.toPx(), 0f),
+                    androidx.compose.ui.geometry.Offset(40.dp.toPx(), 12.dp.toPx()),
+                    2.dp.toPx(),
+                )
+                drawLine(
+                    ink,
+                    androidx.compose.ui.geometry.Offset(34.dp.toPx(), 6.dp.toPx()),
+                    androidx.compose.ui.geometry.Offset(46.dp.toPx(), 6.dp.toPx()),
+                    2.dp.toPx(),
+                )
+            }
+            Text(
+                label(R.string.coming),
+                style = MaterialTheme.typography.titleLarge,
+                lineHeight = 32.sp,
+            )
+            Text(label(R.string.empty), lineHeight = 26.sp)
         }
     }
 }

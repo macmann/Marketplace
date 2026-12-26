@@ -1,4 +1,5 @@
 <resources>
+    <string name="tab_info">Details</string>
     <string name="home">Home</string>
     <string name="info">Store details</string>
     <string name="account">Account</string>
@@ -8,7 +9,6 @@
     <string name="loading">Opening the store…</string>
     <string name="coming">Our collection is coming soon</string>
     <string name="empty">New arrivals will appear here.</string>
-    <string name="about">About the store</string>
     <string name="contact">Contact</string>
     <string name="location">Location</string>
     <string name="login">Sign in</string>

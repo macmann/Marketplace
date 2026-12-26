@@ -1,4 +1,5 @@
 <resources>
+    <string name="tab_info">ဆိုင်</string>
     <string name="home">ပင်မ</string>
     <string name="info">ဆိုင်အချက်အလက်</string>
     <string name="account">အကောင့်</string>
@@ -8,7 +9,6 @@
     <string name="loading">ဆိုင်ကို ဖွင့်နေသည်…</string>
     <string name="coming">မကြာမီ ပစ္စည်းများ ရောက်ရှိလာပါမည်</string>
     <string name="empty">အသစ်ရောက်လာသော ပစ္စည်းများကို ဤနေရာတွင် ကြည့်နိုင်ပါမည်။</string>
-    <string name="about">ဆိုင်အကြောင်း</string>
     <string name="contact">ဆက်သွယ်ရန်</string>
     <string name="location">တည်နေရာ</string>
     <string name="login">အကောင့်ဝင်ရန်</string>
