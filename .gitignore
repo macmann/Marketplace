@@ -6,3 +6,12 @@ uploads/
 *.tsbuildinfo
 playwright-report/
 test-results/
+mobile/android/**/build/
+mobile/android/.gradle/
+mobile/android/.kotlin/
+mobile/android/.idea/
+mobile/android/local.properties
+*.apk
+*.aab
+*.keystore
+*.jks

@@ -1,0 +1,86 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
+    id 'org.jetbrains.kotlin.plugin.serialization'
+}
+
+def shops = [
+    xyz: ['XYZ Fashion','00000003-0000-4000-8000-000000000001','en','#953c60','#fbeaf1','boutique.v1'],
+    abc: ['ABC Electronics','00000003-0000-4000-8000-000000000002','my','#16558a','#e3f2ff','catalog.v1']
+]
+def debugHost = providers.gradleProperty('debugHost').getOrElse('localhost')
+if (!(debugHost in ['localhost','10.0.2.2'])) throw new GradleException('Disposable hosts only')
+
+android {
+    namespace 'online.zaysine.customer'
+    compileSdk 35
+    defaultConfig {
+        minSdk 26
+        targetSdk 35
+        versionCode 10
+        versionName '1.0.0'
+        buildConfigField 'String','ENGINE','"1.0.0"'
+        buildConfigField 'String','SCHEMAS','"1"'
+        buildConfigField 'String','TEMPLATES','"boutique.v1,catalog.v1"'
+    }
+    flavorDimensions += 'shop'
+    productFlavors {
+        shops.each { slug, values ->
+            create(slug) {
+                dimension 'shop'
+                applicationId "online.zaysine.shops.${slug}"
+                resValue 'string','app_name',values[0]
+                resValue 'color','brand',values[3]
+                def store = providers.gradleProperty(slug+'Store').getOrElse('')
+                if (store && !(store ==~ /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/)) throw new GradleException('Invalid fixture store UUID')
+                [APP_UUID:values[1],CANONICAL:"online.zaysine.shops.${slug}",DOMAIN:slug+'.zaysine.online',
+                 FIXTURE_DOMAIN:slug+'.localhost',STORE_UUID:store,LANGUAGE:values[2],PRIMARY:values[3],
+                 SECONDARY:values[4],TEMPLATE:values[5]].each { field, value ->
+                    buildConfigField 'String',field,'"'+value+'"'
+                }
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            applicationIdSuffix '.debug'
+            buildConfigField 'String','ORIGIN','"http://'+debugHost+':3030"'
+        }
+        release {
+            buildConfigField 'String','ORIGIN','""'
+        }
+    }
+    buildFeatures { compose true; buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    testOptions.unitTests.includeAndroidResources = true
+    sourceSets.test.resources.srcDir '../../../contracts/commerce/examples'
+    lint { abortOnError true }
+}
+tasks.configureEach {
+    if (name.matches('pre.*ReleaseBuild')) doFirst {
+        throw new GradleException('Release disabled until trusted HTTPS origins and production bindings are provisioned')
+    }
+}
+dependencies {
+    implementation platform('androidx.compose:compose-bom:2025.04.01')
+    implementation 'androidx.activity:activity-compose:1.10.1'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.material:material-icons-core'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.7'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7'
+    implementation 'androidx.core:core-splashscreen:1.0.1'
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+    testImplementation 'androidx.compose.ui:ui-test-junit4'
+    debugImplementation 'androidx.compose.ui:ui-test-manifest'
+}
+
+tasks.withType(Test).configureEach {
+    maxHeapSize = '2g'
+    testLogging { events 'passed','failed','skipped'; exceptionFormat 'full' }
+    if (System.getenv('WL_LIVE') == 'true') outputs.upToDateWhen { false }
+}

@@ -7,3 +7,5 @@ uploads
 *.tsbuildinfo
 test-results
 playwright-report
+
+mobile/android/
