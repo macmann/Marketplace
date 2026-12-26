@@ -1,0 +1,117 @@
+name: Android customer
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "mobile/android/**"
+      - "!mobile/android/**/*.md"
+      - "contracts/commerce/**"
+      - "lib/mobile/**"
+      - "app/api/v1/**"
+      - "scripts/mobile*.ts"
+      - ".github/workflows/android-customer.yml"
+  push:
+    paths:
+      - "mobile/android/**"
+      - "!mobile/android/**/*.md"
+      - "contracts/commerce/**"
+      - "lib/mobile/**"
+      - "app/api/v1/**"
+      - "scripts/mobile*.ts"
+      - ".github/workflows/android-customer.yml"
+permissions:
+  contents: read
+concurrency:
+  group: android-customer-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:17
+        ports: ["5432:5432"]
+        env:
+          POSTGRES_DB: wl_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    env:
+      DATABASE_URL: postgres://postgres@127.0.0.1:5432/wl_test
+      REDIS_URL: redis://127.0.0.1:6379
+      PLATFORM_ROOT_DOMAIN: localhost
+      WHITE_LABEL_ENABLED: "true"
+      MOBILE_API_ENABLED: "true"
+      APP_URL: http://localhost:3030
+      MOBILE_API_ORIGIN: http://localhost:3030
+      PORT: "3030"
+      COOKIE_SECURE: "false"
+      WL_LIVE: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/wrapper-validation@v4
+      - uses: gradle/actions/setup-gradle@v4
+      - run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - name: Start disposable WL-03
+        run: |
+          export FIXTURE_PASSWORD="$(openssl rand -hex 18)"
+          echo "::add-mask::$FIXTURE_PASSWORD"
+          echo "FIXTURE_PASSWORD=$FIXTURE_PASSWORD" >> "$GITHUB_ENV"
+          npm ci
+          npm run mobile:contracts
+          npm run db:migrate
+          npm run db:seed
+          node --import tsx scripts/store-fixtures.ts
+          npm run mobile:fixtures
+          npm run build
+          HOSTNAME=127.0.0.1 node .next/standalone/server.js >/tmp/mobile-api.log 2>&1 &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://localhost:3030/api/v1/health
+      - name: Compile and inspect both debug APKs
+        working-directory: mobile/android
+        run: |
+          ./gradlew assembleXyzDebug assembleAbcDebug
+          python3 scripts/verify.py
+      - name: Run unit, native rendering, integration tests and lint
+        working-directory: mobile/android
+        run: ./gradlew testXyzDebugUnitTest testAbcDebugUnitTest lintXyzDebug lintAbcDebug --continue
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZaySine-debug-${{ github.sha }}
+          path: mobile/android/build/artifacts/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Enable emulator acceleration
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          api-level: 35
+          arch: x86_64
+          disable-animations: true
+          script: bash mobile/android/scripts/emulator.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Android-checks-${{ github.sha }}
+          path: |
+            mobile/android/app/build/reports/
+            mobile/android/app/build/screens/
+          retention-days: 14

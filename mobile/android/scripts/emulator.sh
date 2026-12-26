@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Disposable runner only. Customer activities are FLAG_SECURE, so use accessibility assertions.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+adb reverse tcp:3030 tcp:3030
+for shop in xyz abc; do
+  adb install -r "app/build/outputs/apk/$shop/debug/app-$shop-debug.apk"
+done
+assert_screen() {
+  for _ in {1..15}; do
+    adb shell uiautomator dump /sdcard/screen.xml >/dev/null
+    adb exec-out cat /sdcard/screen.xml >"$RUNNER_TEMP/window.xml"
+    if grep -Fq "$1" "$RUNNER_TEMP/window.xml"; then return 0; fi
+    sleep 1
+  done
+  echo "Expected $1 on screen" >&2
+  return 1
+}
+tap() {
+  assert_screen "$1"
+  read -r x y < <(python3 - "$RUNNER_TEMP/window.xml" "$1" <<'PY'
+import re,sys,xml.etree.ElementTree as ET
+for node in ET.parse(sys.argv[1]).iter('node'):
+    if sys.argv[2] in [node.get('text'),node.get('content-desc')]:
+        l,t,r,b=map(int,re.findall(r'\d+',node.get('bounds')))
+        print((l+r)//2,(t+b)//2)
+        break
+PY
+)
+  adb shell input tap "$x" "$y"
+}
+launch() {
+  adb shell am start -S -W -n "online.zaysine.shops.$1.debug/online.zaysine.customer.MainActivity"
+}
+launch abc
+assert_screen "ABC Electronics"
+assert_screen "အကောင့်"
+launch xyz
+assert_screen "Our collection is coming soon"
+tap "Account"
+assert_screen "Sign in"
+tap "Settings"
+tap "မြန်မာ"
+assert_screen "ဆက်တင်များ"
+tap "English"
+assert_screen "Settings"
+adb reverse --remove tcp:3030
+launch xyz
+assert_screen "Try again"
+adb reverse tcp:3030 tcp:3030
+tap "Try again"
+assert_screen "Our collection is coming soon"
