@@ -36,8 +36,8 @@ for slug, display, suffix in [("xyz", "XYZ Fashion", "1"), ("abc", "ABC Electron
         mark = archive.read("res/drawable/mark.xml")
         verify(mark and mark not in icons, "unique launcher artwork")
         icons.add(mark)
-        for suffix in ["-v26", "-v33"]:
-            verify(archive.read(f"res/mipmap-anydpi{suffix}/launcher.xml"), "adaptive icon")
+        for qualifier in ["-v26", "-v33"]:
+            verify(archive.read(f"res/mipmap-anydpi{qualifier}/launcher.xml"), "adaptive icon")
         dex = b"".join(archive.read(n) for n in archive.namelist() if n.endswith(".dex"))
         for expected in [uuid, package.removesuffix(".debug"), slug + ".localhost", "online/zaysine/customer/CustomerModel"]:
             verify(expected.encode() in dex, expected)
