@@ -118,6 +118,23 @@ class RepositoryTest {
     }
 
     @Test
+    fun interruptedConfigurationReadRetriesOnce() = runBlocking {
+        val disconnect = okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AFTER_REQUEST
+        http.enqueue(MockResponse().setSocketPolicy(disconnect))
+        reply(fixture(name))
+        assertEquals(store, api.configuration("my", false, "v1").first!!.store!!.id)
+        repeat(2) {
+            val request = http.takeRequest()
+            assertEquals("GET", request.method)
+            assertEquals("v1", request.getHeader("If-None-Match"))
+            assertTrue(request.path!!.endsWith("locale=my"))
+        }
+        repeat(2) { http.enqueue(MockResponse().setSocketPolicy(disconnect)) }
+        assertTrue(runCatching { api.configuration("en", false, null) }.isFailure)
+        assertEquals(4, http.requestCount)
+    }
+
+    @Test
     fun changedAndSuspendedAfter304() = runBlocking {
         val cache = Configuration(api, Disk(folder.root))
         http.enqueue(MockResponse().setBody(fixture(name)).setHeader("ETag", "v1"))

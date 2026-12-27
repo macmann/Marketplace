@@ -4,6 +4,7 @@ import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.encodeToString
 import okhttp3.*
@@ -101,7 +102,16 @@ class Api(val shop: Shop) {
             "apps/${shop.uuid}/$action?platform=ANDROID&build=${shop.build}&engine=${BuildConfig.ENGINE}" +
                 "&schemas=${BuildConfig.SCHEMAS}&templates=${BuildConfig.TEMPLATES}" +
                 (locale?.let { "&locale=$it" } ?: "")
-        val r = send(path, tag = tag)
+        // The socket from bootstrap can be stale by the next foreground or locale change.
+        // Retry only this public, idempotent read. Never replay a credential request.
+        val r =
+            try {
+                send(path, tag = tag)
+            } catch (e: IOException) {
+                if (e is java.io.InterruptedIOException || e is javax.net.ssl.SSLException) throw e
+                delay(200)
+                send(path, tag = tag)
+            }
         return (if (r.status == 304) null else decode<Config>(r)) to r.tag
     }
 

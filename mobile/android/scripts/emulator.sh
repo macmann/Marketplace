@@ -14,6 +14,7 @@ assert_screen() {
     sleep 1
   done
   echo "Expected $1 on screen" >&2
+  adb logcat -d -s StoreRefresh:W
   # This smoke path only visits public fixture screens before sign in.
   python3 - "$RUNNER_TEMP/window.xml" <<'PYTHON'
 import sys, xml.etree.ElementTree as ET

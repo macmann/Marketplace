@@ -87,6 +87,8 @@ class CustomerModel(application: Application) : AndroidViewModel(application) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
+                    if (BuildConfig.DEBUG && e is IOException)
+                        android.util.Log.w("StoreRefresh", e.javaClass.simpleName)
                     stop(e.failure())
                 }
             }
