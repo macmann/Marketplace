@@ -2,6 +2,7 @@ package online.zaysine.customer
 
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.*
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -42,7 +43,7 @@ class LiveTest {
         }
     }
 
-    private fun operate(fields: String) {
+    private fun operate(fields: String): String {
         val cmd = """{"id":"${shop.uuid}",$fields}"""
         val process =
             ProcessBuilder(
@@ -57,6 +58,7 @@ class LiveTest {
                 .start()
         process.outputStream.use { it.write(requireNotNull(password).toByteArray()) }
         check(process.waitFor() == 0)
+        return process.inputStream.bufferedReader().use { it.readText() }
     }
 
     @Test
@@ -75,6 +77,28 @@ class LiveTest {
             val current = shop.validate(config!!, null, null)
             assertNotNull(etag)
             assertNull(api.configuration(null, false, etag).first)
+            val session =
+                api.login(Login(BuildConfig.FLAVOR + "@wl.invalid", requireNotNull(password)))
+            val draft = operate(""""action":"draft","template":"market.v1"""")
+            val revision =
+                json.parseToJsonElement(draft).jsonObject.getValue("revision").jsonPrimitive.int
+            operate(""""action":"publish","revision":$revision""")
+            try {
+                val changed =
+                    shop.validate(
+                        api.configuration(null, false, etag).first!!,
+                        current.store!!.id,
+                        null,
+                    )
+                assertEquals("market", changed.layout.templateId)
+                assertEquals(current.application, changed.application)
+                assertEquals(current.branding, changed.branding)
+                assertEquals(current.store!!.id, api.me(session.accessToken).storeId)
+            } finally {
+                operate(""""action":"recover","revision":${current.configurationRevision}""")
+                api.logout(session.accessToken, false)
+            }
+            assertEquals(current.layout, api.configuration(null, false, null).first!!.layout)
             try {
                 operate(""""action":"builds","minimum":2,"latest":11""")
                 assertTrue(

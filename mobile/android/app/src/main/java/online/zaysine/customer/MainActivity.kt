@@ -31,7 +31,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.graphics.toColorInt
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Locale
@@ -69,7 +68,28 @@ enum class Page(val title: Int) {
 
 fun contrast(background: Color) = if (background.luminance() > 0.179f) Color.Black else Color.White
 
-private fun color(hex: String) = Color(hex.toColorInt())
+private fun color(hex: String) = Color(0xff000000L or hex.removePrefix("#").toLong(16))
+
+fun palette(main: String, tint: String, dark: Boolean): ColorScheme {
+    val primary = color(main)
+    val secondary = color(tint)
+    val bg = if (dark) Color(0xff17181b) else Color(0xfffffdfa)
+    val base = if (dark) darkColorScheme() else lightColorScheme()
+    val accent =
+        if (dark && primary.luminance() < .32f) lerp(primary, Color.White, .72f)
+        else if (!dark && primary.luminance() > .15f) lerp(primary, Color.Black, .68f) else primary
+    val panel = if (dark) lerp(secondary, bg, .78f) else secondary
+    return base.copy(
+        primary = accent,
+        onPrimary = contrast(accent),
+        secondaryContainer = panel,
+        onSecondaryContainer = contrast(panel),
+        background = bg,
+        surface = bg,
+        surfaceContainerHigh = lerp(bg, accent, .09f),
+        surfaceContainer = lerp(bg, accent, .045f),
+    )
+}
 
 @Composable
 fun Storefront(state: ScreenState, actions: CustomerModel) {
@@ -82,20 +102,11 @@ fun Storefront(state: ScreenState, actions: CustomerModel) {
             )
         }
     val dark = isSystemInDarkTheme()
-    val primary = color(state.decoration?.primaryColor ?: BuildConfig.PRIMARY)
-    val secondary = color(state.decoration?.secondaryColor ?: BuildConfig.SECONDARY)
-    // Keep the full brand on the hero. Controls also need contrast on the page itself.
-    val accent =
-        if (dark && primary.luminance() < .32f) lerp(primary, Color.White, .62f)
-        else if (!dark && primary.luminance() > .17f) lerp(primary, Color.Black, .62f) else primary
     val colors =
-        (if (dark) darkColorScheme() else lightColorScheme()).copy(
-            primary = accent,
-            onPrimary = contrast(accent),
-            secondaryContainer = secondary,
-            onSecondaryContainer = contrast(secondary),
-            background = if (dark) Color(0xff17181b) else Color(0xfffffdfa),
-            surface = if (dark) Color(0xff17181b) else Color(0xfffffdfa),
+        palette(
+            state.decoration?.primaryColor ?: BuildConfig.PRIMARY,
+            state.decoration?.secondaryColor ?: BuildConfig.SECONDARY,
+            dark,
         )
     CompositionLocalProvider(
         LocalContext provides localized,
@@ -165,6 +176,8 @@ private fun Content(state: ScreenState, actions: CustomerModel) {
                     is Phase.Stopped -> {
                         Text(label(message(phase.code)))
                         Reference(phase.reference)
+                        if (phase.code == "OFFLINE" || phase.code == "SERVICE_UNAVAILABLE")
+                            PreviewEntry(state.language == "my")
                         if (phase.code != "APPLICATION_RETIRED")
                             Button(onClick = { actions.refresh() }) { Text(label(R.string.retry)) }
                     }
@@ -202,15 +215,23 @@ private fun Content(state: ScreenState, actions: CustomerModel) {
             Modifier.padding(insets).imePadding().fillMaxSize(),
             contentAlignment = Alignment.TopCenter,
         ) {
-            key(page) {
+            key(page, config.layout) {
                 Column(
                     Modifier.widthIn(max = 620.dp)
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 22.dp, vertical = 12.dp),
+                        .then(
+                            if (page == Page.Home) Modifier.fillMaxHeight()
+                            else
+                                Modifier.verticalScroll(rememberScrollState())
+                                    .padding(horizontal = 22.dp)
+                        )
+                        .padding(vertical = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.padding(horizontal = if (page == Page.Home) 18.dp else 0.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         if (page != Page.Home)
                             IconButton(onClick = back) {
                                 Icon(Icons.AutoMirrored.Filled.ArrowBack, label(R.string.back))
@@ -234,22 +255,45 @@ private fun Content(state: ScreenState, actions: CustomerModel) {
                     }
                     val store = config.store!!
                     when (page) {
-                        Page.Home ->
-                            config.layout.sections.forEach { section ->
-                                when (section) {
-                                    "StoreHeader" -> Hero(config, actions)
-                                    "EmptyState" -> EmptyCollection()
-                                    "StoreInformation" -> {
+                        Page.Home -> {
+                            val design =
+                                Templates.registry.getValue(config.layout.templateId + ".v1")
+                            val p =
+                                Presentation(
+                                    design,
+                                    store.name,
+                                    state.language == "my",
+                                    blocks = config.layout.composition ?: design.defaults,
+                                )
+                            Shopping(
+                                p,
+                                {},
+                                information = {
+                                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        if (
+                                            config.layout.sections.firstOrNull {
+                                                it == "StoreInformation" || it == "EmptyState"
+                                            } != "StoreInformation"
+                                        )
+                                            EmptyCollection()
                                         if (store.description.isNotBlank())
                                             Text(store.description, lineHeight = 28.sp)
                                         OutlinedButton({ go(Page.Info) }, Modifier.fillMaxWidth()) {
                                             Text(label(R.string.info))
                                         }
+                                        if (
+                                            config.layout.sections.getOrNull(1) ==
+                                                "StoreInformation"
+                                        )
+                                            EmptyCollection()
                                     }
-                                }
-                            }
+                                },
+                                header = { Hero(config, actions) },
+                            )
+                        }
                         Page.Info -> StoreDetails(store)
                         Page.Settings -> {
+                            PreviewEntry(state.language == "my")
                             Text(label(R.string.language), fontWeight = FontWeight.Bold)
                             listOf("en" to "English", "my" to "မြန်မာ").forEach { (id, text) ->
                                 Row(
@@ -300,12 +344,9 @@ private fun Mark(config: Config?, actions: CustomerModel) {
 @Composable
 private fun Hero(config: Config, actions: CustomerModel) {
     val brand = color(config.branding.primaryColor)
-    val fashion = config.layout.templateId == "boutique"
-    Box(
-        Modifier.fillMaxWidth()
-            .clip(RoundedCornerShape(if (fashion) 30.dp else 12.dp))
-            .background(brand)
-    ) {
+    val design = Templates.registry.getValue(config.layout.templateId + ".v1")
+    val fashion = design.editorial
+    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(design.radius.dp)).background(brand)) {
         Canvas(Modifier.matchParentSize()) {
             val ink = contrast(brand).copy(alpha = 0.11f)
             repeat(6) { i ->
@@ -328,7 +369,12 @@ private fun Hero(config: Config, actions: CustomerModel) {
                     )
             }
         }
-        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+        Column(
+            Modifier.padding(design.margin.dp),
+            horizontalAlignment =
+                if (design == Design.Luxe) Alignment.CenterHorizontally else Alignment.Start,
+            verticalArrangement = Arrangement.spacedBy(design.gap.dp),
+        ) {
             Mark(config, actions)
             Text(
                 config.store!!.name,

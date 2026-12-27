@@ -61,7 +61,7 @@ const modern = z
   })
   .refine(({ templateId, composition: c }) => {
     if (
-      c[0].type !== "Header" ||
+      c[0]?.type !== "Header" ||
       c.at(-1)?.type !== "Information" ||
       new Set(c.map((b) => b.id)).size !== c.length
     )

@@ -53,7 +53,12 @@ data class Branding(
 )
 
 @Serializable
-data class Layout(val templateId: String, val templateVersion: Int, val sections: List<String>)
+data class Layout(
+    val templateId: String,
+    val templateVersion: Int,
+    val sections: List<String> = emptyList(),
+    val composition: List<Block>? = null,
+)
 
 @Serializable
 data class Localization(
@@ -209,10 +214,9 @@ data class Shop(
                 version.updateRecommended == (build < version.latestBuild)
         )
         val template = c.layout.templateId + ".v" + c.layout.templateVersion
+        if (!Templates.valid(c.layout, c.schemaVersion)) throw ApiFailure("INVALID_RESPONSE")
         expect(
-            c.schemaVersion == 1 &&
-                template in BuildConfig.TEMPLATES.split(",") &&
-                layouts[template] == c.layout.sections &&
+            template in BuildConfig.TEMPLATES.split(",") &&
                 c.configurationRevision > 0 &&
                 c.branding.brandingRevision > 0
         )

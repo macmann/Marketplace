@@ -96,7 +96,7 @@ class CustomerModel(application: Application) : AndroidViewModel(application) {
         val offline =
             e.code in
                 setOf("OFFLINE", "SLOW", "SERVICE_UNAVAILABLE", "INTERNAL_ERROR", "RATE_LIMITED")
-        if (!offline) configuration.invalidate()
+        if (!offline && e.code != "INVALID_RESPONSE") configuration.invalidate()
         if (e.code in setOf("APPLICATION_UNAVAILABLE", "STORE_UNAVAILABLE", "APPLICATION_RETIRED"))
             sessions.forget()
         mutable.update {

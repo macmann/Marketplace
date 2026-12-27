@@ -150,7 +150,7 @@ class Configuration(
             disk.write(file(locale), json.encodeToString(snapshot).toByteArray())
             return valid
         } catch (e: ApiFailure) {
-            if (e.code in blocking || e.code == "INVALID_RESPONSE") invalidate()
+            if (e.code in blocking) invalidate()
             throw e
         }
     }

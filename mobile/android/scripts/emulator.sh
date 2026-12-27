@@ -8,7 +8,7 @@ for shop in xyz abc; do
 done
 assert_screen() {
   for _ in {1..15}; do
-    adb shell uiautomator dump /sdcard/screen.xml >/dev/null
+    adb shell uiautomator dump /sdcard/screen.xml >/dev/null || { sleep 1; continue; }
     adb exec-out cat /sdcard/screen.xml >"$RUNNER_TEMP/window.xml"
     if grep -Fq "$1" "$RUNNER_TEMP/window.xml"; then return 0; fi
     sleep 1
@@ -40,6 +40,14 @@ assert_screen "Our collection is coming soon"
 tap "Account"
 assert_screen "Sign in"
 tap "Settings"
+tap "Sample stores"
+tap "Market · Mango Basket"
+assert_screen "Fresh picks"
+tap "Back"
+tap "Luxe · Avela Maison"
+assert_screen "A quiet ritual"
+tap "Back"
+tap "Close"
 tap "မြန်မာ"
 assert_screen "ဆက်တင်များ"
 tap "English"

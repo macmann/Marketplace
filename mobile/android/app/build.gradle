@@ -21,9 +21,9 @@ android {
         targetSdk 35
         versionCode 10
         versionName '1.0.0'
-        buildConfigField 'String','ENGINE','"1.0.0"'
-        buildConfigField 'String','SCHEMAS','"1"'
-        buildConfigField 'String','TEMPLATES','"boutique.v1,catalog.v1"'
+        buildConfigField 'String','ENGINE','"2.0.0"'
+        buildConfigField 'String','SCHEMAS','"1,2"'
+        buildConfigField 'String','TEMPLATES','"boutique.v1,catalog.v1,luxe.v1,market.v1"'
     }
     flavorDimensions += 'shop'
     productFlavors {

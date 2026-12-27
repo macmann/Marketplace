@@ -120,6 +120,40 @@ class ScreenTest {
     }
 
     @Test
+    fun templateRefresh() {
+        val state = start()
+        val initial = state.value
+        val config = (initial.phase as Phase.Ready).config
+        for (d in Design.entries) {
+            val next =
+                config.copy(
+                    schemaVersion = 2,
+                    layout = Layout(d.title.lowercase(), 1, composition = d.defaults),
+                )
+            ui.runOnIdle { state.value = initial.copy(phase = Phase.Ready(next)) }
+            ui.onNodeWithText("Our collection is coming soon").assertExists()
+            ui.onNodeWithText("Search products").assertDoesNotExist()
+            capture(d.title.lowercase() + "/empty")
+        }
+        ui.runOnIdle {
+            state.value =
+                state.value.copy(
+                    decoration = config.branding.copy(primaryColor = "#136652"),
+                    phase =
+                        Phase.Ready(
+                            config.copy(branding = config.branding.copy(primaryColor = "#136652"))
+                        ),
+                )
+        }
+        capture("rebrand")
+        ui.onNodeWithText("Account").performClick()
+        ui.runOnIdle { state.value = initial }
+        ui.onNodeWithText("Sign in").assertExists()
+        ui.runOnIdle { state.value = initial.copy(phase = Phase.Loading) }
+        capture("loading")
+    }
+
+    @Test
     fun blockedAndRecovered() {
         val state = start()
         val ready = state.value
