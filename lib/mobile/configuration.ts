@@ -16,9 +16,9 @@ import {
   publicStore,
   bootstrap,
   registry,
+  versionOf,
   layout,
   templateKeys,
-  type Template,
   type Hints,
 } from "./contracts";
 type DB = Pool | PoolClient;
@@ -126,20 +126,23 @@ export function templateOf(value: unknown) {
   const result = layout.safeParse(value);
   check(result.success, "CONFIGURATION_UNAVAILABLE");
   const key = templateKeys.find((k) =>
-    isDeepStrictEqual(registry[k].layout, result.data),
+    "composition" in result.data
+      ? registry[k].layout.templateId === result.data.templateId
+      : isDeepStrictEqual(registry[k].layout, result.data),
   );
   check(key && registry[key].enabled, "CONFIGURATION_UNAVAILABLE");
   return key;
 }
-export function compatible(h: Hints) {
+export function compatible(h: Hints, version = 1) {
   const major = Number((h.engine || "1.0.0").split(".")[0]);
-  const allowed = h.templates?.split(",") ?? templateKeys;
+  const allowed = h.templates?.split(",") ?? ["boutique.v1", "catalog.v1"];
   const schemas = h.schemas?.split(",") ?? ["1"];
   return templateKeys.filter(
     (k) =>
       registry[k].enabled &&
-      major >= registry[k].engine &&
-      schemas.includes(String(registry[k].schema)) &&
+      version >= registry[k].schema &&
+      major >= version &&
+      schemas.includes(String(version)) &&
       (allowed as readonly string[]).includes(k),
   );
 }
@@ -147,34 +150,41 @@ export async function configuration(id: string, h: Hints) {
   const a = await identity(pool, id, h.build);
   check(!h.platform || h.platform === a.platform, "INVALID_REQUEST");
   const supported = compatible(h);
-  check(supported.length, "CONFIGURATION_UNAVAILABLE");
+  const current = compatible(h, 2);
+  check(supported.length || current.length, "CONFIGURATION_UNAVAILABLE");
   // Read the active revision and a previous presentation in one snapshot.
   const [r] = (
     await pool.query(
       `SELECT c.revision,c.layout,c.schema_version,previous.layout AS older,previous.revision AS older_revision
  FROM mobile_configuration_revisions c LEFT JOIN LATERAL (
  SELECT revision,layout FROM mobile_configuration_revisions WHERE application_id=c.application_id AND status='SUPERSEDED'
- AND schema_version=1 AND layout->>'templateId'=ANY($2::text[]) AND layout->>'templateVersion'='1' ORDER BY revision DESC LIMIT 1
+ AND ((schema_version=1 AND layout->>'templateId'=ANY($2::text[])) OR (schema_version=2 AND layout->>'templateId'=ANY($3::text[]))) AND layout->>'templateVersion'='1' ORDER BY revision DESC LIMIT 1
  ) previous ON true WHERE c.application_id=$1 AND c.status='PUBLISHED'`,
-      [id, supported.map((k) => k.split(".")[0])],
+      [
+        id,
+        supported.map((k) => k.split(".")[0]),
+        current.map((k) => k.split(".")[0]),
+      ],
     )
   ).rows;
   check(r, "CONFIGURATION_UNAVAILABLE");
-  let key: Template,
+  const accepts = (value: unknown) =>
+    (versionOf(value) === 2 ? current : supported).includes(templateOf(value));
+  let chosen = r.layout,
     selection = "CURRENT",
     presentation = r.revision;
-  if (r.schema_version === 1 && supported.includes(templateOf(r.layout)))
-    key = templateOf(r.layout);
-  else if (r.older && supported.includes(templateOf(r.older))) {
-    key = templateOf(r.older);
-    selection = "PREVIOUS";
-    presentation = r.older_revision;
-  } else {
-    const fallback = registry["catalog.v1"].fallback;
-    check(supported.includes(fallback), "CONFIGURATION_UNAVAILABLE");
-    key = fallback;
-    selection = "DEFAULT";
-    presentation = null;
+  if (r.schema_version !== versionOf(chosen) || !accepts(chosen)) {
+    if (r.older && accepts(r.older)) {
+      chosen = r.older;
+      selection = "PREVIOUS";
+      presentation = r.older_revision;
+    } else {
+      const fallback = registry["catalog.v1"].fallback;
+      check(supported.includes(fallback), "CONFIGURATION_UNAVAILABLE");
+      chosen = registry[fallback].layout;
+      selection = "DEFAULT";
+      presentation = null;
+    }
   }
   // No historical contacts, logos, capabilities or domain bindings.
   const data = a.store_id ? await storeData(a.store_id) : null;
@@ -190,7 +200,7 @@ export async function configuration(id: string, h: Hints) {
     recommended = h.build < a.latest_build;
   return bootstrap.parse({
     state: recommended ? "UPDATE_RECOMMENDED" : "READY",
-    schemaVersion: 1,
+    schemaVersion: versionOf(chosen),
     configurationRevision: r.revision,
     presentationRevision: presentation,
     selection,
@@ -204,7 +214,7 @@ export async function configuration(id: string, h: Hints) {
     },
     store: data ? store : null,
     branding,
-    layout: registry[key].layout,
+    layout: chosen,
     localization: {
       defaultLocale,
       selectedLocale: h.locale || defaultLocale,

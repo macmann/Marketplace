@@ -7,14 +7,123 @@ export const platform = z.enum(["ANDROID", "IOS"]);
 export const audience = z.enum(["CUSTOMER", "MERCHANT"]);
 export const channel = z.enum(["PRODUCTION", "PREVIEW"]);
 export const locale = z.enum(["en", "my"]);
-export const templateKeys = ["boutique.v1", "catalog.v1"] as const;
+export const templateKeys = [
+  "boutique.v1",
+  "catalog.v1",
+  "luxe.v1",
+  "market.v1",
+] as const;
 const sections = z.enum(["StoreHeader", "StoreInformation", "EmptyState"]);
-export const layout = z.strictObject({
+const legacy = z.strictObject({
   templateId: z.enum(["boutique", "catalog"]),
   templateVersion: z.literal(1),
   sections: z.array(sections).min(2).max(3),
 });
+const names = z.enum(["boutique", "catalog", "luxe", "market"]);
+export const block = z.strictObject({
+  id: z.string().regex(/^[a-z][a-z0-9-]{0,31}$/),
+  type: z.enum([
+    "Header",
+    "Search",
+    "Feature",
+    "Categories",
+    "Products",
+    "Information",
+  ]),
+  visible: z.boolean().optional(),
+  heading: z
+    .strictObject({
+      en: z
+        .string()
+        .trim()
+        .min(1)
+        .max(64)
+        .regex(/^[^<>\x00-\x1f]+$/),
+      my: z
+        .string()
+        .trim()
+        .min(1)
+        .max(96)
+        .regex(/^[^<>\x00-\x1f]+$/),
+    })
+    .optional(),
+  source: z.enum(["all", "offers", "new"]).optional(),
+  variant: z.enum(["grid", "list", "rail"]).optional(),
+  maxItems: z.int().min(1).max(12).optional(),
+  destination: z.enum(["browse", "search", "info"]).optional(),
+});
+export const composition = z.array(block).min(2).max(10);
+const modern = z
+  .strictObject({
+    templateId: names,
+    templateVersion: z.literal(1),
+    composition,
+  })
+  .refine(({ templateId, composition: c }) => {
+    if (
+      c[0].type !== "Header" ||
+      c.at(-1)?.type !== "Information" ||
+      new Set(c.map((b) => b.id)).size !== c.length
+    )
+      return false;
+    return c.every((b, i) => {
+      const products = b.type === "Products",
+        feature = b.type === "Feature";
+      if (!products && c.findIndex((a) => a.type === b.type) !== i)
+        return false;
+      if (["Header", "Information"].includes(b.type) && b.visible === false)
+        return false;
+      if (
+        (!products && (b.maxItems || b.variant)) ||
+        (!products && !feature && (b.heading || b.source))
+      )
+        return false;
+      if (b.variant === "list" && templateId !== "catalog") return false;
+      return (
+        !b.destination ||
+        b.destination ===
+          {
+            Feature: "browse",
+            Products: "browse",
+            Categories: "browse",
+            Search: "search",
+            Information: "info",
+            Header: null,
+          }[b.type]
+      );
+    });
+  });
+export const layout = z.union([legacy, modern]);
+const defaults = (templateId: "luxe" | "market") => ({
+  templateId,
+  templateVersion: 1,
+  composition: [
+    { id: "brand", type: "Header" },
+    ...(templateId === "market" ? [{ id: "find", type: "Search" }] : []),
+    { id: "cover", type: "Feature" },
+    { id: "departments", type: "Categories" },
+    {
+      id: "selection",
+      type: "Products",
+      source: templateId === "market" ? "offers" : "new",
+    },
+    { id: "all", type: "Products", variant: "rail" },
+    { id: "about", type: "Information" },
+  ],
+});
+const extended = (name: "luxe" | "market") => ({
+  schema: 2,
+  engine: 2,
+  enabled: true,
+  fallback: "boutique.v1",
+  layout: defaults(name),
+});
+export function versionOf(value: unknown) {
+  return value && typeof value === "object" && "composition" in value ? 2 : 1;
+}
 export const registry = {
+  "luxe.v1": extended("luxe"),
+  "market.v1": extended("market"),
   "boutique.v1": {
     schema: 1,
     engine: 1,
@@ -86,7 +195,7 @@ export const publicStore = z.strictObject({
   defaultLocale: locale,
   branding,
 });
-export const bootstrap = z.strictObject({
+const base = z.strictObject({
   state: z.enum(["READY", "UPDATE_RECOMMENDED"]),
   schemaVersion: z.literal(1),
   configurationRevision: z.int().positive(),
@@ -102,7 +211,7 @@ export const bootstrap = z.strictObject({
   }),
   store: publicStore.omit({ branding: true }).nullable(),
   branding,
-  layout,
+  layout: legacy,
   localization: z.strictObject({
     defaultLocale: locale,
     selectedLocale: locale,
@@ -124,6 +233,10 @@ export const bootstrap = z.strictObject({
     updateRecommended: z.boolean(),
   }),
 });
+export const bootstrap = z.union([
+  base,
+  base.extend({ schemaVersion: z.literal(2), layout: modern }),
+]);
 export const login = z.strictObject({
   email: z.email().max(254),
   password: z.string().min(1).max(72),

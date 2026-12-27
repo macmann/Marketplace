@@ -1,0 +1,85 @@
+{
+  "data": {
+    "state": "READY",
+    "schemaVersion": 2,
+    "configurationRevision": 5,
+    "presentationRevision": 5,
+    "selection": "CURRENT",
+    "application": {
+      "id": "05bbab1a-838b-4a33-8040-0c90de80e783",
+      "type": "CUSTOMER",
+      "platform": "ANDROID",
+      "channel": "PRODUCTION",
+      "name": "Test",
+      "identifier": "online.zaysine.shops.test8bd800a2a4d7470bb34368b08c4e9024"
+    },
+    "store": {
+      "id": "0cd5fced-05a7-4299-a4d9-715088b9c5ad",
+      "name": "XYZ Fashion",
+      "domain": "xyz.localhost",
+      "currency": "MMK",
+      "timezone": "Asia/Yangon",
+      "description": "Everyday clothing and accessories from Yangon.",
+      "category": "",
+      "region": "",
+      "township": "",
+      "address": "",
+      "phone": "",
+      "email": "",
+      "defaultLocale": "en"
+    },
+    "branding": {
+      "primaryColor": "#953c60",
+      "secondaryColor": "#edf5ef",
+      "brandingRevision": 2,
+      "logoUrl": null
+    },
+    "layout": {
+      "templateId": "luxe",
+      "templateVersion": 1,
+      "composition": [
+        {
+          "id": "head",
+          "type": "Header"
+        },
+        {
+          "id": "products",
+          "type": "Products",
+          "source": "offers",
+          "maxItems": 4
+        },
+        {
+          "id": "about",
+          "type": "Information"
+        }
+      ]
+    },
+    "localization": {
+      "defaultLocale": "en",
+      "selectedLocale": "en",
+      "supportedLocales": [
+        "en",
+        "my"
+      ]
+    },
+    "capabilities": {
+      "customerAccounts": true,
+      "merchantStores": false,
+      "commercialCatalogue": false,
+      "shoppingCart": false,
+      "checkout": false,
+      "customerChat": false,
+      "pushNotifications": false
+    },
+    "compatibility": {
+      "minimumBuild": 1,
+      "latestBuild": 1,
+      "updateRequired": false,
+      "updateRecommended": false
+    }
+  },
+  "meta": {
+    "requestId": "90d61a1a-81a5-4ce1-b4b0-3ab6dbae5eb6",
+    "apiVersion": "v1"
+  }
+}

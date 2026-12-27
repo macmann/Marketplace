@@ -9,6 +9,8 @@ import {
   audience,
   id,
   registry,
+  composition,
+  versionOf,
   templateKeys,
   check,
 } from "./contracts";
@@ -39,6 +41,7 @@ export const command = z.discriminatedUnion("action", [
     action: z.literal("draft"),
     id,
     template: z.enum(templateKeys),
+    composition: composition.optional(),
   }),
   z.strictObject({ action: z.literal("recover"), id, revision }),
   z.strictObject({ action: z.literal("publish"), id, revision }),
@@ -142,19 +145,33 @@ export function operate(actor: string, input: unknown, fixtureId?: string) {
         if (c.action === "recover") {
           const [old] = (
             await db.query(
-              "SELECT layout FROM mobile_configuration_revisions WHERE application_id=$1 AND revision=$2 AND status='SUPERSEDED' AND schema_version=1",
+              "SELECT layout FROM mobile_configuration_revisions WHERE application_id=$1 AND revision=$2 AND status='SUPERSEDED' AND schema_version IN (1,2)",
               [a.id, c.revision],
             )
           ).rows;
           check(old, "NOT_FOUND");
           selected = old.layout;
-        } else selected = registry[c.template].layout;
+        } else
+          selected = c.composition
+            ? {
+                templateId: registry[c.template].layout.templateId,
+                templateVersion: 1,
+                composition: c.composition,
+              }
+            : registry[c.template].layout;
         templateOf(selected);
         const [created] = (
           await db.query(
             `INSERT INTO mobile_configuration_revisions(application_id,revision,based_on,schema_version,layout,branding_revision,created_by)
- SELECT $1,coalesce(max(revision),0)+1,$2,1,$3,$4,$5 FROM mobile_configuration_revisions WHERE application_id=$1 RETURNING revision`,
-            [a.id, current, selected, store?.brand_revision, actor],
+ SELECT $1,coalesce(max(revision),0)+1,$2,$6,$3,$4,$5 FROM mobile_configuration_revisions WHERE application_id=$1 RETURNING revision`,
+            [
+              a.id,
+              current,
+              selected,
+              store?.brand_revision,
+              actor,
+              versionOf(selected),
+            ],
           )
         ).rows;
         number = created.revision;
@@ -169,7 +186,7 @@ export function operate(actor: string, input: unknown, fixtureId?: string) {
         check(
           draft &&
             draft.based_on === current &&
-            draft.schema_version === 1 &&
+            draft.schema_version === versionOf(draft.layout) &&
             draft.branding_revision === (store?.brand_revision ?? null),
           "CONFIGURATION_UNAVAILABLE",
         );

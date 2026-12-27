@@ -220,6 +220,49 @@ test("admin only immutable registration, publication race, recovery and suspensi
   await call("bootstrap", id, { tag, error: "MAINTENANCE" });
   await act("maintenance", { value: false });
   const token = (await login(id, "viewer")).accessToken;
+  const q =
+    "10&engine=2.0.0&schemas=1,2&templates=boutique.v1,catalog.v1,luxe.v1,market.v1";
+  const header = { type: "Header", id: "head" },
+    info = { type: "Information", id: "about" },
+    row = { type: "Products", id: "products", source: "offers", maxItems: 4 };
+  for (const bad of [
+    header,
+    { ...row, variant: "list" },
+    { ...row, maxItems: 13 },
+    { ...row, destination: "checkout" },
+    { ...row, type: "Script" },
+  ])
+    await assert.rejects(async () =>
+      act("draft", { template: "luxe.v1", composition: [header, bad, info] }),
+    );
+  await act("draft", { template: "luxe.v1", composition: [header, row, info] });
+  await act("publish", { revision: 5 });
+  const switched = await call("bootstrap", id, { q, tag, capture: "luxe-v2" });
+  assert.equal(switched.schemaVersion, 2);
+  assert.deepEqual(switched.layout.composition, [header, row, info]);
+  assert.equal(switched.application.id, id);
+  await call("bootstrap", id, { q, tag: switched.tag, unchanged: true });
+  await call("me", id, { token });
+  for (const legacy of [
+    "10",
+    q.replace("2.0.0", "1.0.0"),
+    q.replace("1,2", "1"),
+  ]) {
+    const older = await call("bootstrap", id, { q: legacy });
+    assert.equal(older.selection, "PREVIOUS");
+    assert.equal(older.schemaVersion, 1);
+  }
+  await act("draft", { template: "market.v1" });
+  await act("publish", { revision: 6 });
+  assert.equal(
+    (await call("bootstrap", id, { q })).layout.templateId,
+    "market",
+  );
+  await act("recover", { revision: 5 });
+  assert.deepEqual(
+    (await call("bootstrap", id, { q })).layout,
+    switched.layout,
+  );
   await act("status", { status: "SUSPENDED" });
   await call("bootstrap", id, { tag, error: "APPLICATION_UNAVAILABLE" });
   await act("status", { status: "ACTIVE" });
