@@ -10,10 +10,18 @@ assert_screen() {
   for _ in {1..15}; do
     adb shell uiautomator dump /sdcard/screen.xml >/dev/null || { sleep 1; continue; }
     adb exec-out cat /sdcard/screen.xml >"$RUNNER_TEMP/window.xml"
-    if grep -Fq "$1" "$RUNNER_TEMP/window.xml"; then return 0; fi
+    if grep -Fq "$1" "$RUNNER_TEMP/window.xml"; then echo "Found $1"; return 0; fi
     sleep 1
   done
   echo "Expected $1 on screen" >&2
+  # This smoke path only visits public fixture screens before sign in.
+  python3 - "$RUNNER_TEMP/window.xml" <<'PYTHON'
+import sys, xml.etree.ElementTree as ET
+for node in ET.parse(sys.argv[1]).iter("node"):
+    label = node.get("text") or node.get("content-desc")
+    if label and node.get("password") != "true":
+        print(label[:60], node.get("bounds"))
+PYTHON
   return 1
 }
 tap() {
@@ -40,6 +48,12 @@ assert_screen "Our collection is coming soon"
 tap "Account"
 assert_screen "Sign in"
 tap "Settings"
+assert_screen "Language"
+tap "မြန်မာ"
+assert_screen "ဆက်တင်များ"
+assert_screen "ဘာသာစကား"
+tap "English"
+assert_screen "Settings"
 tap "Sample stores"
 tap "Market · Mango Basket"
 assert_screen "Fresh picks"
@@ -48,10 +62,7 @@ tap "Luxe · Avela Maison"
 assert_screen "A quiet ritual"
 tap "Back"
 tap "Close"
-tap "မြန်မာ"
-assert_screen "ဆက်တင်များ"
-tap "English"
-assert_screen "Settings"
+assert_screen "Language"
 adb reverse --remove tcp:3030
 launch xyz
 assert_screen "Try again"
