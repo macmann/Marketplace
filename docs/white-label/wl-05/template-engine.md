@@ -1,0 +1,21 @@
+# Native template engine
+
+The Kotlin package is [online.zaysine.customer](../../../mobile/android/app/src/main/java/online/zaysine/customer). Shop checks the platform, application UUID, package, audience, channel, domain, pinned store, build, locale and configuration before accepting a response. Configuration validates a scoped snapshot before atomic replacement. A blocking server response invalidates cached presentation. Malformed presentation fails closed while preserving the previous valid snapshot for revalidation. The only offline decoration is cached color without a remote logo. A cache entry expires after 24 hours.
+
+## Registry and rendering
+
+Templates.registry maps versioned identifiers to Design values. Each owns typography, spacing, image geometry, column limits, variants, description, compatible schemas and ordered defaults. All four are enabled, share light and dark support and use the same bounded vocabulary. Engine floors, availability and fallback are enforced during server negotiation. See [configuration](configuration.md).
+
+MainActivity supplies validated branding, header, settings, information and account destinations. Shopping receives a Presentation and a CatalogueProvider. The home lazy list iterates visible blocks. Header and Information use live slots, with the original empty-state order retained for legacy payloads. Without items, discovery controls and shelves disappear. The native sample header identifies its store, back action and sample status. Search entry, search field, feature banner, section heading, departments rail or grid, collection results, product rail, grid or list, photo, current and original price, gallery pager, specification, description and option chips reuse the same item data. The existing sign-in, session management, update, loading, retry and blocked components stay in the application shell.
+
+Detail overlays the current list within the navigation state. Home, department and result positions have separate saveable lazy list states. Result positions reset on a new filter. Returning from a detail preserves the previous list and query. Replacing a layout changes the composition key and clears stale shopping state. Account credentials remain in the existing application scope. A foreground fetch may show the loading screen before resuming the appropriate destination.
+
+## Catalogue boundary
+
+LiveCatalogue is empty. The platform returns commercialCatalogue, shoppingCart and checkout as false. Sample and its provider, the chooser and all 65 WebP assets live in src/debug. The release entry is an empty composable. There is no API or URL to turn on inventory. The debug chooser passes local data directly to the renderer. It neither edits a live configuration nor invokes commerce endpoints. Its language and appearance are local preview choices. The two additional brands have no separate install identity.
+
+Item carries store and product references, bilingual copy, category, collection, local image resources, whole MMK using Long, optional original amount, options, facts and sample marker. Search normalizes Myanmar and Latin digits and removes thousands separators. Price sort is numeric. The gallery supports a full view and a detail crop of the same photograph. Commercial availability, stock, price mutations, taxes and payment state are absent. For WL-08 connect a store-scoped provider gated by the real capability, add a paged result source, localized image references and stock semantics, and derive the sample badge only for sample rows. Do not copy fixture IDs into inventory.
+
+## Extending the catalogue of designs
+
+For another store using a compiled design, provision its binding and resources, then publish an allowed layout with the existing operator. No Kotlin merchant branch is needed. For a new design add a versioned backend definition, compatibility floor and fallback, planner key, Kotlin Design and capability advertisement. Express variations through existing tokens first. A new component needs typed validation on both sides, an explicit safe destination, version negotiation and UI tests. Add a debug fixture, source manifest, legacy fallback test, updated OpenAPI example, gallery and independent review. Preserve old decoders for supported installed clients.
