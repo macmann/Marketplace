@@ -1,6 +1,7 @@
 package online.zaysine.customer
 
 import java.io.IOException
+import java.net.InetAddress
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -13,6 +14,16 @@ import okhttp3.RequestBody.Companion.toRequestBody
 
 private val client =
     OkHttpClient.Builder()
+        // adb reverse and the disposable fixture server listen on IPv4 loopback.
+        // Keep the original URL, Host and origin checks on localhost.
+        .dns(
+            object : Dns {
+                override fun lookup(hostname: String): List<InetAddress> =
+                    if (BuildConfig.DEBUG && hostname == "localhost")
+                        listOf(InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)))
+                    else Dns.SYSTEM.lookup(hostname)
+            }
+        )
         .followRedirects(false)
         .followSslRedirects(false)
         .retryOnConnectionFailure(false)
