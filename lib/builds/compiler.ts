@@ -1,0 +1,17 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { generate, type Manifest } from "./manifest";
+export const run = promisify(execFile);
+export async function compile(m: Manifest, asset: Buffer, dir: string) {
+  const head = (await run("git", ["rev-parse", "HEAD"])).stdout.trim();
+  await run("git", ["diff", "--exit-code", "HEAD", "--", "mobile/android"]);
+  await generate(m, head, asset, dir);
+  const tasks = m.outputs.map((o) =>
+    o === "APK" ? "assembleCustomDebug" : "bundleCustomDebug",
+  );
+  await run("./gradlew", ["-PgeneratedShop=" + dir, ...tasks], {
+    cwd: "mobile/android",
+    timeout: 1200000,
+    maxBuffer: 8000000,
+  });
+}

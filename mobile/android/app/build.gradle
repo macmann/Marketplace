@@ -9,6 +9,12 @@ def shops = [
     xyz: ['XYZ Fashion','00000003-0000-4000-8000-000000000001','en','#953c60','#fbeaf1','boutique.v1'],
     abc: ['ABC Electronics','00000003-0000-4000-8000-000000000002','my','#16558a','#e3f2ff','catalog.v1']
 ]
+def generated = providers.gradleProperty('generatedShop').orNull
+def merchant = generated ? new groovy.json.JsonSlurper().parse(file(generated + '/manifest.json')) : null
+if (merchant) {
+    layout.buildDirectory.set(file(generated + '/build'))
+    shops = [custom:[merchant.name,merchant.appId,merchant.locale,merchant.primary,merchant.secondary,merchant.template]]
+}
 def debugHost = providers.gradleProperty('debugHost').getOrElse('localhost')
 if (!(debugHost in ['localhost','10.0.2.2'])) throw new GradleException('Disposable hosts only')
 
@@ -19,8 +25,8 @@ android {
     defaultConfig {
         minSdk 26
         targetSdk 35
-        versionCode 10
-        versionName '1.0.0'
+        versionCode merchant ? merchant.versionCode : 10
+        versionName merchant ? merchant.versionName : '1.0.0'
         buildConfigField 'String','ENGINE','"2.0.0"'
         buildConfigField 'String','SCHEMAS','"1,2"'
         buildConfigField 'String','TEMPLATES','"boutique.v1,catalog.v1,luxe.v1,market.v1"'
@@ -29,14 +35,15 @@ android {
     productFlavors {
         shops.each { slug, values ->
             create(slug) {
+                def key = merchant ? merchant.slug : slug
                 dimension 'shop'
-                applicationId "online.zaysine.shops.${slug}"
-                resValue 'string','app_name',values[0]
+                applicationId "online.zaysine.shops.${key}"
+                if (!merchant) resValue 'string','app_name',values[0]
                 resValue 'color','brand',values[3]
                 def store = providers.gradleProperty(slug+'Store').getOrElse('')
                 if (store && !(store ==~ /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/)) throw new GradleException('Invalid fixture store UUID')
-                [APP_UUID:values[1],CANONICAL:"online.zaysine.shops.${slug}",DOMAIN:slug+'.zaysine.online',
-                 FIXTURE_DOMAIN:slug+'.localhost',STORE_UUID:store,LANGUAGE:values[2],PRIMARY:values[3],
+                [APP_UUID:values[1],CANONICAL:"online.zaysine.shops.${key}",DOMAIN:key+'.zaysine.online',
+                 FIXTURE_DOMAIN:key+'.localhost',STORE_UUID:merchant ? merchant.storeId : store,LANGUAGE:values[2],PRIMARY:values[3],
                  SECONDARY:values[4],TEMPLATE:values[5]].each { field, value ->
                     buildConfigField 'String',field,'"'+value+'"'
                 }
@@ -45,7 +52,7 @@ android {
     }
     buildTypes {
         debug {
-            applicationIdSuffix '.debug'
+            applicationIdSuffix merchant ? '.preview' : '.debug'
             buildConfigField 'String','ORIGIN','"http://'+debugHost+':3030"'
         }
         release {
@@ -55,6 +62,7 @@ android {
     buildFeatures { compose true; buildConfig true }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     testOptions.unitTests.includeAndroidResources = true
+    if (merchant) sourceSets.custom.res.srcDir generated + '/res'
     sourceSets.test.resources.srcDir '../../../contracts/commerce/examples'
     lint { abortOnError true }
 }
