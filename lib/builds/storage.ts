@@ -73,6 +73,7 @@ export function storage(backend = process.env.BUILD_STORAGE ?? "local") {
         new PutObjectCommand({
           ...params(k),
           Body: b,
+          IfNoneMatch: "*",
           ContentType: "application/octet-stream",
         }),
       );
@@ -108,13 +109,41 @@ export async function download(actor: string, id: string) {
   if (sha(bytes) !== row.digest) throw Error("Integrity error");
   return { filename: row.filename as string, bytes, kind: row.kind };
 }
-export async function cleanup() {
-  for (const a of await query(
-    "SELECT * FROM android_artifacts WHERE deleted IS NULL AND expires<=now() ORDER BY expires LIMIT 50",
-  )) {
-    await storage(a.backend).remove(a.object_key);
-    await query("UPDATE android_artifacts SET deleted=now() WHERE id=$1", [
-      a.id,
-    ]);
-  }
+export function retention(kind: string) {
+  const days = Number(process.env["BUILD_" + kind + "_DAYS"] ?? 30);
+  if (!Number.isInteger(days) || days < 1 || days > 365)
+    throw Error("Invalid retention");
+  return days;
+}
+export async function cleanup(dryRun = false) {
+  const candidates =
+    await query(`SELECT a.*,b.manifest FROM android_artifacts a JOIN android_builds b ON b.id=a.build
+ WHERE deleted IS NULL AND expires<=now() AND (cleanup_after IS NULL OR cleanup_after<=now())
+ AND b.manifest->>'profile'='DEVELOPMENT' ORDER BY expires LIMIT 50`);
+  if (!dryRun)
+    for (const a of candidates) {
+      const m = a.manifest;
+      const expected = [
+        "android",
+        m.storeId,
+        m.appId,
+        "preview",
+        a.build,
+        m.slug + "-preview-" + m.versionCode + "." + a.kind.toLowerCase(),
+      ].join("/");
+      try {
+        if (expected !== a.object_key) throw Error("Unexpected artifact path");
+        await storage(a.backend).remove(a.object_key);
+        await query(
+          "UPDATE android_artifacts SET deleted=now(),cleanup_attempts=cleanup_attempts+1 WHERE id=$1",
+          [a.id],
+        );
+      } catch {
+        await query(
+          "UPDATE android_artifacts SET cleanup_after=now()+least(60,power(2,least(cleanup_attempts,6)))*interval '1 minute',cleanup_attempts=cleanup_attempts+1 WHERE id=$1",
+          [a.id],
+        );
+      }
+    }
+  return candidates.map(({ id, bytes }) => ({ id, bytes }));
 }

@@ -131,3 +131,33 @@ test("run lookup binds repository, workflow, request and revision", () => {
   ])
     assert(!matches({ ...r, ...patch }, m));
 });
+import { createHmac } from "node:crypto";
+import { notification } from "../lib/builds/webhook";
+test("webhook authentication and request correlation reject edited bodies", () => {
+  const body = Buffer.from(
+    JSON.stringify({
+      repository: { full_name: "macmann/Marketplace" },
+      workflow_run: {
+        id: 123,
+        path: ".github/workflows/android-white-label-build.yml",
+        event: "workflow_dispatch",
+        display_title: "android-" + m.buildId,
+        head_sha: m.source,
+        status: "completed",
+      },
+    }),
+  );
+  const secret = randomUUID();
+  const signature =
+    "sha256=" + createHmac("sha256", secret).update(body).digest("hex");
+  assert.deepEqual(notification(body, signature, secret), {
+    id: 123,
+    build: m.buildId,
+    source: m.source,
+    progress: 3,
+  });
+  assert.throws(() =>
+    notification(Buffer.concat([body, Buffer.from(" ")]), signature, secret),
+  );
+  assert.throws(() => notification(body, "", secret));
+});

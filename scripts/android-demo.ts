@@ -64,8 +64,8 @@ try {
       await administer(actor.id, { action: "ACTIVE", slug });
     }
     const [store] = await query(
-      "UPDATE stores SET accent=$2,locale=$3,logo=$4,brand_revision=brand_revision+1 WHERE slug=$1 RETURNING id",
-      [slug, primary, locale, logo],
+      "UPDATE stores SET accent=$2,locale=$3,logo=$4,public_info=public_info||jsonb_build_object('secondary',$5::text),brand_revision=brand_revision+1 WHERE slug=$1 RETURNING id",
+      [slug, primary, locale, logo, secondary.toLowerCase()],
     );
     const identifier = "online.zaysine.shops." + slug;
     let [app] = await query(

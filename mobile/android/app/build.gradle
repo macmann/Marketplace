@@ -50,6 +50,9 @@ android {
             }
         }
     }
+    if (merchant && System.getenv('ANDROID_USER_HOME')) {
+        signingConfigs.debug.storeFile = file(System.getenv('ANDROID_USER_HOME') + '/debug.keystore')
+    }
     buildTypes {
         debug {
             applicationIdSuffix merchant ? '.preview' : '.debug'

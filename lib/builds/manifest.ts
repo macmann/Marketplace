@@ -147,3 +147,22 @@ export async function generate(
   );
   await writeFile(dir + "/manifest.json", JSON.stringify(m));
 }
+
+// Use a geometric mark if the machine lacks fonts for a merchant's script.
+export async function monogram(name: string) {
+  const first = name.trim()[0]?.toUpperCase();
+  const symbol = /^[A-Z]$/.test(first)
+    ? '<text x="128" y="188" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="168" fill="white">' +
+      first +
+      "</text>"
+    : '<path fill="white" d="M128 8L248 128 128 248 8 128Z"/>';
+  return sharp(
+    Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256">' +
+        symbol +
+        "</svg>",
+    ),
+  )
+    .png()
+    .toBuffer();
+}

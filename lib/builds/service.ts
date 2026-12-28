@@ -1,3 +1,4 @@
+import { monogram } from "./manifest";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { transaction } from "../commerce/stores";
@@ -35,7 +36,19 @@ const command = z.discriminatedUnion("action", [
   }),
 ]);
 export function operateBuild(actor: string, input: unknown) {
-  const c = command.parse(input);
+  const parsed = command.safeParse(input);
+  if (!parsed.success) {
+    if ((input as { action?: unknown })?.action === "plan")
+      return transaction(actor, async (db) => {
+        await identity(db, actor, true);
+        return {
+          action: "UNSUPPORTED_CONFIGURATION",
+          fields: parsed.error.issues.map((i) => i.path.join(".")),
+        };
+      });
+    throw Error("Invalid build operation");
+  }
+  const c = parsed.data;
   return transaction(actor, async (db, audit) => {
     await identity(db, actor, true);
     const rows = async (sql: string, ...args: unknown[]) =>
@@ -52,7 +65,7 @@ export function operateBuild(actor: string, input: unknown) {
       );
     if (c.action === "inspect")
       return rows(
-        "SELECT id,status,manifest,digest,fingerprint,failure FROM android_builds WHERE id=$1",
+        "SELECT id,status,manifest,digest,fingerprint,failure,run_id,progress FROM android_builds LEFT JOIN android_runs ON build=id WHERE id=$1",
         c.id,
       );
     if (c.action === "events")
@@ -122,8 +135,9 @@ export function operateBuild(actor: string, input: unknown) {
       app,
       s.brand_revision,
     );
-    if (!asset?.logo || !r || s.hostname !== s.slug + ".localhost")
+    if (!asset || !r || s.hostname !== s.slug + ".localhost")
       throw Error("Publish current branding first");
+    const artwork = asset.logo ?? (await monogram(a.display_name));
     const [last] = await rows(
       "SELECT max(version) AS code FROM android_builds WHERE app=$1",
       app,
@@ -148,10 +162,13 @@ export function operateBuild(actor: string, input: unknown) {
         source,
         profile: "DEVELOPMENT",
         channel: "PREVIEW",
-        versionCode: Math.max(a.latest_build, last.code + 1),
+        versionCode: Math.max(
+          a.latest_build === 1 ? 1 : a.latest_build + 1,
+          last.code + 1,
+        ),
         versionName: proposal.versionName,
         outputs: proposal.outputs,
-        icon: sha(asset.logo),
+        icon: sha(artwork),
         primary: s.accent,
         secondary: proposal.secondary,
         locale: s.locale,

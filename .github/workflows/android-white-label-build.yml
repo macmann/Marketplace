@@ -25,6 +25,23 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17
+        ports: ["5432:5432"]
+        env:
+          POSTGRES_DB: wl_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+    env:
+      DATABASE_URL: postgres://postgres@127.0.0.1:5432/wl_test
+      PLATFORM_ROOT_DOMAIN: localhost
+      WHITE_LABEL_ENABLED: "true"
+      MOBILE_API_ENABLED: "true"
+      APP_URL: http://localhost:3030
+      MOBILE_API_ORIGIN: http://localhost:3030
+      PORT: "3030"
+      COOKIE_SECURE: "false"
+      BUILD_COMMIT: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,6 +64,12 @@ jobs:
           sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0"
           curl -fsSL https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar -o bundle.jar
           echo "675786493983787ffa11550bdb7c0715679a44e1643f3ff980a529e9c822595c  bundle.jar" | sha256sum -c -
+          export ANDROID_USER_HOME="$RUNNER_TEMP/android-user"
+          mkdir -m 700 "$ANDROID_USER_HOME"
+          keytool -genkeypair -keystore "$ANDROID_USER_HOME/debug.keystore" -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Android Debug,O=Android,C=US"
+          echo "ANDROID_USER_HOME=$ANDROID_USER_HOME" >> "$GITHUB_ENV"
+          echo "BUILD_DIRECTORY=$RUNNER_TEMP/private" >> "$GITHUB_ENV"
+          echo "BUNDLETOOL=$PWD/bundle.jar" >> "$GITHUB_ENV"
           npm ci
           node --import tsx --test tests/android.test.ts
       - run: node --import tsx scripts/android-ci.ts
@@ -61,3 +84,30 @@ jobs:
           path: ${{ runner.temp }}/merchant/result
           if-no-files-found: error
           retention-days: 1
+
+      - name: Exercise durable queue and upgrade on disposable stores
+        if: github.event_name == 'push'
+        run: |
+          export FIXTURE_PASSWORD="$(openssl rand -hex 18)"
+          npm run db:migrate
+          npm run db:seed
+          node --import tsx scripts/store-fixtures.ts
+          node --import tsx scripts/android-demo.ts
+          node --import tsx scripts/android-worker.ts --once
+          node --import tsx scripts/android-worker.ts --once
+          node --import tsx scripts/android-demo.ts --update
+          node --import tsx scripts/android-worker.ts --once
+          node --import tsx scripts/android-acceptance.ts
+          npm run build
+          HOSTNAME=127.0.0.1 node .next/standalone/server.js >"$RUNNER_TEMP/server.log" 2>&1 &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://localhost:3030/api/v1/health
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        if: github.event_name == 'push'
+        with:
+          api-level: 35
+          arch: x86_64
+          disable-animations: true
+          script: bash scripts/android-emulator.sh

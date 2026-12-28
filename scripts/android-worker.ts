@@ -10,7 +10,7 @@ import { liveStore } from "../lib/mobile/configuration";
 import { validate, sha } from "../lib/builds/manifest";
 import { provider } from "../lib/builds/provider";
 import { run } from "../lib/builds/compiler";
-import { storage, cleanup } from "../lib/builds/storage";
+import { storage, cleanup, retention } from "../lib/builds/storage";
 
 async function claim() {
   return transaction("worker", async (db) => {
@@ -135,12 +135,13 @@ async function processOne() {
         bytes.length,
         digest,
         cert,
+        retention(kind),
       ]);
     }
     await transaction(row.actor, async (db) => {
       for (const values of artifacts)
         await db.query(
-          "INSERT INTO android_artifacts(build,kind,filename,backend,object_key,bytes,digest,certificate) VALUES($1,$2,$3,$4,$5,$6,$7,$8)",
+          "INSERT INTO android_artifacts(build,kind,filename,backend,object_key,bytes,digest,certificate,expires) VALUES($1,$2,$3,$4,$5,$6,$7,$8,now()+$9*interval '1 day')",
           values,
         );
       await db.query(
@@ -165,11 +166,19 @@ async function processOne() {
 }
 developmentOnly();
 try {
-  do {
-    await cleanup();
-    if (!(await processOne()) && !process.argv.includes("--once"))
-      await delay(5000);
-  } while (!process.argv.includes("--once"));
+  if (process.argv.includes("--dry-run")) {
+    console.log({
+      eligible: await cleanup(true),
+      usage: await query(
+        "SELECT backend,count(*),sum(bytes) FROM android_artifacts WHERE deleted IS NULL GROUP BY backend",
+      ),
+    });
+  } else
+    do {
+      await cleanup();
+      if (!(await processOne()) && !process.argv.includes("--once"))
+        await delay(5000);
+    } while (!process.argv.includes("--once"));
 } finally {
   await pool.end();
 }
