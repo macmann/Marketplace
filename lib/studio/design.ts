@@ -63,3 +63,17 @@ export function defaults(template: Design["template"]): Section[] {
       : {}),
   }));
 }
+export function contrast(a: string, b: string) {
+  const brightness = (hex: string) =>
+    [1, 3, 5].reduce((sum, start, i) => {
+      const value = parseInt(hex.slice(start, start + 2), 16) / 255;
+      return (
+        sum +
+        [0.2126, 0.7152, 0.0722][i] *
+          (value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4)
+      );
+    }, 0);
+  const x = brightness(a),
+    y = brightness(b);
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+}

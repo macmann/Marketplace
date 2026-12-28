@@ -393,7 +393,7 @@ export async function portal(req: NextRequest, admin: boolean) {
           : await directory(t, user, admin, params);
     return page(
       t,
-      `<nav><a href="${admin ? "/admin" : "/account"}">← ${admin ? t("Administration", "စီမံခန့်ခွဲမှု") : t("Account", "အကောင့်")}</a><a href="${home}">${t("Overview", "ခြုံငုံကြည့်ရန်")}</a></nav>${params.has("joined") ? `<p class=success>${t("Invitation accepted", "ဖိတ်စာလက်ခံပြီး")}</p>` : ""}${body}`,
+      `<nav>${admin ? `<a href="/admin/app-studio">App Studio</a>` : ""}<a href="${admin ? "/admin" : "/account"}">← ${admin ? t("Administration", "စီမံခန့်ခွဲမှု") : t("Account", "အကောင့်")}</a><a href="${home}">${t("Overview", "ခြုံငုံကြည့်ရန်")}</a></nav>${params.has("joined") ? `<p class=success>${t("Invitation accepted", "ဖိတ်စာလက်ခံပြီး")}</p>` : ""}${body}`,
       home,
     );
   } catch (e) {

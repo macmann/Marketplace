@@ -1,0 +1,753 @@
+@import "@fontsource-variable/dm-sans";
+@import "@fontsource/noto-sans-myanmar/myanmar-400.css";
+@import "@fontsource/noto-sans-myanmar/myanmar-700.css";
+body:has(.zs) {
+  margin: 0;
+  padding: 0;
+  background: #f6f8f6;
+  color-scheme: light;
+}
+body:has(.zs) > :is(header, footer, nav, .mobile-nav, .bottom-nav),
+body:has(.zs) .skip {
+  display: none;
+}
+main#main:has(.zs) {
+  padding: 0;
+  margin: 0;
+  max-width: none;
+  width: 100%;
+}
+.zs {
+  --line: #dce5df;
+  --green: #00694f;
+  display: flex;
+  min-height: 100dvh;
+  color: #172e29;
+  font:
+    15px/1.55 "DM Sans Variable",
+    "Noto Sans Myanmar",
+    sans-serif;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.zs * {
+  box-sizing: border-box;
+}
+.zs :is(button, input, select, a) {
+  font: inherit;
+  color: inherit;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 10px 14px;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+  box-shadow: none;
+  text-decoration: none;
+}
+.zs :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+  width: auto;
+}
+.zs button:hover,
+.zs button.on {
+  background: #d9f4e7;
+  color: #075b45;
+}
+.zs button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.zs button.primary {
+  background: var(--green);
+  color: white;
+  border-color: transparent;
+}
+.zs button.primary:hover {
+  background: #054c3b;
+}
+.zs svg {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+.zs :is(h1, h2, h3, p) {
+  color: inherit;
+  margin: 10px 0;
+  line-height: 1.35;
+}
+.zs h1 {
+  font-size: clamp(28px, 3vw, 44px);
+  letter-spacing: -0.04em;
+}
+.zs h2 {
+  font-size: 26px;
+  letter-spacing: -0.025em;
+}
+.zs h3 {
+  font-size: 18px;
+}
+.zs small {
+  font-size: 13px;
+  color: #57706a;
+  display: block;
+}
+.zs [role="alert"] {
+  padding: 14px;
+  background: #ffe8df;
+  color: #882a12;
+}
+.zs aside {
+  background: #102e28;
+  color: #d0dfda;
+  flex: 0 0 220px;
+  display: flex;
+  flex-direction: column;
+  padding: 32px 16px;
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  gap: 5px;
+}
+.zs aside strong {
+  color: white;
+  font-size: 24px;
+  padding-left: 13px;
+}
+.zs aside strong svg {
+  color: #c4f985;
+  width: 28px;
+  height: 28px;
+}
+.zs aside small {
+  letter-spacing: 3px;
+  font-size: 10px;
+  color: #b1d0c3;
+  margin: 0 0 40px 49px;
+}
+.zs aside :is(button, a) {
+  background: none;
+  border: none;
+  justify-content: flex-start;
+  gap: 13px;
+  padding: 14px;
+}
+.zs aside .on {
+  background: #c9f49e;
+  color: #123629;
+}
+.zs aside a {
+  margin-top: auto;
+}
+.zs .work {
+  flex: 1;
+  min-width: 0;
+}
+.zs
+  :is(
+    .top,
+    .bar,
+    .row,
+    .steps,
+    .zs-controls,
+    .zs-dock,
+    .zs-caption,
+    .zs-phone-title,
+    .zs-signal
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.zs .top {
+  background: white;
+  border-bottom: 1px solid var(--line);
+  padding: 12px 4%;
+}
+.zs .top span,
+.zs .tools span,
+.zs .row > :first-child:not(.zs-mark),
+.zs .row > div,
+.zs .bar > h2,
+.zs .bar > h1,
+.zs .block b {
+  margin-right: auto;
+}
+.zs .wrap {
+  width: 92%;
+  max-width: 1380px;
+  margin: 32px auto;
+  padding: 0;
+}
+.zs .bar {
+  margin: 14px 0;
+}
+.zs .hero {
+  position: relative;
+  overflow: hidden;
+  padding: 54px 4%;
+  background:
+    radial-gradient(circle at 78% 80%, #c2e8b3 0 25%, transparent 25.1%),
+    linear-gradient(115deg, #e1f4ec, #e2f5cd);
+  border-radius: 24px;
+}
+.zs .hero small {
+  font-size: 11px;
+  letter-spacing: 2px;
+  font-weight: 800;
+}
+.zs .hero p {
+  margin-bottom: 26px;
+}
+.zs .hero img {
+  position: absolute;
+  width: 18%;
+  right: 19%;
+  top: 16%;
+  transform: rotate(-9deg);
+  border: 6px solid #14241e;
+  border-radius: 28px;
+  box-shadow: 0 10px 30px #152b2330;
+}
+.zs .hero img:last-child {
+  right: 4%;
+  top: 31%;
+  transform: rotate(10deg);
+}
+.zs .tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(224px, 100%), 1fr));
+  gap: 16px;
+  margin: 22px 0;
+}
+.zs .panel,
+.zs .stats button {
+  padding: 20px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 3px 6px #19372904;
+}
+.zs .stats button {
+  display: block;
+  text-align: left;
+}
+.zs .stats h2 {
+  margin-bottom: 0;
+}
+.zs .row {
+  padding: 16px 10px;
+  border-bottom: 1px solid var(--line);
+  width: 100%;
+  gap: 24px;
+  text-align: left;
+}
+.zs .row:last-child {
+  border-bottom: 0;
+}
+.zs .row.panel {
+  padding: 18px;
+  margin: 10px 0;
+}
+.zs em {
+  font-size: 13px;
+  color: #155f48;
+  background: #e1f6e8;
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-style: normal;
+}
+.zs .tile {
+  padding: 12px;
+}
+.zs .tile > button {
+  width: 100%;
+  display: block;
+  border: none;
+  background: #f3f6f3;
+  padding: 16px 8px;
+}
+.zs .tile img {
+  display: block;
+  margin: auto;
+  width: 80%;
+  max-width: 230px;
+  border-radius: 18px;
+  border: 4px solid #203730;
+}
+.zs .selected {
+  outline: 2px solid var(--green);
+}
+.zs .tile .bar {
+  justify-content: center;
+}
+.zs .steps,
+.zs .tools {
+  background: white;
+  padding: 10px 3%;
+  margin: 0;
+  border-bottom: 1px solid var(--line);
+}
+.zs .steps {
+  justify-content: center;
+}
+.zs .steps button {
+  border: 0;
+}
+.zs .split {
+  display: grid;
+  grid-template-columns: minmax(430px, 45%) 1fr;
+}
+.zs fieldset {
+  margin: 0;
+  border: none;
+  background: white;
+  padding: 26px 8%;
+  min-width: 0;
+}
+.zs label,
+.zs details,
+.zs .block,
+.zs .asset {
+  display: block;
+  margin: 14px 0;
+  font-weight: 600;
+}
+.zs label > input,
+.zs label > select,
+.zs details :is(input, select) {
+  width: 100%;
+  display: block;
+  margin-top: 7px;
+}
+.zs input[type="color"] {
+  height: 46px;
+  padding: 4px;
+}
+.zs .block,
+.zs .asset {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 14px;
+}
+.zs .block .bar {
+  margin: 0;
+}
+.zs .block button {
+  padding: 7px;
+}
+.zs .asset {
+  border-style: dashed;
+}
+.zs .asset label {
+  margin: 0;
+  flex: 1;
+  min-width: 135px;
+}
+.zs .asset input {
+  font-size: 12px;
+  padding: 6px;
+}
+.zs .bottom {
+  justify-content: space-between;
+  margin-top: 28px;
+}
+.zs summary {
+  cursor: pointer;
+}
+.zs pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.zs .zs-canvas {
+  position: sticky;
+  top: 0;
+  background:
+    radial-gradient(#d5deda 1px, transparent 1px) 0 0/18px 18px,
+    #edf2ef;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  height: min(100dvh, 820px);
+  min-width: 0;
+}
+.zs .zs-full {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  height: 100dvh;
+}
+.zs .zs-controls {
+  padding: 4px;
+  background: white;
+  border-radius: 14px;
+  gap: 1px;
+  justify-content: center;
+}
+.zs .zs-controls button {
+  border: none;
+  padding: 6px 11px;
+}
+.zs .zs-phone {
+  --paper: white;
+  --ink: #221f21;
+  width: min(320px, 96%);
+  height: min(640px, 100dvh - 144px);
+  background: var(--paper);
+  color: var(--ink);
+  border: 8px solid #17201c;
+  border-radius: 36px;
+  box-shadow:
+    0 25px 48px #132f2226,
+    0 0 0 2px #52645c;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  font-size: 13px;
+}
+.zs .zs-phone.dark {
+  --paper: #171b20;
+  --ink: white;
+}
+.zs .wide {
+  width: min(390px, 96%);
+  height: min(750px, 100dvh - 150px);
+}
+.zs .zs-screen {
+  flex: 1;
+  overflow: auto;
+  scrollbar-width: none;
+  padding: 4px 14px;
+}
+.zs .zs-phone button {
+  background: none;
+  color: inherit;
+  border: none;
+  padding: 0;
+  font-size: inherit;
+  min-height: 0;
+}
+.zs .zs-signal,
+.zs .zs-caption,
+.zs .zs-phone-title,
+.zs .zs-dock {
+  justify-content: space-between;
+  flex-wrap: nowrap;
+}
+.zs .zs-signal {
+  padding: 8px 18px;
+  font-size: 11px;
+}
+.zs .zs-signal i {
+  width: 10px;
+  height: 10px;
+  background: #141414;
+  border-radius: 100%;
+}
+.zs .zs-signal svg {
+  width: 14px;
+}
+.zs .zs-mark {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  display: inline-grid;
+  place-items: center;
+  overflow: hidden;
+  color: white;
+  flex: none;
+  font-weight: 750;
+}
+.zs .zs-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.zs .zs-mark.circle {
+  border-radius: 50%;
+}
+.zs .zs-mark.square {
+  border-radius: 0;
+}
+.zs .zs-phone-title {
+  font-size: 16px;
+  margin: 6px 0 12px;
+}
+.zs .zs-phone-title b {
+  margin-right: auto;
+}
+.zs .zs-phone .zs-search {
+  background: #8990881c;
+  padding: 10px;
+  width: 100%;
+  justify-content: start;
+  font-weight: 400;
+}
+.zs .zs-phone .zs-banner {
+  display: flex;
+  align-items: start;
+  justify-content: end;
+  flex-direction: column;
+  background-size: cover;
+  background-position: center;
+  color: white;
+  padding: 16px;
+  width: 100%;
+  height: 174px;
+  margin: 12px 0;
+}
+.zs .zs-banner b {
+  font-size: 21px;
+}
+.zs .luxe .zs-banner {
+  height: 268px;
+  border-radius: 0;
+}
+.zs .luxe b {
+  font-family: Georgia, serif;
+  font-weight: 400;
+}
+.zs .catalog .zs-banner {
+  height: 105px;
+}
+.zs .market .zs-banner {
+  height: 130px;
+  border-radius: 20px;
+}
+.zs .zs-phone .zs-caption {
+  display: flex;
+  width: 100%;
+  margin: 15px 0 10px;
+  font-weight: 750;
+  font-size: 15px;
+}
+.zs .zs-cats,
+.zs .zs-products {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.zs .zs-cats button,
+.zs .zs-products button,
+.zs .zs-dock button {
+  flex-direction: column;
+  font-size: 10px;
+}
+.zs .zs-cats img {
+  width: 48px;
+  height: 48px;
+  border-radius: 30%;
+  object-fit: cover;
+}
+.zs .boutique .zs-cats img {
+  border-radius: 50%;
+}
+.zs .zs-products {
+  grid-template-columns: 1fr 1fr;
+}
+.zs .zs-products.list {
+  grid-template-columns: 1fr;
+}
+.zs .zs-products.list button {
+  flex-direction: row;
+  justify-content: start;
+}
+.zs .zs-products.rail {
+  display: flex;
+  overflow: auto;
+}
+.zs .rail button {
+  min-width: 110px;
+}
+.zs .zs-products strong {
+  display: block;
+  color: var(--brand);
+}
+.zs .dark strong {
+  color: var(--tint);
+}
+.zs .zs-products img,
+.zs .zs-detail {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.zs .list img {
+  width: 30%;
+}
+.zs .zs-dock {
+  padding: 10px 22px;
+  border-top: 1px solid #87878730;
+}
+.zs .zs-dock button:first-child {
+  color: var(--brand);
+  background: var(--tint);
+  padding: 4px 10px;
+}
+.zs .zs-intro {
+  text-align: center;
+  padding: 120px 0;
+}
+.zs .zs-intro .zs-mark {
+  width: 94px;
+  height: 94px;
+  font-size: 34px;
+}
+@media (max-width: 980px) {
+  .zs {
+    display: block;
+  }
+  .zs aside,
+  .zs .steps {
+    position: static;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    overflow: auto;
+    padding: 8px;
+    justify-content: start;
+  }
+  .zs aside strong,
+  .zs aside small {
+    display: none;
+  }
+  .zs aside button,
+  .zs aside a,
+  .zs .steps button {
+    white-space: nowrap;
+    flex: none;
+  }
+  .zs .stats {
+    grid-template-columns: 1fr 1fr;
+  }
+  .zs .hero img {
+    width: 21%;
+  }
+}
+@media (max-width: 760px) {
+  .zs .split {
+    display: flex;
+    flex-direction: column;
+  }
+  .zs .hero img {
+    display: none;
+  }
+  .zs .hero {
+    padding: 24px;
+  }
+  .zs .wrap {
+    margin: 14px auto;
+  }
+  .zs .row {
+    gap: 10px;
+  }
+  .zs fieldset {
+    padding: 16px;
+  }
+  .zs .top > b:last-child {
+    display: none;
+  }
+  .zs .bar {
+    gap: 5px;
+  }
+  .zs .asset input {
+    max-width: 200px;
+  }
+  .zs .zs-canvas:not(.zs-full) {
+    position: static;
+  }
+  .zs .panel {
+    padding: 10px;
+  }
+  .zs .tools b {
+    display: none;
+  }
+}
+.zs .split .zs-canvas:not(.zs-full) {
+  height: clamp(625px, 100dvh - 185px, 850px);
+}
+.zs .split .zs-canvas:not(.zs-full) .zs-phone {
+  height: clamp(490px, 100dvh - 306px, 710px);
+}
+.zs .bar input[type="color"] {
+  width: 60px;
+}
+.zs .bar input:not([type="color"]) {
+  flex: 1;
+  min-width: 120px;
+}
+.zs .asset .bar input[type="file"] {
+  min-width: 0;
+}
+.zs .notice {
+  background: #e4f3ea;
+  border-radius: 14px;
+  padding: 17px;
+  margin: 12px 0;
+}
+.zs .zs-phone .zs-banner {
+  background-color: var(--brand);
+}
+.zs .zs-phone .zs-caption svg {
+  color: var(--brand);
+}
+.zs .zs-phone .zs-intro .zs-mark {
+  border-radius: 24px;
+}
+.zs .delta {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 12px;
+  font-size: 14px;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+}
+.zs .steps .on {
+  box-shadow: inset 0 -3px var(--green);
+}
+.zs .steps button {
+  min-height: 44px;
+}
+.zs .tools [role="status"] {
+  color: var(--green);
+  font-size: 13px;
+}
+.zs .zs-phone :is(.zs-card, .zs-cats button) {
+  line-height: 1.65;
+}
+.zs:lang(my) {
+  line-height: 1.85;
+}
+.zs:lang(my) :is(h1, h2, h3) {
+  letter-spacing: 0;
+  line-height: 1.65;
+}
+@media (max-width: 760px) {
+  .zs .tools > button:first-child {
+    width: 100%;
+    justify-content: start;
+  }
+  .zs .steps {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+  }
+  .zs .split .zs-canvas:not(.zs-full) {
+    height: 720px;
+  }
+  .zs .split .zs-canvas:not(.zs-full) .zs-phone {
+    height: 586px;
+  }
+}

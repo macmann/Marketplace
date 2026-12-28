@@ -24,6 +24,8 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.0.0",
+    "@fontsource-variable/dm-sans": "^6.0.0",
+    "@fontsource/noto-sans-myanmar": "^6.0.0",
     "bcryptjs": "^3.0.0",
     "bullmq": "^5.0.0",
     "jose": "^6.3.1",

@@ -89,7 +89,7 @@ async function overview(db: PoolClient, actor: string) {
     )
   ).rows;
   const builds = (
-    await db.query(`SELECT b.id,b.app,b.status,b.provider,b.failure,b.created,b.updated,b.version,b.manifest->>'name' name,b.manifest->>'outputs' outputs,b.manifest->>'versionName' version_name,u.name actor,s.display_name merchant,
+    await db.query(`SELECT b.id,b.app,b.status,b.provider,b.failure,b.created,b.updated,b.version,b.manifest->>'name' name,b.manifest->'outputs' outputs,b.manifest->>'versionName' version_name,u.name actor,s.display_name merchant,
  (SELECT count(*)::int FROM android_artifacts f WHERE f.build=b.id AND f.expires>now() AND f.deleted IS NULL) available
  FROM android_builds b JOIN users u ON u.id=b.actor JOIN mobile_applications a ON a.id=b.app JOIN stores s ON s.id=a.store_id ORDER BY created DESC LIMIT 200`)
   ).rows;
