@@ -48,8 +48,9 @@ export const command = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("history"), id }),
 ]);
 export function operate(actor: string, input: unknown, fixtureId?: string) {
+  const parsed = command.parse(input);
   return transaction(actor, (db, audit) =>
-    mobileCommand(actor, input, db, audit, fixtureId),
+    applyCommand(actor, parsed, db, audit, fixtureId),
   );
 }
 type Work = Parameters<Parameters<typeof transaction>[1]>;
@@ -60,7 +61,15 @@ export async function mobileCommand(
   audit: Work[1],
   fixtureId?: string,
 ) {
-  const c = command.parse(input);
+  return applyCommand(actor, command.parse(input), db, audit, fixtureId);
+}
+async function applyCommand(
+  actor: string,
+  c: z.infer<typeof command>,
+  db: Work[0],
+  audit: Work[1],
+  fixtureId?: string,
+) {
   await actorIdentity(db, actor, true);
   if (c.action === "register") {
     check((c.audience === "CUSTOMER") === !!c.storeId, "INVALID_REQUEST");
