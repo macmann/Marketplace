@@ -25,6 +25,7 @@ import {
   type T,
   type Data,
   type Project,
+  type Store,
   type Build,
 } from "./shared";
 import { Mark } from "./phone";
@@ -150,14 +151,36 @@ export default function Studio({
     creating = view === "new",
     editing = view === "edit",
     builds = ["builds", "releases"].includes(view);
+  const [older, append] = useState<Build[]>([]),
+    [more, canLoad] = useState(true);
+  const records = Array.from(
+    new Map([...(data?.builds ?? []), ...older].map((b) => [b.id, b])).values(),
+  );
+  async function loadMore() {
+    lock(true);
+    try {
+      const result: Build[] = await call({
+        action: "older",
+        before: records.at(-1)?.id,
+      });
+      append([...older, ...result]);
+      canLoad(result.length === 200);
+    } catch (e) {
+      fail((e as Error).message);
+    } finally {
+      lock(false);
+    }
+  }
   const refresh = () =>
-    call({ action: "overview" })
+    call({ action: "overview", build: builds ? id : undefined })
       .then(set)
       .catch((e) => fail(e.message));
   useEffect(() => {
     const change = () => {
       route(location.hash.slice(1) || "overview");
       open(undefined);
+      append([]);
+      canLoad(true);
       search("");
       filter("");
       select("");
@@ -171,7 +194,7 @@ export default function Studio({
   }, []);
   useEffect(() => {
     let current = true;
-    refresh();
+    if (path) refresh();
     if (editing)
       call({ action: "open", id })
         .then((r) => {
@@ -208,7 +231,11 @@ export default function Studio({
     matches = (v: string) => v.toLowerCase().includes(q.toLowerCase());
   const stores = (creating ? (data?.stores ?? []) : all).filter(
     (s) =>
-      matches([s.display_name, s.slug, s.app_name, s.draft_name].join(" ")) &&
+      matches(
+        [s.display_name, s.hostname, s.slug, s.app_name, s.draft_name].join(
+          " ",
+        ),
+      ) &&
       (!template || s.template === template) &&
       (!status ||
         (status === "DRAFT"
@@ -219,10 +246,13 @@ export default function Studio({
   );
   if (sort) stores.sort((a, b) => a.display_name.localeCompare(b.display_name));
   const list =
-      data?.builds.filter(
+      records.filter(
         (b) =>
           matches(b.name + " " + b.merchant) &&
-          (!status || b.status === status) &&
+          (!status ||
+            (status === "EXPIRED"
+              ? b.status === "SUCCEEDED" && !b.available
+              : b.status === status)) &&
           (view !== "releases" || b.status === "SUCCEEDED"),
       ) ?? [],
     detail = data?.builds.find((b) => b.id === id);
@@ -390,14 +420,36 @@ export default function Studio({
                     {t("All statuses", "အခြေအနေအားလုံး")}
                   </option>
                   {(builds
-                    ? Array.from(new Set(data.builds.map((b) => b.status)))
+                    ? [
+                        "QUEUED",
+                        "RUNNING",
+                        "SUCCEEDED",
+                        "FAILED",
+                        "CANCELLED",
+                        "EXPIRED",
+                      ]
                     : ["ACTIVE", "DRAFT", "SUSPENDED", "READY"]
                   ).map((s) => (
                     <option key={s} value={s}>
-                      {s === "READY" ? "Downloads" : label(s, t)}
+                      {s === "EXPIRED"
+                        ? t("Expired files", "သက်တမ်းကုန်")
+                        : s === "READY"
+                          ? "Downloads"
+                          : label(s, t)}
                     </option>
                   ))}
                 </select>
+                <button
+                  onClick={() => {
+                    filter("");
+                    search("");
+                    select("");
+                    move(0);
+                    order(false);
+                  }}
+                >
+                  {t("Clear filters", "ပြန်စရန်")}
+                </button>
                 {!builds && (
                   <>
                     <select
@@ -442,6 +494,9 @@ export default function Studio({
                             : s.hostname || s.status}
                       </small>
                     </div>
+                    {view === "apps" && s.app && (
+                      <Portfolio store={s} records={records} t={t} />
+                    )}
                     <span>{title(s.template)}</span>
                     <em>
                       {label(s.dirty ? "DRAFT" : s.app_status || s.status, t)}
@@ -512,7 +567,13 @@ export default function Studio({
             )}
             {builds &&
               (detail ? (
-                <Job b={detail} t={t} refresh={refresh} />
+                <Job
+                  key={detail.id}
+                  store={data.stores.find((s) => s.app === detail.app)}
+                  b={detail}
+                  t={t}
+                  refresh={refresh}
+                />
               ) : (
                 list.slice(page, page + 10).map((b) => (
                   <button
@@ -523,7 +584,8 @@ export default function Studio({
                     <div>
                       <b>{b.name}</b>
                       <small>
-                        {b.merchant} · {date(b.created)}
+                        {b.merchant} · {date(b.created)} · {b.actor} · Android ·{" "}
+                        {b.outputs.join(" + ")}
                       </small>
                     </div>
                     v{b.version_name} ({b.version}){" "}
@@ -554,6 +616,11 @@ export default function Studio({
                   </div>
                 )
               ))}
+            {builds && !detail && more && records.length >= 200 && (
+              <button disabled={busy} onClick={loadMore}>
+                {t("Load older builds", "အဟောင်းများကြည့်ရန်")}
+              </button>
+            )}
             {view === "settings" && (
               <div className="panel">
                 <h2>
@@ -613,7 +680,17 @@ export default function Studio({
     </div>
   );
 }
-function Job({ b, t, refresh }: { b: Build; t: T; refresh: () => void }) {
+function Job({
+  b,
+  t,
+  refresh,
+  store,
+}: {
+  store?: Store;
+  b: Build;
+  t: T;
+  refresh: () => void;
+}) {
   const [files, set] = useState<any[]>([]),
     [events, log] = useState<any[]>([]),
     [info, inspect] = useState<any>(),
@@ -676,6 +753,24 @@ function Job({ b, t, refresh }: { b: Build; t: T; refresh: () => void }) {
         )}{" "}
         s {t("to last update", "နောက်ဆုံးပြင်ဆင်မှုအထိ")}
       </p>
+      {info?.manifest && (
+        <div className="notice">
+          <b>
+            Android · {info.manifest.channel} · {title(info.manifest.template)}
+          </b>
+          <small>{info.manifest.installation}</small>
+          <p>
+            {t("Configuration revision", "ဆက်တင်ဗားရှင်း")}{" "}
+            {info.manifest.revision} · {t("Current", "လက်ရှိ")}{" "}
+            {store?.revision ?? "—"}
+          </p>
+          {store?.project && (
+            <button onClick={() => go("edit/" + store.project)}>
+              {t("Open editor", "တည်းဖြတ်ရန်")}
+            </button>
+          )}
+        </div>
+      )}
       {events.map((e, i) => (
         <div key={i} className="row">
           {label(e.status, t)} <small>{date(e.occurred)}</small>
@@ -703,15 +798,65 @@ function Job({ b, t, refresh }: { b: Build; t: T; refresh: () => void }) {
             <summary>{f.filename}</summary>SHA-256 {f.digest}
             <br />
             Certificate {f.certificate}
+            <a
+              download={f.filename + ".sha256"}
+              href={
+                "data:text/plain;charset=utf-8," +
+                encodeURIComponent(f.digest + "  " + f.filename + "\n")
+              }
+            >
+              SHA-256 ↓
+            </a>
           </details>
         </div>
       ))}
-      {b.status === "SUCCEEDED" && !files.length && <p>No current downloads</p>}
+      {b.status === "SUCCEEDED" && !files.length && (
+        <p>
+          No current downloads. Files may have expired. Reopen the app to review
+          a new build.
+        </p>
+      )}
       <details>
         <summary>{t("Technical details", "နည်းပညာအချက်အလက်")}</summary>
         <pre>{JSON.stringify(info, null, 2)}</pre>
       </details>
       {error}
     </div>
+  );
+}
+
+function Portfolio({
+  store,
+  records,
+  t,
+}: {
+  store: Store;
+  records: Build[];
+  t: T;
+}) {
+  const latest = records.find((b) => b.app === store.app),
+    ready = records.find(
+      (b) => b.app === store.app && b.status === "SUCCEEDED",
+    );
+  return (
+    <details>
+      <summary>Android · {latest ? label(latest.status, t) : "—"}</summary>
+      <small>
+        {t("Published revision", "ထုတ်ဝေပြီး")} {store.revision ?? "—"} ·{" "}
+        {store.updated && date(store.updated)}
+      </small>
+      {latest && (
+        <button onClick={() => go("builds/" + latest.id)}>
+          {t("Latest build", "နောက်ဆုံးတည်ဆောက်မှု")} · {latest.version_name} (
+          {latest.version})
+        </button>
+      )}
+      {ready && (
+        <button onClick={() => go("releases/" + ready.id)}>
+          Preview · {date(ready.updated)} · {ready.available}{" "}
+          {t("files", "ဖိုင်")}
+        </button>
+      )}
+    </details>
   );
 }

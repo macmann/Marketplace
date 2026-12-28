@@ -19,7 +19,8 @@ export class StudioError extends Error {}
 const id = z.uuid();
 const revision = { id, revision: z.int().positive() };
 const commands = z.discriminatedUnion("action", [
-  z.strictObject({ action: z.literal("overview") }),
+  z.strictObject({ action: z.literal("overview"), build: id.optional() }),
+  z.strictObject({ action: z.literal("older"), before: id }),
   z.strictObject({ action: z.literal("start"), store: id }),
   z.strictObject({
     action: z.literal("demo"),
@@ -69,7 +70,23 @@ export function capabilities(role: string) {
       ]
     : [];
 }
-async function overview(db: PoolClient, actor: string) {
+async function buildPage(
+  db: PoolClient,
+  before: string | null,
+  selected?: string,
+) {
+  return (
+    await db.query(
+      `SELECT b.id,b.app,b.status,b.provider,b.failure,b.created,b.updated,b.version,b.manifest->>'name' name,b.manifest->'outputs' outputs,b.manifest->>'versionName' version_name,u.name actor,s.display_name merchant,
+ (SELECT count(*)::int FROM android_artifacts f WHERE f.build=b.id AND f.expires>now() AND f.deleted IS NULL) available
+ FROM android_builds b JOIN users u ON u.id=b.actor JOIN mobile_applications a ON a.id=b.app JOIN stores s ON s.id=a.store_id
+ WHERE ($1::uuid IS NULL OR (b.created,b.id)<(SELECT created,id FROM android_builds WHERE id=$1))
+ ORDER BY (b.id=$2::uuid) DESC,b.created DESC,b.id DESC LIMIT 200`,
+      [before, selected],
+    )
+  ).rows;
+}
+async function overview(db: PoolClient, actor: string, selected?: string) {
   const stores = (
     await db.query(`SELECT s.id,s.slug,s.display_name,s.status,s.public_info->>'category' category,s.public_info->>'address' address,
  d.hostname, s.logo IS NOT NULL has_logo,s.brand_revision,
@@ -88,11 +105,7 @@ async function overview(db: PoolClient, actor: string) {
       [actor],
     )
   ).rows;
-  const builds = (
-    await db.query(`SELECT b.id,b.app,b.status,b.provider,b.failure,b.created,b.updated,b.version,b.manifest->>'name' name,b.manifest->'outputs' outputs,b.manifest->>'versionName' version_name,u.name actor,s.display_name merchant,
- (SELECT count(*)::int FROM android_artifacts f WHERE f.build=b.id AND f.expires>now() AND f.deleted IS NULL) available
- FROM android_builds b JOIN users u ON u.id=b.actor JOIN mobile_applications a ON a.id=b.app JOIN stores s ON s.id=a.store_id ORDER BY created DESC LIMIT 200`)
-  ).rows;
+  const builds = await buildPage(db, null, selected);
   const [usage] = (
     await db.query(`SELECT (SELECT count(*) FROM android_builds WHERE created>=date_trunc('month',now())) AS month,
  count(*) FILTER(WHERE expires>now()) available,coalesce(sum(bytes),0) bytes,count(*) FILTER(WHERE expires BETWEEN now() AND now()+interval '72 hours') expiring FROM android_artifacts WHERE deleted IS NULL`)
@@ -342,7 +355,8 @@ export async function studio(actor: string, input: unknown, file?: File) {
     const user = await identity(db, actor, true);
     if (!capabilities(user.role).includes("read"))
       throw new StudioError("denied");
-    if (c.action === "overview") return overview(db, actor);
+    if (c.action === "overview") return overview(db, actor, c.build);
+    if (c.action === "older") return buildPage(db, c.before);
     developmentOnly();
     const key =
       c.action === "start"

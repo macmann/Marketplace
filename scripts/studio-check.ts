@@ -10,13 +10,38 @@ try {
   const [admin] = await query(
     "select id from users where email='operator@wl.invalid' and role='ADMIN'",
   );
-  const [other] = await query(
-    "select id from users where role<>'ADMIN' and not suspended limit 1",
+  const others = await query(
+    "select id from users where email in ('ordinary@wl.invalid','xyz@wl.invalid','manager@wl.invalid','moderator@wl.invalid')",
   );
+  assert.equal(others.length, 4);
+  for (const other of others)
+    await assert.rejects(studio(other.id, { action: "overview" }));
+  const [transient] = await query(
+    "insert into users(name,email,password_hash,role,email_verified) select 'Revocation probe',$1,password_hash,'ADMIN',true from users where email='ordinary@wl.invalid' returning id",
+    [randomUUID() + "@wl.invalid"],
+  );
+  try {
+    await studio(transient.id, { action: "overview" });
+    await query("update users set suspended=true where id=$1", [transient.id]);
+    await assert.rejects(studio(transient.id, { action: "overview" }));
+    await query("update users set suspended=false,role='SUPPORT' where id=$1", [
+      transient.id,
+    ]);
+    await assert.rejects(studio(transient.id, { action: "overview" }));
+  } finally {
+    await query("delete from users where id=$1", [transient.id]);
+  }
+
   const request = (input: object, file?: File) =>
     studio(admin.id, input, file) as Promise<any>;
-  await assert.rejects(studio(other.id, { action: "overview" }));
-  const { stores } = await request({ action: "overview" });
+
+  const { stores, builds } = await request({ action: "overview" });
+  if (builds.length > 1) {
+    const page = await request({ action: "older", before: builds[0].id });
+    assert.equal(page[0].id, builds[1].id);
+    const selected = await request({ action: "overview", build: builds[1].id });
+    assert.equal(selected.builds[0].id, builds[1].id);
+  }
   const store = stores.find(
     (s: { slug: string }) => s.slug === "shwecherry",
   ).id;
@@ -80,6 +105,15 @@ try {
     command("restore", { ...next, target: revision }),
   );
   assert.equal((await request({ action: "open", id })).design.logo, null);
+  const convert = command("convert", restored);
+  const result = await request(convert);
+  assert.equal((await request(convert)).onboarding, result.onboarding);
+  const [draft] = await query(
+    "select method,status from merchant_applications where id=$1",
+    [result.onboarding],
+  );
+  assert.equal(draft.method, "ASSISTED");
+  assert.equal(draft.status, "DRAFT");
   await request(command("archive", restored));
   await assert.rejects(request({ action: "open", id }));
   console.log(

@@ -1,0 +1,117 @@
+import { chromium } from "@playwright/test";
+import assert from "node:assert/strict";
+import sharp from "sharp";
+import { developmentOnly } from "../lib/commerce/development";
+import { randomUUID } from "node:crypto";
+developmentOnly();
+const origin = process.env.APP_URL!;
+assert.match(origin, /^http:\/\/localhost:\d+$/);
+const browser = await chromium.launch({
+  executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium",
+  args: ["--no-sandbox"],
+});
+try {
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 900 },
+  });
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).first().click();
+  const step = (n: number) =>
+    page
+      .locator(".steps button")
+      .nth(n - 1)
+      .click();
+  const waitSave = () =>
+    page.getByRole("status").filter({ hasText: "Saved" }).waitFor();
+  const time = async (name: string, fn: () => Promise<unknown>) => {
+    let start = performance.now();
+    await fn();
+    console.log(name, Math.round(performance.now() - start), "ms");
+  };
+  await page.goto(origin + "/login?method=email");
+  await page.fill("[name=email]", "operator@wl.invalid");
+  await page.fill("[name=password]", process.env.FIXTURE_PASSWORD!);
+  await page.locator("form:has([name=email]) button").last().click();
+  await page.waitForURL(origin + "/account");
+  await time("Overview", async () => {
+    await page.goto(origin + "/admin/app-studio");
+    await page.locator(".hero").waitFor();
+  });
+  if ((await page.locator(".top button").innerText()) === "English")
+    await click("English");
+  await time("Directory", async () => {
+    await click("Applications");
+    await page.locator("[type=search]").waitFor();
+  });
+  await click("Sales demos");
+  const name = "Studio check " + randomUUID().slice(0, 6);
+  await page.getByPlaceholder("Shop name").fill(name);
+  await click("Create demo");
+  await step(3);
+  const bytes = await sharp({
+    create: { width: 512, height: 512, channels: 3, background: "#95395a" },
+  })
+    .png()
+    .toBuffer();
+  await page
+    .getByLabel("logo", { exact: true })
+    .setInputFiles({ name: "brand.png", mimeType: "image/png", buffer: bytes });
+  await click("Use store logo");
+  await page.locator(".zs-intro img").waitFor();
+  await step(4);
+  for (const v of ["Catalog", "Market", "Boutique", "Luxe"]) {
+    await time(v, async () => {
+      await page.getByAltText(v).click();
+      await page.locator(".zs-phone." + v.toLowerCase()).waitFor();
+    });
+  }
+  await step(5);
+  await waitSave();
+  const saved = page.waitForResponse(
+    (r) =>
+      r.url().endsWith("/api/admin/studio") &&
+      r.request().postDataJSON()?.action === "save",
+  );
+  await time("Colour", async () => {
+    await click("#725136");
+    await page.locator('.zs-phone[style*="725136"]').waitFor();
+  });
+  await time("Autosave including debounce", async () =>
+    assert.equal((await saved).status(), 200),
+  );
+  await click("Move up Products");
+  await click("Undo");
+  await click("Redo");
+  await step(6);
+  await click("Burmese preview");
+  await page.locator(".zs-phone[lang=my]").waitFor();
+  await click("English preview");
+  await waitSave();
+  await page.reload();
+  await page.locator(".zs-phone.luxe").waitFor();
+  assert.equal(await page.locator(".zs-phone-title b").innerText(), name);
+  await step(7);
+  await click("Create private link");
+  const link = await page.locator("fieldset input[readonly]").inputValue();
+  const guest = await browser.newPage();
+  await guest.goto(link);
+  await guest.locator(".zs-phone").waitFor();
+  assert.equal(await guest.locator(".zs form,.zs fieldset").count(), 0);
+  await click("Revoke");
+  await page.locator("fieldset input[readonly]").waitFor({ state: "detached" });
+  await guest.reload();
+  await guest.getByText(/no longer available/).waitFor();
+  page.once("dialog", (dialog) => dialog.accept());
+  await click("Archive");
+  await page.waitForURL("**#demos");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await click("Overview");
+  await page.locator(".hero").waitFor();
+  assert.equal(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+    390,
+  );
+  console.log("Studio browser journey passed");
+} finally {
+  await browser.close();
+}

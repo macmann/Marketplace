@@ -45,3 +45,18 @@ All manual checks are deferred. Automated evidence comes from the [foundation](s
 | BUILD-07 | Test Play internal distribution and direct updates separately | Correct signing lineage, language splits and policy review before release |
 
 Physical device work is deferred to UAT. Follow the [production inventory](production-setup.md) before release testing.
+
+## WL-07 Studio acceptance after WL-14
+
+All manual cases remain pending. Use an isolated approved tenant, separate admin and merchant accounts, a controlled prospect and a clean device. Record the branch, version, actor role, locale, screenshots and a defect ID for any difference. No production testing or deployment occurred in WL-07. See [automated evidence](wl-07/validation.md).
+
+| Case and precondition | Manual steps and expected result | Automation | Manual status and dependency | Defect |
+| --- | --- | --- | --- | --- |
+| Admin and eligible merchant | Create in browser, set identity, upload a fresh logo, inspect launcher masks and splash, save and reopen. Resume the same app. | Shwe Cherry | Pending · final tenant and browser | — |
+| Theme and layout | Select each template, edit colours and sections, switch EN and Burmese, test phone-width keyboard and large text. Confirm readable labels and correct order. | Studio browser and gallery | Pending · language and accessibility review | — |
+| Installed customer app | Change colour and supported template, publish, refresh. Confirm no binary or reinstall and no tenant crossover. | Golden Rose configuration service | Pending · production API and device | — |
+| Approved signing and storage | Create real APK and AAB from website, leave page, return, monitor build, verify checksums, download and install APK. Validate bundle separately. | Local and fixture Actions preview outputs | Pending · production signing, worker and private storage | — |
+| Authenticated customer | Install two independent shops. Sign into one, upgrade with same key and inspect launcher, session and local state. Other app stays isolated. | Hosted disposable emulator | Pending · physical devices and stable credentials | — |
+| Retention and interruption | Interrupt worker, confirm single run, complete recovery, expire files and confirm direct access denied. | GitHub worker recovery and authorized download | Pending · storage lifecycle and monitoring | — |
+| Sales prospect | Create demo, share privately, revoke and expire, convert twice. Confirm one assisted draft, no real store, checkout or inventory. | Mya Beauty Studio and Studio service check | Pending · approved demo retention policy | — |
+| Roles and origin | Repeat writes and downloads as owner, ordinary user and revoked staff. Try foreign origin and another project's artwork. Verify denial. | Studio checks and Android HTTP probe | Pending · final identity policy | — |
