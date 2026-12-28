@@ -272,7 +272,7 @@ export default function Editor({
             : status}
         </span>
         <button
-          aria-label="Undo"
+          aria-label={t("Undo", "ပြန်ဖျက်ရန်")}
           disabled={pending || !past.length || busy}
           onClick={() => {
             redo([...future, d]);
@@ -283,7 +283,7 @@ export default function Editor({
           <Undo2 />
         </button>
         <button
-          aria-label="Redo"
+          aria-label={t("Redo", "ပြန်လုပ်ရန်")}
           disabled={pending || !future.length || busy}
           onClick={() => {
             history([...past, d]);
@@ -323,8 +323,13 @@ export default function Editor({
       </div>
       {error && (
         <div role="alert">
-          {error} <button onClick={() => location.reload()}>Reload</button>
-          <button onClick={leave}>Discard local changes</button>
+          {error}{" "}
+          <button onClick={() => location.reload()}>
+            {t("Reload", "ပြန်ဖွင့်ရန်")}
+          </button>
+          <button onClick={leave}>
+            {t("Discard local changes", "ပြင်ဆင်ချက်များ ပယ်ရန်")}
+          </button>
         </div>
       )}
       <div className={step === 3 ? "branding-stage" : "split"}>
@@ -378,7 +383,7 @@ export default function Editor({
               </label>
               {!demo && (
                 <label>
-                  Android version
+                  {t("Android version", "Android ဗားရှင်း")}
                   <input
                     value={d.versionName}
                     onChange={(e) => change({ versionName: e.target.value })}
@@ -397,8 +402,8 @@ export default function Editor({
                       })
                     }
                   >
-                    Restore #{v.revision} · {title(v.template)} ·{" "}
-                    {date(v.created)}
+                    {t("Restore", "ပြန်ယူရန်")} #{v.revision} ·{" "}
+                    {title(v.template)} · {date(v.created)}
                   </button>
                 ))}
               </details>
@@ -495,7 +500,9 @@ export default function Editor({
               </p>
               {demo ? (
                 <>
-                  <p>Sample only · {date(p.expires!)}</p>
+                  <p>
+                    {t("Sample only", "နမူနာသာ")} · {date(p.expires!)}
+                  </p>
                   <button
                     className="primary"
                     onClick={() =>
@@ -514,13 +521,13 @@ export default function Editor({
                       <button
                         onClick={() => navigator.clipboard.writeText(link)}
                       >
-                        Copy
+                        {t("Copy", "ကူးရန်")}
                       </button>
                     </>
                   )}
                   {live && (
                     <p>
-                      Expires {date(live)}{" "}
+                      {t("Expires", "သက်တမ်းကုန်ချိန်")} {date(live)}{" "}
                       <button
                         onClick={() =>
                           perform(async () => {
@@ -530,14 +537,14 @@ export default function Editor({
                           })
                         }
                       >
-                        Revoke
+                        {t("Revoke", "လင့်ခ်ပိတ်ရန်")}
                       </button>
                     </p>
                   )}
                   <hr />
                   {converted ? (
                     <a href={"/admin/merchants?id=" + converted}>
-                      Open onboarding
+                      {t("Open onboarding", "ဆိုင်လျှောက်လွှာ ဖွင့်ရန်")}
                     </a>
                   ) : (
                     <button
@@ -555,14 +562,16 @@ export default function Editor({
                   <button
                     onClick={() =>
                       perform(async () => {
-                        if (confirm("Archive demo?")) {
+                        if (
+                          confirm(t("Archive demo?", "နမူနာကို သိမ်းထားမလား။"))
+                        ) {
                           await command("archive");
                           leave();
                         }
                       })
                     }
                   >
-                    Archive
+                    {t("Archive", "သိမ်းထားရန်")}
                   </button>
                 </>
               ) : (
@@ -773,7 +782,9 @@ function Blocks({
                   <button
                     onClick={() => update({ visible: s.visible === false })}
                   >
-                    {s.visible === false ? "Show" : "Hide"}
+                    {s.visible === false
+                      ? t("Show", "ပြရန်")
+                      : t("Hide", "ဖျောက်ရန်")}
                   </button>
                   <button
                     aria-label={"Remove " + s.type}
@@ -863,7 +874,7 @@ function Blocks({
         }
       >
         <option disabled value="">
-          + Add section
+          {t("+ Add section", "+ အပိုင်းထည့်ရန်")}
         </option>
         {["Feature", "Products", "Search", "Categories"]
           .filter(
@@ -874,7 +885,7 @@ function Blocks({
           ))}
       </select>
       <button onClick={() => change({ sections: defaults(d.template) })}>
-        Reset layout
+        {t("Reset layout", "မူလပုံစံ ပြန်သုံးရန်")}
       </button>
     </>
   );

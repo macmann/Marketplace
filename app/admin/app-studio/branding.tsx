@@ -212,7 +212,7 @@ export function Branding({
           hidden
           ref={pick}
           type="file"
-          aria-label="Master logo"
+          aria-label={t("Master logo", "မူရင်းလိုဂို")}
           accept="image/png,image/jpeg,image/webp"
           onChange={(e) => {
             upload(e.target.files?.[0]);
@@ -397,7 +397,7 @@ export function Branding({
                     {t("Fill", "အပြည့်")}
                   </button>
                   <button
-                    aria-label="Rotate"
+                    aria-label={t("Rotate", "လှည့်ရန်")}
                     onClick={() =>
                       adjust({ rotation: (edit.rotation + 1) % 4 })
                     }
@@ -410,13 +410,13 @@ export function Branding({
                 {range("zoom", t("Zoom", "အရွယ်"), 0.5, 5, 0.01)}
                 <div className="bar">
                   <button
-                    aria-label="Zoom out"
+                    aria-label={t("Zoom out", "ချုံ့ရန်")}
                     onClick={() => zoom(edit.zoom - 0.1)}
                   >
                     <Minus />
                   </button>
                   <button
-                    aria-label="Zoom in"
+                    aria-label={t("Zoom in", "ချဲ့ရန်")}
                     onClick={() => zoom(edit.zoom + 0.1)}
                   >
                     <Plus />
@@ -440,7 +440,7 @@ export function Branding({
                     {t("Transparent", "အကြည်")}
                   </button>
                   <input
-                    aria-label="Background colour"
+                    aria-label={t("Background colour", "နောက်ခံအရောင်")}
                     type="color"
                     value={edit.background || d.primary}
                     onChange={(e) => adjust({ background: e.target.value })}
@@ -476,7 +476,7 @@ export function Branding({
                   {colors.map((c) => (
                     <button
                       key={c}
-                      aria-label={"Palette " + c}
+                      aria-label={t("Palette ", "အရောင် ") + c}
                       title={c}
                       className="suggest"
                       style={{
@@ -599,7 +599,7 @@ export function Branding({
           {t("Launcher & splash background", "အိုင်ကွန်နှင့် အဖွင့်နောက်ခံ")}
           <input
             type="color"
-            aria-label="Icon background"
+            aria-label={t("Icon background", "အိုင်ကွန်နောက်ခံ")}
             value={d.background}
             onChange={(e) => change({ background: e.target.value })}
           />
@@ -626,7 +626,7 @@ export function Branding({
                 </button>
               )}
               <button
-                aria-label={"Override " + k}
+                aria-label={t("Override " + k, names[k] + " ပြောင်းရန်")}
                 onClick={() => {
                   document.getElementById("custom-" + k)?.click();
                 }}
@@ -638,7 +638,7 @@ export function Branding({
                 hidden
                 id={"custom-" + k}
                 type="file"
-                aria-label={"Custom " + k}
+                aria-label={t("Custom " + k, "စိတ်ကြိုက် " + names[k])}
                 accept="image/png,image/webp,image/jpeg"
                 onChange={(e) => {
                   upload(e.target.files?.[0], k);
@@ -653,7 +653,7 @@ export function Branding({
             {t("Branding history & comparison", "မှတ်တမ်းနှင့် နှိုင်းယှဉ်မှု")}
           </summary>
           <select
-            aria-label="Compare revision"
+            aria-label={t("Compare revision", "ဗားရှင်းနှိုင်းယှဉ်ရန်")}
             onChange={(e) => compare(p.history[Number(e.target.value)].design)}
             defaultValue=""
           >

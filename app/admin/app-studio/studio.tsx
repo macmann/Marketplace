@@ -54,7 +54,11 @@ export function Gallery({
             {["EN", "မြန်မာ", t("Detail", "အသေးစိတ်"), t("Dark", "အမှောင်")][i]}
           </button>
         ))}
-        {!!compare.length && <button onClick={() => pick([])}>Show all</button>}
+        {!!compare.length && (
+          <button onClick={() => pick([])}>
+            {t("Show all", "အားလုံးပြရန်")}
+          </button>
+        )}
       </div>
       <div className="tiles">
         {templates.map((v, i) =>
@@ -307,7 +311,10 @@ export default function Studio({
         </div>
         {error && (
           <div role="alert">
-            {error} · <button onClick={() => go("overview")}>Overview</button>
+            {error} ·{" "}
+            <button onClick={() => go("overview")}>
+              {t("Overview", "ခြုံငုံကြည့်ရန်")}
+            </button>
           </div>
         )}
         {editing ? (
@@ -677,7 +684,7 @@ export default function Studio({
                   ],
                   [
                     t("Signing profile", "လက်မှတ်အမျိုးအစား"),
-                    data.settings.signing,
+                    label(data.settings.signing, t),
                   ],
                   [
                     t("Production signing", "ထုတ်လုပ်ရေး လက်မှတ်"),
@@ -839,7 +846,12 @@ function Job({
         </div>
       ))}
       {["QUEUED", "RUNNING"].includes(b.status) && (
-        <button onClick={() => confirm("Cancel build?") && act("cancel")}>
+        <button
+          onClick={() =>
+            confirm(t("Cancel build?", "တည်ဆောက်မှု ပယ်ဖျက်မလား။")) &&
+            act("cancel")
+          }
+        >
           {t("Cancel", "ပယ်ဖျက်ရန်")}
         </button>
       )}
@@ -854,12 +866,13 @@ function Job({
             <button className="primary" onClick={() => act("download", f.id)}>
               {t("Download", "ရယူရန်")} {f.kind}
             </button>
-            {size(f.bytes)} · Expires {date(f.expires)}
+            {size(f.bytes)} · {t("Expires", "သက်တမ်းကုန်ချိန်")}{" "}
+            {date(f.expires)}
           </div>
           <details>
             <summary>{f.filename}</summary>SHA-256 {f.digest}
             <br />
-            Certificate {f.certificate}
+            {t("Certificate", "လက်မှတ်")} {f.certificate}
             <a
               download={f.filename + ".sha256"}
               href={
@@ -874,8 +887,10 @@ function Job({
       ))}
       {b.status === "SUCCEEDED" && !files.length && (
         <p>
-          No current downloads. Files may have expired. Reopen the app to review
-          a new build.
+          {t(
+            "No current downloads. Files may have expired. Reopen the app to review a new build.",
+            "ဖိုင်သက်တမ်း ကုန်နိုင်ပါသည်။ ထပ်တည်ဆောက်ရန် အက်ပ်ကို ပြန်ဖွင့်ပါ။",
+          )}
         </p>
       )}
       <details>
@@ -915,7 +930,7 @@ function Portfolio({
       )}
       {ready && (
         <button onClick={() => go("releases/" + ready.id)}>
-          Preview · {date(ready.updated)} · {ready.available}{" "}
+          {t("Preview", "နမူနာ")} · {date(ready.updated)} · {ready.available}{" "}
           {t("files", "ဖိုင်")}
         </button>
       )}

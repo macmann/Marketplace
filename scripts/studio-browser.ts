@@ -1,4 +1,4 @@
-import { chromium } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
 import assert from "node:assert/strict";
 import sharp from "sharp";
 import { developmentOnly } from "../lib/commerce/development";
@@ -22,7 +22,10 @@ try {
       .nth(n - 1)
       .click();
   const waitSave = () =>
-    page.getByRole("status").filter({ hasText: "Saved" }).waitFor();
+    page
+      .getByRole("status")
+      .filter({ hasText: /^Saved$/ })
+      .waitFor();
   const time = async (name: string, fn: () => Promise<unknown>) => {
     let start = performance.now();
     await fn();
@@ -44,20 +47,73 @@ try {
     await page.locator("[type=search]").waitFor();
   });
   await click("Sales demos");
-  const name = "Studio check " + randomUUID().slice(0, 6);
+  const name = "ရွှေသဇင် ဖက်ရှင် Studio check " + randomUUID().slice(0, 6);
   await page.getByPlaceholder("Shop name").fill(name);
   await click("Quick Demo");
   await step(3);
   const bytes = await sharp({
-    create: { width: 512, height: 512, channels: 3, background: "#95395a" },
+    create: { width: 180, height: 180, channels: 3, background: "#95395a" },
   })
     .png()
     .toBuffer();
   await page
     .getByLabel("Master logo", { exact: true })
     .setInputFiles({ name: "brand.png", mimeType: "image/png", buffer: bytes });
+  await page.locator(".quality").waitFor();
+  await click("Zoom in");
+  await page.locator(".crop-area").press("ArrowRight");
+  await page.getByRole("slider", { name: "Safe padding" }).press("ArrowRight");
+  await click("မြန်မာ");
+  await page
+    .getByLabel("မူရင်းလိုဂို", { exact: true })
+    .waitFor({ state: "attached" });
+  assert.equal(await page.getByLabel("ချဲ့ရန်", { exact: true }).count(), 1);
+  await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+    390,
+  );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await click("English");
   await click("Generate branding");
   await page.locator(".masks img").first().waitFor();
+  await waitSave();
+  await page.reload();
+  await page.locator(".masks img").first().waitFor();
+  assert.equal(
+    await page.getByRole("slider", { name: "Safe padding" }).inputValue(),
+    "7",
+  );
+  const custom = await sharp({
+    create: { width: 350, height: 350, channels: 3, background: "#156545" },
+  })
+    .png()
+    .toBuffer();
+  await page
+    .getByLabel("Custom launcher", { exact: true })
+    .setInputFiles({ name: "icon.png", mimeType: "image/png", buffer: custom });
+  await page.getByRole("button", { name: "Inherit", exact: true }).waitFor();
+  await waitSave();
+  const icon = page.locator(".masks img").first();
+  await icon.waitFor();
+  const customURL = await icon.getAttribute("src");
+  assert(customURL);
+  await page
+    .getByLabel("Master logo", { exact: true })
+    .setInputFiles({ name: "new.png", mimeType: "image/png", buffer: bytes });
+  await page
+    .getByText("Generate branding to save crop", { exact: true })
+    .waitFor();
+  await click("Generate branding");
+  await waitSave();
+  await expect(icon).toHaveAttribute("src", customURL);
+  await click("Inherit");
+  await page
+    .getByRole("button", { name: "Inherit", exact: true })
+    .waitFor({ state: "detached" });
+  await waitSave();
+  await expect(icon).toHaveAttribute("src", /^blob:/);
+  await expect(icon).not.toHaveAttribute("src", customURL);
   await step(4);
   for (const v of ["Catalog", "Market", "Boutique", "Luxe"]) {
     await time(v, async () => {

@@ -99,6 +99,13 @@ export const active = (s: string) =>
   );
 export function label(s: string, t: T) {
   const labels: Record<string, string> = {
+    EPHEMERAL_DEVELOPMENT: t("Temporary development key", "ယာယီစမ်းသပ်လက်မှတ်"),
+    PERSISTENT_DEVELOPMENT: t(
+      "Stable development key",
+      "တည်မြဲသော စမ်းသပ်လက်မှတ်",
+    ),
+    MERCHANT_PREVIEW: t("Merchant preview key", "ဆိုင်နမူနာလက်မှတ်"),
+    UNAVAILABLE: t("Unavailable", "မရနိုင်ပါ"),
     ACTIVE: t("Active", "အသုံးပြုနေသည်"),
     DRAFT: t("Draft", "မူကြမ်း"),
     SUCCEEDED: t("Ready", "အဆင်သင့်"),
