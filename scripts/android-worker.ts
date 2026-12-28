@@ -8,7 +8,8 @@ import { transaction } from "../lib/commerce/stores";
 import { identity } from "../lib/commerce/applications";
 import { liveStore } from "../lib/mobile/configuration";
 import { validate, sha } from "../lib/builds/manifest";
-import { compile, run } from "../lib/builds/compiler";
+import { provider } from "../lib/builds/provider";
+import { run } from "../lib/builds/compiler";
 import { storage, cleanup } from "../lib/builds/storage";
 
 async function claim() {
@@ -64,7 +65,7 @@ async function processOne() {
       });
     await authorize();
     stage = "COMPILE";
-    await compile(m, row.asset, dir);
+    const expected = await provider().build(m, row.asset, dir);
     stage = "VERIFY";
     if (
       !(
@@ -78,6 +79,7 @@ async function processOne() {
     const cert = (
       await run("python3", ["scripts/android-verify.py", dir], {
         timeout: 600000,
+        env: { ...process.env, BUILD_CERTIFICATE: expected },
       })
     ).stdout.trim();
     if (
