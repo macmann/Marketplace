@@ -1,6 +1,6 @@
 # Studio browser gallery
 
-Chromium captures from disposable accounts at 1440 × 900. Image 34 uses 390 × 844. The shared guest view uses 1280 × 720. Images include intermediate and refined views. Open any image at full resolution.
+Chromium captures from disposable accounts at 1440 × 900. Images 34 and 37 use 390 × 844. The shared guest view uses 1280 × 720. Images include intermediate and refined views. Open any image at full resolution.
 
 ### 1. Overview
 
@@ -145,3 +145,7 @@ Chromium captures from disposable accounts at 1440 × 900. Image 34 uses 390 × 
 ### 36. Launcher rebuild
 
 ![Launcher rebuild](images/36-rebuild.webp)
+
+### 37. Mobile application filters and release actions
+
+![Mobile directory](images/37-mobile-directory.webp)

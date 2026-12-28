@@ -751,3 +751,60 @@ main#main:has(.zs) {
     height: 586px;
   }
 }
+.zs .wrap .bar > select {
+  width: auto;
+  max-width: 100%;
+}
+.zs .wrap .bar > input[type="search"] {
+  flex: 1 1 235px;
+}
+.zs .row > details {
+  margin: 0;
+  max-width: 280px;
+}
+.zs .row > details button {
+  display: flex;
+  width: 100%;
+  margin-top: 5px;
+  font-size: 13px;
+}
+.zs .row > details small {
+  margin-top: 7px;
+}
+.zs .row > details summary {
+  font-size: 13px;
+  color: var(--green);
+}
+.zs .row > details[open] {
+  background: #f2f8f4;
+  border-radius: 12px;
+  padding: 12px;
+}
+@media (max-width: 760px) {
+  .zs .wrap .bar > select {
+    flex: 1;
+  }
+  .zs .row > details[open] {
+    order: 4;
+    max-width: none;
+    width: 100%;
+  }
+  .zs .row > details {
+    max-width: 100%;
+  }
+}
+@media (max-width: 600px) {
+  .zs .wrap .bar:has(> input[type="search"]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .zs .wrap .bar > input[type="search"] {
+    grid-column: 1/-1;
+    width: 100%;
+  }
+  .zs .wrap .bar > select {
+    width: 100%;
+    padding-inline: 9px;
+  }
+}
