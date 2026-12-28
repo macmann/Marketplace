@@ -33,6 +33,12 @@ export const schema = z.strictObject({
   source: z.string().regex(/^[a-f0-9]{40}$/),
   profile: z.literal("DEVELOPMENT"),
   channel: z.literal("PREVIEW"),
+  signing: z
+    .strictObject({
+      profile: z.enum(["PERSISTENT_DEVELOPMENT", "MERCHANT_PREVIEW"]),
+      certificate: z.string().regex(/^[0-9a-f]{64}$/),
+    })
+    .optional(),
   versionCode: positive.max(2100000000),
   versionName: version,
   outputs,
@@ -77,6 +83,7 @@ const native = [
   "engine",
   "source",
   "profile",
+  "signing",
   "channel",
   "icon",
   "splash",
@@ -95,7 +102,11 @@ export function decision(m: Manifest, old?: Manifest) {
     "template",
     "revision",
     "brandingRevision",
-  ].filter((k) => m[k as keyof Manifest] !== old?.[k as keyof Manifest]);
+  ].filter(
+    (k) =>
+      JSON.stringify(m[k as keyof Manifest]) !==
+      JSON.stringify(old?.[k as keyof Manifest]),
+  );
   const current = old && fingerprint(old),
     proposed = fingerprint(m);
   const action =
@@ -136,6 +147,17 @@ export async function generate(
   })) {
     const out = dir + "/res/drawable-" + density;
     await mkdir(out, { recursive: true });
+    const legacy = dir + "/res/mipmap-" + density;
+    await mkdir(legacy, { recursive: true });
+    await img
+      .clone()
+      .resize(48 * scale, 48 * scale, {
+        fit: "contain",
+        background: m.background ?? m.primary,
+      })
+      .flatten({ background: m.background ?? m.primary })
+      .png()
+      .toFile(legacy + "/launcher.png");
     const side = 60 * scale,
       pad = 24 * scale,
       background = "#00000000";
@@ -146,12 +168,38 @@ export async function generate(
       .png()
       .toFile(out + "/mark.png");
   }
+  // Android 13 uses alpha as the themed icon mask.
+  await mkdir(dir + "/res/mipmap-anydpi-v33", { recursive: true });
+  await writeFile(
+    dir + "/res/mipmap-anydpi-v33/launcher.xml",
+    '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android"><background android:drawable="@color/brand"/><foreground android:drawable="@drawable/mark"/><monochrome android:drawable="@drawable/mono"/></adaptive-icon>',
+  );
+  await sharp(dir + "/res/drawable-xxxhdpi/mark.png")
+    .ensureAlpha()
+    .extractChannel("alpha")
+    .png()
+    .toBuffer()
+    .then(async (mask) => {
+      await sharp({
+        create: { width: 432, height: 432, channels: 3, background: "white" },
+      })
+        .joinChannel(mask)
+        .png()
+        .toFile(dir + "/res/drawable-xxxhdpi/mono.png");
+    });
   if (m.splash) {
     if (!splash || sha(splash) !== m.splash || splash.length > 2000000)
       throw Error("Invalid splash");
     await mkdir(dir + "/res/drawable-xxxhdpi", { recursive: true });
     await sharp(splash, { limitInputPixels: 4096 ** 2 })
-      .resize(432, 432, { fit: "contain", background: "#00000000" })
+      .resize(288, 288, { fit: "contain", background: "#00000000" })
+      .extend({
+        top: 72,
+        bottom: 72,
+        left: 72,
+        right: 72,
+        background: "#00000000",
+      })
       .png()
       .toFile(dir + "/res/drawable-xxxhdpi/startup.png");
   }

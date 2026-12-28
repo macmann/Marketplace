@@ -11,6 +11,33 @@ const colour = z
   .string()
   .regex(/^#[0-9a-f]{6}$/i)
   .transform((s) => s.toLowerCase());
+export const roles = [
+  "logo",
+  "header",
+  "launcher",
+  "splash",
+  "favicon",
+] as const;
+export type Role = (typeof roles)[number];
+export const transform = z.strictObject({
+  version: z.literal(1),
+  zoom: z.number().min(0.5).max(5),
+  x: z.number().min(-2.5).max(2.5),
+  y: z.number().min(-2.5).max(2.5),
+  rotation: z.int().min(0).max(3),
+  padding: z.int().min(0).max(38),
+  background: colour.nullable(),
+});
+export type Transform = z.infer<typeof transform>;
+export const initialTransform: Transform = {
+  version: 1,
+  zoom: 1,
+  x: 0,
+  y: 0,
+  rotation: 0,
+  padding: 6,
+  background: null,
+};
 export const design = z
   .strictObject({
     name: z
@@ -26,6 +53,11 @@ export const design = z
     template: z.enum(templateKeys),
     sections: composition,
     catalogue: z.enum(catalogues),
+    master: z.uuid().nullable().optional(),
+    edit: transform.optional(),
+    overrides: z.array(z.enum(roles)).max(5).optional(),
+    header: z.uuid().nullable().optional(),
+    favicon: z.uuid().nullable().optional(),
     logo: z.uuid().nullable(),
     launcher: z.uuid().nullable(),
     splash: z.uuid().nullable(),

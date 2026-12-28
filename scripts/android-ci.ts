@@ -46,6 +46,19 @@ const m = validate(
   source,
 );
 if (id !== m.buildId) throw Error("Incorrect request");
+if (privateRun) {
+  const asset = Buffer.from(input.asset, "base64"),
+    splash = input.splash ? Buffer.from(input.splash, "base64") : null;
+  if (
+    asset.length !== input.bytes ||
+    asset.length > 2000000 ||
+    sha(asset) !== m.icon ||
+    (splash?.length ?? 0) !== input.splashBytes ||
+    !!splash !== !!m.splash ||
+    (splash && (splash.length > 2000000 || sha(splash) !== m.splash))
+  )
+    throw Error("Transfer mismatch");
+}
 const dir = process.env.RUNNER_TEMP + "/merchant";
 await compile(
   m,

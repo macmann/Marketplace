@@ -1,3 +1,4 @@
+import { signing } from "./signing";
 import { monogram } from "./manifest";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -165,6 +166,18 @@ export async function buildCommand(
     app,
   );
   const source = process.env.BUILD_COMMIT!;
+  const pin = signing();
+  if (
+    pin &&
+    (
+      await rows(
+        "SELECT 1 FROM android_artifacts f JOIN android_builds b ON b.id=f.build WHERE b.app=$1 AND f.certificate<>$2",
+        app,
+        pin.certificate,
+      )
+    ).length
+  )
+    throw Error("Signer changed");
   const m = validate(
     {
       schemaVersion: 1,
@@ -179,6 +192,7 @@ export async function buildCommand(
       engine: "2.0.0",
       source,
       profile: "DEVELOPMENT",
+      ...(pin ? { signing: pin } : {}),
       channel: "PREVIEW",
       versionCode: Math.max(
         a.latest_build === 1 ? 1 : a.latest_build + 1,
@@ -208,7 +222,18 @@ export async function buildCommand(
   if (c.action === "plan") return { ...plan, manifest: m };
   if (plan.action === "IDENTITY_CHANGE_REQUIRES_REVIEW")
     throw Error("Review required");
-  const backend = process.env.BUILD_PROVIDER ?? "local";
+  if (
+    (
+      await rows(
+        "SELECT 1 FROM android_builds WHERE app=$1 AND status IN ('QUEUED','RUNNING','VERIFYING','UPLOADING','CANCEL_REQUESTED')",
+        app,
+      )
+    ).length
+  )
+    throw Error("Build in progress");
+  const backend = z
+    .enum(["local", "github"])
+    .parse(process.env.BUILD_PROVIDER ?? "local");
   const mode =
     process.env.BUILD_FIXTURES_ONLY === "true" ? "fixture" : "private";
   if (

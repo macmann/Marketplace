@@ -77,9 +77,10 @@ export function page(
   home = "/",
   name = "ZaySine",
   status = 200,
+  faviconRevision?: number,
 ) {
   return new NextResponse(
-    `<!doctype html><html lang="${t("en", "my")}"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>${escape(name)}</title><style>${styles}</style><script defer src="/merchant.js"></script><main><header><strong><a href="${home}">${escape(name)}</a></strong><a id="language" href="?lang=${t("my", "en")}">${t("မြန်မာ", "English")}</a></header>${body}</main></html>`,
+    `<!doctype html><html lang="${t("en", "my")}"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>${escape(name)}</title>${faviconRevision !== undefined ? '<link rel="icon" href="/brand/favicon?v=' + faviconRevision + '">' : ""}<style>${styles}</style><script defer src="/merchant.js"></script><main><header><strong><a href="${home}">${escape(name)}</a></strong><a id="language" href="?lang=${t("my", "en")}">${t("မြန်မာ", "English")}</a></header>${body}</main></html>`,
     {
       status,
       headers: { ...headers, "Content-Type": "text/html; charset=utf-8" },
@@ -109,6 +110,7 @@ export async function preview(
   host: string,
   t: T,
   live = false,
+  revision?: number,
 ) {
   if (p.township || p.region) {
     const places = await query(
@@ -123,7 +125,7 @@ export async function preview(
   }
   const rgb = p.secondary.match(/[a-f0-9]{2}/g)!.map((x) => parseInt(x, 16));
   return `<article class=brand style="--primary:${p.primary};--secondary:${p.secondary};--ink:${rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114 > 145 ? "#122922" : "white"}">
- <div class=banner></div><div class=bio><div class=mark>${image ? `<img alt="" src="data:image/webp;base64,${image.toString("base64")}">` : escape(Array.from(p.name)[0] || "✦")}</div>
+ <div class=banner></div><div class=bio><div class=mark>${image ? `<img alt="" src="${revision !== undefined ? "/brand/logo?v=" + revision : "data:image/webp;base64," + image.toString("base64")}">` : escape(Array.from(p.name)[0] || "✦")}</div>
  <span class=pill>${live ? t("Store open", "ဆိုင်ဖွင့်ထားသည်") : t("Private preview", "သီးသန့် အစမ်းကြည့်ရန်")}</span>
  <h1 data-bind=name>${escape(p.name || t("Your store", "သင့်ဆိုင်"))}</h1><p data-bind=category>${escape(p.category)}</p><p data-bind=description>${escape(p.description)}</p>
  <small data-host>${escape(host)}</small>

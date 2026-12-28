@@ -105,7 +105,7 @@ class GitHubActions implements BuildProvider {
     const ref = process.env.BUILD_REF;
     if (
       !ref ||
-      !["wl-07", "main"].includes(ref) ||
+      !["wl-07.1", "wl-07", "main"].includes(ref) ||
       (!recover &&
         (await (await this.api("commits/" + ref)).json()).sha !== m.source)
     )

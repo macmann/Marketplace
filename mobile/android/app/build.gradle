@@ -50,7 +50,13 @@ android {
             }
         }
     }
-    if (merchant && System.getenv('ANDROID_USER_HOME')) {
+    if (merchant?.signing) {
+        def secret = file(System.getenv('BUILD_PASSWORD_FILE')).text.trim()
+        signingConfigs.debug.storeFile = file(System.getenv('BUILD_KEYSTORE'))
+        signingConfigs.debug.keyAlias = System.getenv('BUILD_KEY_ALIAS')
+        signingConfigs.debug.storePassword = secret
+        signingConfigs.debug.keyPassword = secret
+    } else if (merchant && System.getenv('ANDROID_USER_HOME')) {
         signingConfigs.debug.storeFile = file(System.getenv('ANDROID_USER_HOME') + '/debug.keystore')
     }
     buildTypes {

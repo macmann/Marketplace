@@ -2,7 +2,7 @@ name: Android development builder
 run-name: android-${{ inputs.request || 'ae94c166-4f18-4d1d-8476-54b1d03f10ec' }}
 on:
   push:
-    branches: [wl-06, wl-07]
+    branches: [wl-06, wl-07, wl-07.1]
     paths:
       - ".github/workflows/android-white-label-build.yml"
       - "lib/builds/**"
@@ -98,6 +98,13 @@ jobs:
           npm run db:migrate
           npm run db:seed
           node --import tsx scripts/store-fixtures.ts
+          # A job-private test profile shared by separate clean worker executions.
+          export BUILD_SIGNING_PROFILE=PERSISTENT_DEVELOPMENT BUILD_KEY_ALIAS=androiddebugkey
+          export BUILD_KEYSTORE="$ANDROID_USER_HOME/debug.keystore"
+          export BUILD_PASSWORD_FILE="$RUNNER_TEMP/development-password"
+          printf '%s' android > "$BUILD_PASSWORD_FILE"
+          chmod 600 "$BUILD_KEYSTORE" "$BUILD_PASSWORD_FILE"
+          export BUILD_CERTIFICATE="$(keytool -exportcert -alias "$BUILD_KEY_ALIAS" -keystore "$BUILD_KEYSTORE" -storepass:file "$BUILD_PASSWORD_FILE" | sha256sum | cut -d' ' -f1)"
           node --import tsx scripts/android-demo.ts
           node --import tsx scripts/android-worker.ts --once
           node --import tsx scripts/android-worker.ts --once

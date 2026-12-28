@@ -12,7 +12,7 @@ export async function runnerIdentity(
   getKey: JWTVerifyGetKey = keys,
 ) {
   z.uuid().parse(build);
-  if (!["wl-07", "main"].includes(ref)) throw Error();
+  if (!["wl-07.1", "wl-07", "main"].includes(ref)) throw Error();
   const { payload: p } = await jwtVerify(token, getKey, {
     issuer,
     audience: "zaysine-build-" + build,
@@ -37,13 +37,14 @@ export async function runnerIdentity(
     .regex(/^[1-9]\d+$/)
     .parse(p.run_id);
 }
-export async function exchange(req: Request) {
+export async function exchange(req: Request, getKey: JWTVerifyGetKey = keys) {
   const id = z.uuid().parse(req.headers.get("x-build"));
   const run = await runnerIdentity(
     req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "",
     id,
     process.env.BUILD_COMMIT!,
     process.env.BUILD_REF!,
+    getKey,
   );
   const [row] = await query(
     `SELECT b.manifest,b.digest,b.asset,b.splash FROM android_builds b JOIN android_runs r ON r.build=b.id
@@ -57,10 +58,21 @@ export async function exchange(req: Request) {
   const manifest = validate(row.manifest, process.env.BUILD_COMMIT!);
   if (manifest.buildId !== id || sha(JSON.stringify(manifest)) !== row.digest)
     throw Error();
+  if (
+    !row.asset ||
+    row.asset.length > 2000000 ||
+    sha(row.asset) !== manifest.icon ||
+    !!row.splash !== !!manifest.splash ||
+    (row.splash &&
+      (row.splash.length > 2000000 || sha(row.splash) !== manifest.splash))
+  )
+    throw Error("Invalid input");
   if (req.method === "GET")
     return Response.json(
       {
         manifest,
+        bytes: row.asset.length,
+        splashBytes: row.splash?.length ?? 0,
         asset: row.asset.toString("base64"),
         splash: row.splash?.toString("base64"),
       },

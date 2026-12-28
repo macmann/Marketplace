@@ -71,7 +71,7 @@ export async function liveStore(db: DB, id: string) {
     await db.query<
       Store & { public_info: object; brand_revision: number; has_logo: boolean }
     >(
-      `SELECT s.id,s.slug,s.display_name,s.description,s.locale,s.currency,s.timezone,s.accent,s.status,s.public_info,s.brand_revision,s.logo IS NOT NULL has_logo,d.hostname ${eligibleStore} AND d.is_primary AND s.id=$1`,
+      `SELECT s.id,s.slug,s.display_name,s.description,s.locale,s.currency,s.timezone,s.accent,s.status,s.public_info,s.brand_revision,(s.logo IS NOT NULL OR EXISTS (SELECT 1 FROM studio_projects p WHERE p.store=s.id AND p.brand=s.brand_revision AND p.published->>'header' IS NOT NULL)) has_logo,d.hostname ${eligibleStore} AND d.is_primary AND s.id=$1`,
       [id],
     )
   ).rows;
@@ -115,7 +115,7 @@ function storeDataFromRow(s: Awaited<ReturnType<typeof liveStore>>) {
 export async function logoBytes(id: string, revision: number) {
   const [row] = (
     await pool.query(
-      `SELECT s.logo,d.hostname ${eligibleStore} AND d.is_primary AND s.id=$1 AND s.brand_revision=$2`,
+      `SELECT coalesce((SELECT i.data FROM studio_projects p JOIN studio_assets i ON i.project=p.id AND i.id::text=p.published->>'header' WHERE p.store=s.id AND p.brand=s.brand_revision),s.logo) logo,d.hostname ${eligibleStore} AND d.is_primary AND s.id=$1 AND s.brand_revision=$2`,
       [id, revision],
     )
   ).rows;

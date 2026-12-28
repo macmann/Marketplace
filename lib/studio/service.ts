@@ -10,8 +10,10 @@ import { mobileCommand } from "../mobile/operator";
 import { buildCommand } from "../builds/service";
 import { outputs, sha } from "../builds/manifest";
 import { storage } from "../builds/storage";
-import { design, defaults, type Design } from "./design";
+import { renderBrand, inspectSource } from "./artwork";
+import { design, defaults, roles, transform, type Design } from "./design";
 import { query } from "../db";
+import { signing } from "../builds/signing";
 import { developmentOnly } from "../commerce/development";
 import type { PoolClient } from "pg";
 
@@ -50,6 +52,12 @@ const commands = z.discriminatedUnion("action", [
     outputs,
     key: id,
     confirmed: z.literal(true),
+  }),
+  z.strictObject({
+    action: z.literal("derive"),
+    ...revision,
+    source: id,
+    edit: transform,
   }),
   z.strictObject({ action: z.literal("upload"), ...revision }),
   z.strictObject({ action: z.literal("asset"), id, asset: id }),
@@ -125,6 +133,18 @@ async function overview(db: PoolClient, actor: string, selected?: string) {
     builds,
     usage,
     settings: {
+      signing: (() => {
+        try {
+          return signing()?.profile ?? "EPHEMERAL_DEVELOPMENT";
+        } catch {
+          return "UNAVAILABLE";
+        }
+      })(),
+      source: /^[a-f0-9]{40}$/.test(e.BUILD_COMMIT ?? ""),
+      github:
+        !!e.BUILD_GITHUB_TOKEN &&
+        ["wl-07.1", "wl-07", "main"].includes(e.BUILD_REF ?? ""),
+      storageReady: ready,
       provider,
       ready:
         ready &&
@@ -379,10 +399,16 @@ export async function studio(actor: string, input: unknown, file?: File) {
     }
     if (c.action === "asset") return getAsset(db, key, c.asset);
     const read = async () => ({
+      library: (
+        await db.query(
+          "SELECT DISTINCT ON (id) id FROM studio_assets WHERE project=$1 AND id IN (SELECT (design->>k)::uuid FROM studio_history CROSS JOIN unnest(ARRAY['master','logo','launcher','splash']) k WHERE project=$1) LIMIT 24",
+          [key],
+        )
+      ).rows.map((a) => a.id),
       ...p,
       history: (
         await db.query(
-          "SELECT revision,created,design->>'template' template FROM studio_history WHERE project=$1 ORDER BY revision DESC LIMIT 30",
+          "SELECT revision,created,design->>'template' template,design FROM studio_history WHERE project=$1 ORDER BY revision DESC LIMIT 30",
           [key],
         )
       ).rows,
@@ -396,13 +422,33 @@ export async function studio(actor: string, input: unknown, file?: File) {
     if (c.action === "open" || c.action === "start" || c.action === "demo")
       return read();
     if (p.revision !== c.revision) throw new StudioError("conflict");
+    if (c.action === "derive") {
+      const [usage] = (
+        await db.query(
+          "SELECT count(*)::int total FROM studio_assets WHERE project=$1",
+          [key],
+        )
+      ).rows;
+      if (usage.total > 250) throw new StudioError("limit");
+      const source = await getAsset(db, key, c.source);
+      const images = await renderBrand(source, c.edit);
+      const assets: Partial<Record<(typeof roles)[number], string>> = {};
+      for (const field of roles)
+        assets[field] = await put(db, key, images[field]);
+      await audit(p.store, "studio.generate", key, { source: c.source });
+      return assets;
+    }
     if (c.action === "upload") {
       if (!file) throw new StudioError("image");
       const bytes = await logo(file).catch(() => {
         throw new StudioError("image");
       });
       const { width, height } = await sharp(bytes).metadata();
-      if (Math.min(width, height) < 96 || bytes.length > 2000000)
+      if (
+        Math.min(width, height) < 24 ||
+        Math.max(width, height) < 64 ||
+        bytes.length > 2000000
+      )
         throw new StudioError("image");
       if (
         (
@@ -410,12 +456,12 @@ export async function studio(actor: string, input: unknown, file?: File) {
             "SELECT count(*)::int total FROM studio_assets WHERE project=$1",
             [key],
           )
-        ).rows[0].total >= 64
+        ).rows[0].total >= 250
       )
         throw new StudioError("limit");
       const asset = await put(db, key, bytes);
       await audit(p.store, "studio.upload", key, { asset, width, height });
-      return { asset, width, height };
+      return { asset, width, height, ...(await inspectSource(bytes)) };
     }
     if (c.action === "save" || c.action === "restore") {
       const d =
@@ -430,7 +476,7 @@ export async function studio(actor: string, input: unknown, file?: File) {
               ).rows[0]?.design,
             );
       if (p.app && p.design.name !== d.name) throw new StudioError("identity");
-      for (const k of new Set([d.logo, d.launcher, d.splash]))
+      for (const k of new Set([d.master, ...roles.map((k) => d[k])]))
         if (k) await getAsset(db, key, k);
       const next = p.revision + 1;
       await db.query(
@@ -529,7 +575,7 @@ export async function shared(token: string) {
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw Error();
   const [snapshot] = await query(
     `SELECT s.design,s.expires,a.data FROM studio_shares s JOIN studio_projects p ON p.id=s.project
- LEFT JOIN studio_assets a ON a.project=p.id AND a.id::text=s.design->>'logo'
+ LEFT JOIN studio_assets a ON a.project=p.id AND a.id::text=coalesce(s.design->>'header',s.design->>'logo')
  WHERE s.token_hash=$1 AND p.store IS NULL AND p.revoked IS NULL AND p.expires>now() AND s.expires>now()`,
     [sha(token)],
   );

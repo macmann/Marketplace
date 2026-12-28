@@ -118,6 +118,7 @@ async function processOne() {
     ).stdout.trim();
     if (
       !/^[a-f0-9]{64}$/.test(cert) ||
+      (m.signing && cert !== m.signing.certificate) ||
       (
         await query(
           "SELECT 1 FROM android_artifacts a JOIN android_builds b ON b.id=a.build WHERE b.app=$1 AND a.certificate<>$2",

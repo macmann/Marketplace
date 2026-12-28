@@ -97,10 +97,12 @@ export async function GET(req: NextRequest) {
   if (req.headers.get("x-store-view") !== "/manage")
     return page(
       t,
-      (await preview(p, r.logo, store.hostname, t, true)) +
+      (await preview(p, r.logo, store.hostname, t, true, r.brand_revision)) +
         `<a href="/manage">${t("Manage store", "ဆိုင်စီမံရန်")}</a>`,
       "/",
       p.name,
+      200,
+      r.brand_revision,
     );
   const user = await currentUser();
   if (!user)
