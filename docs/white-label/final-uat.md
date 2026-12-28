@@ -31,3 +31,17 @@ All manual checks are deferred. Automated evidence comes from the [foundation](s
 | UI-04 | WL-05 | Staging operator and signed-in customer | Publish brand changes and switch layouts during navigation, then recover | Correct customer and store retained, older client renders supported revision | LiveTest and ScreenTest | Pending | — |
 | UI-05 | WL-05 | Affordable phone | Measure startup, scrolling, photo memory and battery in weak connectivity | Responsive gallery, safe live retry and no withdrawn details | Offline and cache tests | Pending | — |
 | UI-06 | WL-05 | Future acceptance build | Inspect packaged resources, routes, switches and deep links | No development inventory or chooser in distribution channel | Source-set tests, release still blocked | Pending | — |
+
+## WL-06 · Application builds after WL-14
+
+| ID | Setup and action | Expected evidence |
+| --- | --- | --- |
+| BUILD-01 | As a platform operator publish two eligible shops and preview build decisions. Change theme and template, then launcher | Runtime changes publish without a binary. Launcher requires a new version. Package mutation is blocked |
+| BUILD-02 | Request both formats twice, cancel and retry, interrupt a worker | One active request per app, ordered events, consumed versions, bounded recovery and audit evidence |
+| BUILD-03 | Retrieve APK and AAB with administrator, ordinary customer, merchant and revoked sessions. Try expired, missing and corrupt files | Only eligible administrator receives private verified bytes. Expiry preserves build history |
+| BUILD-04 | Install both apps on real devices, inspect icon, splash, Burmese and English layout, theme and accessibility | Correct store, account separation, no sample or test access in release |
+| BUILD-05 | Sign in with a disposable user and update Golden Rose in place | Higher version, expected signer, retained eligible session and preferences, changed launcher. Reject an unexpected signer |
+| BUILD-06 | Use the protected workflow and private storage, exercise provider failures and recovery, restore keys and backups | End-to-end evidence, cost limits, redaction, audited download, retention and verified restoration |
+| BUILD-07 | Test Play internal distribution and direct updates separately | Correct signing lineage, language splits and policy review before release |
+
+Physical device work is deferred to UAT. Follow the [production inventory](production-setup.md) before release testing.

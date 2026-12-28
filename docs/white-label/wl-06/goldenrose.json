@@ -1,0 +1,28 @@
+{
+    "icon": "f0f144b789e0636d428e3fb73209ed066c5ebc98bb59cca44407e1bb09d1a66e",
+    "name": "Golden Rose",
+    "slug": "goldenrose",
+    "appId": "bd72f12f-d265-4c15-a7f7-0e0ff5315dcf",
+    "domain": "goldenrose.zaysine.online",
+    "engine": "2.0.0",
+    "locale": "my",
+    "source": "0c09b03eb97a19b627bf00f4416f8ac958a2a930",
+    "buildId": "467539a3-da98-48c1-8775-7eed70be1d06",
+    "channel": "PREVIEW",
+    "outputs": [
+        "APK",
+        "AAB"
+    ],
+    "package": "online.zaysine.shops.goldenrose",
+    "primary": "#b76e79",
+    "profile": "DEVELOPMENT",
+    "storeId": "16229cb1-0ae4-42a6-ac90-dc66cb7d92d1",
+    "revision": 2,
+    "template": "boutique.v1",
+    "secondary": "#FFF5F5",
+    "versionCode": 3,
+    "versionName": "1.0.0",
+    "installation": "online.zaysine.shops.goldenrose.preview",
+    "schemaVersion": 1,
+    "brandingRevision": 3
+}

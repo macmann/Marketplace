@@ -35,3 +35,7 @@ The local benchmark used 1,000 synthetic stores, ten concurrent requests per bat
 ## Before rollout
 
 Repeat the full browser matrix against the release image. Validate TLS, forwarded header sanitization, edge cache exclusions, infrastructure route priority and multi-replica behavior in staging. No live proxy, wildcard certificate, DNS, production migration or production load test was attempted. Merchant login currently requires a password. Management mutations remain service-only. Tenant isolation relies on scoped application queries and trusted database access. WL-02 priorities are onboarding, transfer and recovery, editable profiles and localized management.
+
+## WL-06
+
+[Development builder and evidence](wl-06/validation.md) · [WL-07 integration](wl-06/api.md). Development compilation, private delivery and hosted emulator upgrade have been exercised. Production distribution remains disabled.

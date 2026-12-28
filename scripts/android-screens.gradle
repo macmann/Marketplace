@@ -1,0 +1,6 @@
+// Test-only resources from a disposable API, isolated from the public contract examples.
+afterProject { project ->
+    if (project.path == ':app') {
+        project.android.sourceSets.test.resources.srcDir project.property('generatedShop') + '/test'
+    }
+}

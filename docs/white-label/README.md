@@ -104,3 +104,7 @@ Products, variants, stock, orders, payments, fulfilment, promotions, store/custo
 See [the native design](../native-store-builder.md). Bind permanent Android package and iOS bundle identities to the store UUID independently of historical domains. Store mutable branding as versioned revisions. Record immutable releases with revision, build metadata and artifact digests. Signing profiles should reference external secret storage. No native build, mobile auth, custom domain proof, checkout or inventory ships here.
 
 WL-02 implements onboarding and merchant management. Keep account recovery and operator access under review before expanding permissions.
+
+## WL-06 and WL-07
+
+The [Android development builder](wl-06/README.md) follows the WL-05 renderer. Review [validation and limits](wl-06/validation.md), [future production setup](production-setup.md) and [the WL-07 operator contract](wl-06/api.md) before adding visual build controls.
