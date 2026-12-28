@@ -60,3 +60,18 @@ All manual cases remain pending. Use an isolated approved tenant, separate admin
 | Retention and interruption | Interrupt worker, confirm single run, complete recovery, expire files and confirm direct access denied. | GitHub worker recovery and authorized download | Pending · storage lifecycle and monitoring | — |
 | Sales prospect | Create demo, share privately, revoke and expire, convert twice. Confirm one assisted draft, no real store, checkout or inventory. | Mya Beauty Studio and Studio service check | Pending · approved demo retention policy | — |
 | Roles and origin | Repeat writes and downloads as owner, ordinary user and revoked staff. Try foreign origin and another project's artwork. Verify denial. | Studio checks and Android HTTP probe | Pending · final identity policy | — |
+
+## WL-07.1 · Final hands-on checks after WL-14
+
+Use consented test assets and disposable customer accounts. Record environment, app ID, version, certificate fingerprint, outcome and redacted screenshots for each check.
+
+- [ ] From a phone choose an existing Facebook profile image, a transparent PNG, a wide wordmark, a portrait and a Burmese business logo. Check camera capture, touch drag, zoom, fit, rotate, padding, background, keyboard alternatives and safe cancellation.
+- [ ] Reopen the saved crop. Inspect all five placements in light and dark modes. Check launcher masks, monochrome icon, cold-start splash, small app header and tab icon on physical hardware.
+- [ ] Switch merchants and revisit an older favicon URL. Confirm no cross-host branding. Publish a website or header change and refresh an installed app without a new binary.
+- [ ] Replace launcher and splash independently. Change the master and verify both exceptions. Restore inheritance, compare history, recover an older revision as draft and publish a higher-code rebuild. Confirm installed art changes only after installation.
+- [ ] Generate a bilingual Quick Demo, try each category and present full screen. Open a shared link as a guest. Revoke and expire links, then verify assisted conversion without unintended enrollment.
+- [ ] Transfer new private artwork through the real approved HTTPS workload exchange. Verify unauthorized, expired, wrong-run and cancelled requests fail. Check the production object store for private access, artifact integrity, expiry, outage recovery and cleanup.
+- [ ] With the backed-up stable preview profile, install an APK and sign in. Build again on a different clean hosted runner, verify the same certificate and higher code, then upgrade without uninstalling. Check session rotation, retained data and new launcher. Install a second merchant and confirm isolation.
+- [ ] Review long Burmese text with a native speaker and check TalkBack, large text, narrow screens and real launcher/splash behavior across Android versions.
+
+Automated evidence is separate in [WL-07.1 validation](wl-07.1/validation.md). These items remain for the later acceptance cycle.
