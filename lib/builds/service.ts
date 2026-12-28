@@ -167,6 +167,7 @@ export async function buildCommand(
   );
   const source = process.env.BUILD_COMMIT!;
   const pin = signing();
+  if (success?.manifest.signing && !pin) throw Error("Missing signing profile");
   if (
     pin &&
     (

@@ -1,4 +1,5 @@
 // Run only after seeding the isolated store fixtures.
+import { initialTransform } from "../lib/studio/design";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
@@ -94,7 +95,17 @@ try {
       }),
     ),
   );
-  const save = command("save", { step: 5, design: { ...design, logo: asset } });
+  await assert.rejects(
+    request(command("save", { step: 3, design: { ...design, logo: asset } })),
+    /asset/,
+  );
+  const generate = command("derive", { source: asset, edit: initialTransform });
+  const assets = await request(generate);
+  assert.deepEqual(await request(generate), assets);
+  const save = command("save", {
+    step: 5,
+    design: { ...design, ...assets, master: asset, edit: initialTransform },
+  });
   const next = await request(save);
   await assert.rejects(request(save), /conflict/);
   const { token } = await request(command("share", next));

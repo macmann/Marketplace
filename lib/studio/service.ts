@@ -401,7 +401,7 @@ export async function studio(actor: string, input: unknown, file?: File) {
     const read = async () => ({
       library: (
         await db.query(
-          "SELECT DISTINCT ON (id) id FROM studio_assets WHERE project=$1 AND id IN (SELECT (design->>k)::uuid FROM studio_history CROSS JOIN unnest(ARRAY['master','logo','launcher','splash']) k WHERE project=$1) LIMIT 24",
+          "SELECT id FROM studio_assets WHERE project=$1 AND (id IN (SELECT source FROM studio_originals WHERE project=$1) OR id IN (SELECT (design->>k)::uuid FROM studio_history CROSS JOIN unnest(ARRAY['master','logo']) k WHERE project=$1)) ORDER BY created DESC LIMIT 24",
           [key],
         )
       ).rows.map((a) => a.id),
@@ -429,12 +429,25 @@ export async function studio(actor: string, input: unknown, file?: File) {
           [key],
         )
       ).rows;
+      const previous = (
+        await db.query(
+          "SELECT purpose,asset FROM studio_renditions WHERE project=$1 AND source=$2 AND transform=$3",
+          [key, c.source, c.edit],
+        )
+      ).rows;
+      if (previous.length === roles.length)
+        return Object.fromEntries(previous.map((r) => [r.purpose, r.asset]));
       if (usage.total > 250) throw new StudioError("limit");
       const source = await getAsset(db, key, c.source);
       const images = await renderBrand(source, c.edit);
       const assets: Partial<Record<(typeof roles)[number], string>> = {};
-      for (const field of roles)
+      for (const field of roles) {
         assets[field] = await put(db, key, images[field]);
+        await db.query(
+          "INSERT INTO studio_renditions(project,source,asset,purpose,transform) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING",
+          [key, c.source, assets[field], field, c.edit],
+        );
+      }
       await audit(p.store, "studio.generate", key, { source: c.source });
       return assets;
     }
@@ -460,8 +473,33 @@ export async function studio(actor: string, input: unknown, file?: File) {
       )
         throw new StudioError("limit");
       const asset = await put(db, key, bytes);
+      const original = Buffer.from(await file.arrayBuffer());
+      const digest = sha(original);
+      if (
+        (
+          await db.query(
+            "SELECT 1 FROM studio_originals WHERE project=$1 AND digest=$2",
+            [key, digest],
+          )
+        ).rowCount === 0
+      ) {
+        const [usage] = (
+          await db.query(
+            "SELECT count(*)::int total FROM studio_originals WHERE project=$1",
+            [key],
+          )
+        ).rows;
+        if (usage.total >= 64) throw new StudioError("limit");
+        await db.query(
+          "INSERT INTO studio_originals(project,source,digest,original) VALUES($1,$2,$3,$4)",
+          [key, asset, digest, original],
+        );
+      }
+      const palette = await inspectSource(bytes).catch(() => {
+        throw new StudioError("image");
+      });
       await audit(p.store, "studio.upload", key, { asset, width, height });
-      return { asset, width, height, ...(await inspectSource(bytes)) };
+      return { asset, width, height, ...palette };
     }
     if (c.action === "save" || c.action === "restore") {
       const d =
@@ -478,6 +516,37 @@ export async function studio(actor: string, input: unknown, file?: File) {
       if (p.app && p.design.name !== d.name) throw new StudioError("identity");
       for (const k of new Set([d.master, ...roles.map((k) => d[k])]))
         if (k) await getAsset(db, key, k);
+      for (const field of roles) {
+        const value = d[field];
+        if (!value) continue;
+        const [guard] = (
+          await db.query(
+            `SELECT
+          EXISTS(SELECT FROM studio_originals WHERE project=$1 AND source=$2) original,
+          EXISTS(SELECT FROM studio_renditions WHERE project=$1 AND asset=$2 AND purpose=$3) derived,
+          EXISTS(SELECT FROM studio_history WHERE project=$1 AND design->>$3=$2::uuid::text) prior`,
+            [key, value, field],
+          )
+        ).rows;
+        if (guard.original && !guard.derived && !guard.prior)
+          throw new StudioError("asset");
+        if (
+          d.master &&
+          d.edit &&
+          !d.overrides?.includes(field) &&
+          !guard.prior
+        ) {
+          if (
+            !(
+              await db.query(
+                "SELECT FROM studio_renditions WHERE project=$1 AND source=$2 AND purpose=$3 AND transform=$4 AND asset=$5",
+                [key, d.master, field, d.edit, value],
+              )
+            ).rowCount
+          )
+            throw new StudioError("asset");
+        }
+      }
       const next = p.revision + 1;
       await db.query(
         "UPDATE studio_projects SET design=$2,revision=$3,step=$4,updated=now() WHERE id=$1",
