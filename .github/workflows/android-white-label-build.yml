@@ -2,11 +2,13 @@ name: Android development builder
 run-name: android-${{ inputs.request || 'ae94c166-4f18-4d1d-8476-54b1d03f10ec' }}
 on:
   push:
-    branches: [wl-06]
+    branches: [wl-06, wl-07]
     paths:
       - ".github/workflows/android-white-label-build.yml"
       - "lib/builds/**"
       - "scripts/android-ci.ts"
+      - "scripts/android-account.py"
+      - "scripts/android-emulator.sh"
   workflow_dispatch:
     inputs:
       request:
@@ -89,6 +91,8 @@ jobs:
         if: github.event_name == 'push'
         run: |
           export FIXTURE_PASSWORD="$(openssl rand -hex 18)"
+          echo "::add-mask::$FIXTURE_PASSWORD"
+          echo "FIXTURE_PASSWORD=$FIXTURE_PASSWORD" >> "$GITHUB_ENV"
           npm run db:migrate
           npm run db:seed
           node --import tsx scripts/store-fixtures.ts

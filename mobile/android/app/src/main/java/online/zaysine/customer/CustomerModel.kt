@@ -42,7 +42,7 @@ class CustomerModel(application: Application) : AndroidViewModel(application) {
     private val api = Api(Shop())
     private val settings = application.getSharedPreferences("language", 0)
     private val configuration = Configuration(api, Disk(application.noBackupFilesDir))
-    private val sessions = Sessions(api, AndroidVault(application, api.shop.scope))
+    private val sessions = Sessions(api, AndroidVault(application, api.shop.sessionScope))
     private val mutable = MutableStateFlow(ScreenState())
     val state = mutable.asStateFlow()
     private var started = false

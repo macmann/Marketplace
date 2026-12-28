@@ -160,6 +160,9 @@ data class Shop(
     val origin: String = BuildConfig.ORIGIN,
     val build: Int = BuildConfig.VERSION_CODE,
 ) {
+    // Refresh credentials belong to a tenant and installation, not a particular renderer build.
+    val sessionScope = listOf(origin, uuid, identifier, domain, storeId, BuildConfig.APPLICATION_ID, "ANDROID", "PRODUCTION").joinToString("|")
+
     val scope =
         listOf(
                 origin,

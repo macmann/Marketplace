@@ -18,7 +18,17 @@ launch() {
   return 1
 }
 launch goldenrose 1 "Golden Rose Fashion" "Nova Tech"
+python3 scripts/android-account.py login
 adb shell run-as online.zaysine.shops.goldenrose.preview touch upgrade-check
 launch novatech 1 "Nova Tech" "Golden Rose Fashion"
 launch goldenrose 2 "Golden Rose Fashion" "Nova Tech"
 adb shell run-as online.zaysine.shops.goldenrose.preview test -f upgrade-check
+python3 scripts/android-account.py restore
+node --input-type=module <<'JS'
+import pg from 'pg'
+const db = new pg.Client({connectionString:process.env.DATABASE_URL})
+await db.connect()
+const {rowCount}=await db.query(`SELECT s.id FROM mobile_sessions s JOIN users u ON u.id=s.user_id JOIN mobile_applications a ON a.id=s.application_id WHERE u.email='ordinary@wl.invalid' AND a.identifier='online.zaysine.shops.goldenrose' AND s.revoked_at IS NULL AND s.expires_at>now() AND EXISTS(SELECT FROM mobile_spent_refresh r WHERE r.session_id=s.id)`)
+await db.end()
+if(rowCount!==1)throw Error('Missing active rotated session')
+JS
