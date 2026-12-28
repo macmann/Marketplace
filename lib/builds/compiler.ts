@@ -14,4 +14,6 @@ export async function compile(m: Manifest, asset: Buffer, dir: string) {
     timeout: 1200000,
     maxBuffer: 8000000,
   });
+  if (m.outputs.includes("AAB"))
+    await run("python3", ["scripts/android-sign.py", dir], { timeout: 150000 });
 }
