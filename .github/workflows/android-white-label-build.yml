@@ -20,6 +20,7 @@ on:
         required: false
 permissions:
   contents: read
+  id-token: write
 concurrency:
   group: android-build-${{ inputs.request || 'ae94c166-4f18-4d1d-8476-54b1d03f10ec' }}
   cancel-in-progress: false
@@ -78,9 +79,10 @@ jobs:
         env:
           REQUEST_ID: ${{ inputs.request || 'ae94c166-4f18-4d1d-8476-54b1d03f10ec' }}
           MANIFEST: ${{ inputs.manifest }}
+          STUDIO_RUNNER_ORIGIN: ${{ vars.STUDIO_RUNNER_ORIGIN }}
           BUNDLETOOL: bundle.jar
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch' && inputs.manifest != 'private'
         with:
           name: android-${{ inputs.request || 'ae94c166-4f18-4d1d-8476-54b1d03f10ec' }}
           path: ${{ runner.temp }}/merchant/result

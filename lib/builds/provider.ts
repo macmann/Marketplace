@@ -27,11 +27,23 @@ export function matches(r: ActionsRun, m: Manifest) {
   );
 }
 interface BuildProvider {
-  build(m: Manifest, asset: Buffer, dir: string): Promise<string | undefined>;
+  build(
+    m: Manifest,
+    asset: Buffer,
+    dir: string,
+    splash?: Buffer,
+    recover?: boolean,
+  ): Promise<string | undefined>;
 }
 class LocalDevelopment implements BuildProvider {
-  async build(m: Manifest, asset: Buffer, dir: string) {
-    await compile(m, asset, dir);
+  async build(
+    m: Manifest,
+    asset: Buffer,
+    dir: string,
+    splash?: Buffer,
+    recover = false,
+  ) {
+    await compile(m, asset, dir, splash);
     return process.env.BUILD_CERTIFICATE;
   }
 }
@@ -69,25 +81,49 @@ class GitHubActions implements BuildProvider {
     if (found.length > 1) throw Error("Ambiguous run");
     return found[0];
   }
-  async build(m: Manifest, asset: Buffer, dir: string) {
+  async build(
+    m: Manifest,
+    asset: Buffer,
+    dir: string,
+    splash?: Buffer,
+    recover = false,
+  ) {
+    const [request] = await query(
+      "SELECT dispatch_mode FROM android_builds WHERE id=$1",
+      [m.buildId],
+    );
+    const fixture = request.dispatch_mode === "fixture";
     if (
-      sha(asset) !== m.icon ||
-      sha(await readFile("tests/fixtures/android/" + m.icon + ".webp")) !==
-        m.icon
+      fixture &&
+      (m.splash ||
+        !["goldenrose", "novatech"].includes(m.slug) ||
+        sha(asset) !== m.icon ||
+        sha(await readFile("tests/fixtures/android/" + m.icon + ".webp")) !==
+          m.icon)
     )
       throw Error("Only development fixtures supported");
     const ref = process.env.BUILD_REF;
     if (
       !ref ||
-      !["wl-06", "main"].includes(ref) ||
-      (await (await this.api("commits/" + ref)).json()).sha !== m.source
+      !["wl-07", "main"].includes(ref) ||
+      (!recover &&
+        (await (await this.api("commits/" + ref)).json()).sha !== m.source)
     )
       throw Error("Unapproved engine");
-    let job = await this.find(m);
-    if (!job)
+    const [existing] = await query(
+      "SELECT run_id FROM android_runs WHERE build=$1",
+      [m.buildId],
+    );
+    let job: ActionsRun | undefined = existing
+      ? await (await this.api("actions/runs/" + existing.run_id)).json()
+      : await this.find(m);
+    if (!job && !recover)
       await this.api("actions/workflows/" + workflow + "/dispatches", {
         ref,
-        inputs: { request: m.buildId, manifest: JSON.stringify(m) },
+        inputs: {
+          request: m.buildId,
+          manifest: fixture ? JSON.stringify(m) : "private",
+        },
       }).catch(() => undefined);
     for (let i = 0; i < 150; i++) {
       await delay(10000);
@@ -111,23 +147,34 @@ class GitHubActions implements BuildProvider {
       }
       if (job.status !== "completed") continue;
       if (job.conclusion !== "success") throw Error("External failure");
-      const artifacts = (
-        await (await this.api("actions/runs/" + job.id + "/artifacts")).json()
-      ).artifacts;
-      if (
-        artifacts.length !== 1 ||
-        artifacts[0].name !== job.display_title ||
-        artifacts[0].expired ||
-        artifacts[0].size_in_bytes > 120000000
-      )
-        throw Error("Invalid artifact");
-      const zip = Buffer.from(
-        await (
-          await this.api("actions/artifacts/" + artifacts[0].id + "/zip")
-        ).arrayBuffer(),
-      );
-      if ("sha256:" + sha(zip) !== artifacts[0].digest)
-        throw Error("Corrupt transfer");
+      let zip: Buffer;
+      if (fixture) {
+        const artifacts = (
+          await (await this.api("actions/runs/" + job.id + "/artifacts")).json()
+        ).artifacts;
+        if (
+          artifacts.length !== 1 ||
+          artifacts[0].name !== job.display_title ||
+          artifacts[0].expired ||
+          artifacts[0].size_in_bytes > 120000000
+        )
+          throw Error("Invalid artifact");
+        zip = Buffer.from(
+          await (
+            await this.api("actions/artifacts/" + artifacts[0].id + "/zip")
+          ).arrayBuffer(),
+        );
+        if ("sha256:" + sha(zip) !== artifacts[0].digest)
+          throw Error("Corrupt transfer");
+      } else {
+        const [result] = await query(
+          "SELECT archive,digest FROM studio_runner_results WHERE build=$1",
+          [m.buildId],
+        );
+        if (!result || sha(result.archive) !== result.digest)
+          throw Error("Missing private result");
+        zip = result.archive;
+      }
       await writeFile(dir + "/result.zip", zip);
       await writeFile(dir + "/manifest.json", JSON.stringify(m));
       for (const kind of m.outputs) {
@@ -157,8 +204,10 @@ class GitHubActions implements BuildProvider {
     throw Error("External timeout");
   }
 }
-export function provider(): BuildProvider {
-  switch (process.env.BUILD_PROVIDER ?? "local") {
+export function provider(
+  name = process.env.BUILD_PROVIDER ?? "local",
+): BuildProvider {
+  switch (name) {
     case "local":
       return new LocalDevelopment();
     case "github":

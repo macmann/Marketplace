@@ -39,7 +39,7 @@ android {
                 dimension 'shop'
                 applicationId "online.zaysine.shops.${key}"
                 if (!merchant) resValue 'string','app_name',values[0]
-                resValue 'color','brand',values[3]
+                resValue 'color','brand',merchant?.background ?: values[3]
                 def store = providers.gradleProperty(slug+'Store').getOrElse('')
                 if (store && !(store ==~ /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/)) throw new GradleException('Invalid fixture store UUID')
                 [APP_UUID:values[1],CANONICAL:"online.zaysine.shops.${key}",DOMAIN:key+'.zaysine.online',

@@ -2,10 +2,15 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { generate, type Manifest } from "./manifest";
 export const run = promisify(execFile);
-export async function compile(m: Manifest, asset: Buffer, dir: string) {
+export async function compile(
+  m: Manifest,
+  asset: Buffer,
+  dir: string,
+  splash?: Buffer,
+) {
   const head = (await run("git", ["rev-parse", "HEAD"])).stdout.trim();
   await run("git", ["diff", "--exit-code", "HEAD", "--", "mobile/android"]);
-  await generate(m, head, asset, dir);
+  await generate(m, head, asset, dir, splash);
   const tasks = m.outputs.map((o) =>
     o === "APK" ? "assembleCustomDebug" : "bundleCustomDebug",
   );

@@ -37,6 +37,11 @@ export const schema = z.strictObject({
   versionName: version,
   outputs,
   icon: z.string().regex(/^[a-f0-9]{64}$/),
+  background: color.optional(),
+  splash: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .optional(),
   primary: color,
   secondary: color,
   locale: z.enum(["en", "my"]),
@@ -74,6 +79,8 @@ const native = [
   "profile",
   "channel",
   "icon",
+  "splash",
+  "background",
   "versionName",
 ] as const;
 export function fingerprint(m: Manifest) {
@@ -107,6 +114,7 @@ export async function generate(
   approved: string,
   bytes: Buffer,
   dir: string,
+  splash?: Buffer,
 ) {
   const m = validate(raw, approved);
   if (bytes.length > 2000000 || sha(bytes) !== m.icon)
@@ -138,6 +146,15 @@ export async function generate(
       .png()
       .toFile(out + "/mark.png");
   }
+  if (m.splash) {
+    if (!splash || sha(splash) !== m.splash || splash.length > 2000000)
+      throw Error("Invalid splash");
+    await mkdir(dir + "/res/drawable-xxxhdpi", { recursive: true });
+    await sharp(splash, { limitInputPixels: 4096 ** 2 })
+      .resize(432, 432, { fit: "contain", background: "#00000000" })
+      .png()
+      .toFile(dir + "/res/drawable-xxxhdpi/startup.png");
+  }
   await mkdir(dir + "/res/values", { recursive: true });
   await writeFile(
     dir + "/res/values/app.xml",
@@ -145,6 +162,11 @@ export async function generate(
       m.name.replaceAll("&", "&amp;") +
       '"</string></resources>',
   );
+  if (m.splash)
+    await writeFile(
+      dir + "/res/values/splash.xml",
+      '<resources><style name="Launch" parent="Theme.SplashScreen"><item name="windowSplashScreenBackground">@color/brand</item><item name="windowSplashScreenAnimatedIcon">@drawable/startup</item><item name="postSplashScreenTheme">@android:style/Theme.Material.Light.NoActionBar</item></style></resources>',
+    );
   await writeFile(dir + "/manifest.json", JSON.stringify(m));
 }
 

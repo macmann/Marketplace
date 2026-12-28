@@ -20,7 +20,17 @@ async function claim() {
     const limit = Number(process.env.BUILD_CONCURRENCY ?? 2);
     if (!Number.isInteger(limit) || limit < 1 || limit > 8)
       throw Error("Invalid concurrency");
-    return (
+    await db.query(
+      "DELETE FROM studio_runner_results WHERE created<now()-interval '1 hour'",
+    );
+    const recovered = (
+      await db.query(`UPDATE studio_leases l SET lease=gen_random_uuid(),attempts=attempts+1,leased_until=now()+interval '60 seconds'
+     FROM android_builds b WHERE b.id=l.build AND l.build=(SELECT x.build FROM studio_leases x JOIN android_builds j ON j.id=x.build
+     WHERE j.status IN ('RUNNING','CANCEL_REQUESTED') AND j.provider='github' AND x.leased_until<now() AND x.attempts<4 ORDER BY x.leased_until LIMIT 1)
+     RETURNING b.*,l.lease`)
+    ).rows[0];
+    if (recovered) return { ...recovered, recover: true };
+    const row = (
       await db.query(
         `UPDATE android_builds SET status='RUNNING' WHERE id=(
  SELECT id FROM android_builds WHERE status='QUEUED' AND
@@ -29,12 +39,30 @@ async function claim() {
         [limit],
       )
     ).rows[0];
+    if (row?.provider === "github")
+      row.lease = (
+        await db.query(
+          "INSERT INTO studio_leases(build,lease,leased_until) VALUES($1,gen_random_uuid(),now()+interval '60 seconds') RETURNING lease",
+          [row.id],
+        )
+      ).rows[0].lease;
+    return row;
   });
 }
 async function processOne() {
   const row = await claim();
   if (!row) return false;
   const dir = await mkdtemp(join(tmpdir(), "android-"));
+  const heartbeat = row.lease
+    ? setInterval(
+        () =>
+          query(
+            "UPDATE studio_leases SET leased_until=now()+interval '60 seconds' WHERE build=$1 AND lease=$2",
+            [row.id, row.lease],
+          ).catch(() => {}),
+        15000,
+      )
+    : undefined;
   let stage = "VALIDATION";
   const uploaded: string[] = [];
   try {
@@ -65,13 +93,19 @@ async function processOne() {
       });
     await authorize();
     stage = "COMPILE";
-    const expected = await provider().build(m, row.asset, dir);
+    const expected = await provider(row.provider).build(
+      m,
+      row.asset,
+      dir,
+      row.splash,
+      row.recover,
+    );
     stage = "VERIFY";
     if (
       !(
         await query(
-          "UPDATE android_builds SET status='VERIFYING' WHERE id=$1 AND status='RUNNING' RETURNING id",
-          [row.id],
+          "UPDATE android_builds SET status='VERIFYING' WHERE id=$1 AND status='RUNNING' AND ($2::uuid IS NULL OR EXISTS (SELECT FROM studio_leases WHERE build=$1 AND lease=$2)) RETURNING id",
+          [row.id, row.lease],
         )
       ).length
     )
@@ -152,14 +186,19 @@ async function processOne() {
     console.log(row.id, "SUCCEEDED");
   } catch (error) {
     const failed = await query(
-      `UPDATE android_builds SET status=CASE WHEN status='CANCEL_REQUESTED' THEN 'CANCELLED' ELSE 'FAILED' END,failure=$2 WHERE id=$1 AND status IN ('RUNNING','VERIFYING','UPLOADING','CANCEL_REQUESTED') RETURNING id`,
-      [row.id, stage],
+      `UPDATE android_builds SET status=CASE WHEN status='CANCEL_REQUESTED' THEN 'CANCELLED' ELSE 'FAILED' END,failure=$2 WHERE id=$1 AND ($3::uuid IS NULL OR EXISTS (SELECT FROM studio_leases WHERE build=$1 AND lease=$3)) AND status IN ('RUNNING','VERIFYING','UPLOADING','CANCEL_REQUESTED') RETURNING id`,
+      [row.id, stage, row.lease],
     );
     if (failed.length)
       await Promise.allSettled(uploaded.map((k) => storage().remove(k)));
     console.error(row.id, stage);
     if (process.argv.includes("--once")) process.exitCode = 1;
   } finally {
+    clearInterval(heartbeat);
+    await query(
+      "DELETE FROM studio_runner_results WHERE build=$1 AND EXISTS (SELECT FROM android_builds WHERE id=$1 AND status IN ('SUCCEEDED','FAILED','CANCELLED'))",
+      [row.id],
+    );
     await rm(dir, { recursive: true, force: true });
   }
   return true;
