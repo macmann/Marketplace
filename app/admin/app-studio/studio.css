@@ -672,7 +672,9 @@ main#main:has(.zs) {
     padding: 10px;
   }
   .zs .tools b {
-    display: none;
+    flex: 1 1 100%;
+    overflow-wrap: anywhere;
+    font-size: 13px;
   }
 }
 .zs .split .zs-canvas:not(.zs-full) {

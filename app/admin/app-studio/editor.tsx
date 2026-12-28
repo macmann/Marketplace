@@ -51,7 +51,7 @@ export default function Editor({
     [future, redo] = useState<Design[]>([]),
     [mode, show] = useState("home"),
     [error, fail] = useState(""),
-    [status, mark] = useState(""),
+    [status, mark] = useState<"" | "saved" | "saving" | "dirty">(""),
     [busy, lock] = useState(false),
     [format, choose] = useState<keyof typeof outputs>("Both"),
     [plan, review] = useState<Plan>(),
@@ -77,7 +77,7 @@ export default function Editor({
     history([...past.slice(-39), d]);
     redo([]);
     set({ ...d, ...patch });
-    mark(t("Unsaved", "မသိမ်းရသေးပါ"));
+    mark("dirty");
     review(undefined);
     key.current = "";
   }
@@ -87,7 +87,7 @@ export default function Editor({
       if (saved.current !== snapshot) {
         if (!design.safeParse(d).success)
           throw Error("Check name, colours, version and section headings");
-        mark(t("Saving…", "သိမ်းနေသည်"));
+        mark("saving");
         const r = await call({
           action: "save",
           id: p.id,
@@ -98,7 +98,7 @@ export default function Editor({
         revision.current = r.revision;
         saved.current = snapshot;
       }
-      mark(t("Saved", "သိမ်းပြီး"));
+      mark("saved");
       fail("");
     });
     chain.current = next.catch(() => {});
@@ -260,7 +260,7 @@ export default function Editor({
             })
           }
         >
-          ← {demo ? "Demos" : p.merchant}
+          ← {demo ? t("Demos", "နမူနာများ") : p.merchant}
         </button>
         <b>{d.name}</b>
         <span role="status">
@@ -269,7 +269,12 @@ export default function Editor({
                 "Generate branding to save crop",
                 "ပုံဖြတ်ခြင်း သိမ်းရန် ပုံများဖန်တီးပါ",
               )
-            : status}
+            : {
+                saved: t("Saved", "သိမ်းပြီး"),
+                dirty: t("Unsaved", "မသိမ်းရသေးပါ"),
+                saving: t("Saving…", "သိမ်းနေသည်"),
+                "": "",
+              }[status]}
         </span>
         <button
           aria-label={t("Undo", "ပြန်ဖျက်ရန်")}
