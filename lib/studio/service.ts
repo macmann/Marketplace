@@ -133,6 +133,7 @@ async function overview(db: PoolClient, actor: string, selected?: string) {
     builds,
     usage,
     settings: {
+      checkedAt: new Date().toISOString(),
       signing: (() => {
         try {
           return signing()?.profile ?? "EPHEMERAL_DEVELOPMENT";

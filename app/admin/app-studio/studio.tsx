@@ -634,14 +634,25 @@ export default function Studio({
                         "တည်ဆောက်မှု မရနိုင်ပါ။",
                       )}{" "}
                   · {data.settings.provider}{" "}
-                  {data.settings.fixture ? "· Fixtures only" : ""}
+                  {data.settings.fixture
+                    ? t("· Fixtures only", "· နမူနာသာ")
+                    : ""}{" "}
+                  · {date(data.settings.checkedAt)}
                 </p>
                 <small>
                   {t(
-                    "Configuration check only. Worker availability and production signing are unverified.",
-                    "ဆက်တင်များကိုသာ စစ်ထားသည်။",
+                    "Configuration checked only. Live provider and worker unverified. Confirm HTTPS transfer and run a test build.",
+                    "ဆက်တင်များကိုသာ စစ်ထားသည်။ HTTPS ပုံပို့ခြင်းကိုစစ်ပြီး စမ်းသပ်တည်ဆောက်ပါ။",
                   )}
                 </small>
+                {data.settings.signing === "EPHEMERAL_DEVELOPMENT" && (
+                  <p>
+                    {t(
+                      "Temporary signing may prevent upgrades. Configure a stable preview profile first.",
+                      "ယာယီလက်မှတ်ဖြင့် အဆင့်မြှင့်မရနိုင်ပါ။ တည်မြဲသောလက်မှတ်ကို သတ်မှတ်ပါ။",
+                    )}
+                  </p>
+                )}
                 {[
                   [
                     t("Android engine", "အက်ပ်တည်ဆောက်မှု"),

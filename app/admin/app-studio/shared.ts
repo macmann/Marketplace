@@ -67,6 +67,7 @@ export type Data = {
   builds: Build[];
   usage: { available: number; bytes: number; month: number; expiring: number };
   settings: {
+    checkedAt: string;
     signing: string;
     source: boolean;
     storageReady: boolean;

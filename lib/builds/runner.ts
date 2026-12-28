@@ -46,12 +46,13 @@ export async function exchange(req: Request, getKey: JWTVerifyGetKey = keys) {
     process.env.BUILD_REF!,
     getKey,
   );
-  const [row] = await query(
-    `SELECT b.manifest,b.digest,b.asset,b.splash FROM android_builds b JOIN android_runs r ON r.build=b.id
+  const eligible = ` FROM android_builds b JOIN android_runs r ON r.build=b.id
  JOIN mobile_applications a ON a.id=b.app JOIN stores s ON s.id=a.store_id JOIN users u ON u.id=b.actor
  WHERE b.id=$1 AND r.run_id=$2 AND b.provider='github' AND b.dispatch_mode='private' AND b.status='RUNNING'
  AND a.status='ACTIVE' AND NOT a.maintenance AND s.status='ACTIVE' AND NOT u.suspended AND u.deleted_at IS NULL AND u.role='ADMIN'
- AND b.updated>now()-interval '30 minutes' AND s.brand_revision::text=b.manifest->>'brandingRevision'`,
+ AND b.updated>now()-interval '30 minutes' AND s.brand_revision::text=b.manifest->>'brandingRevision'`;
+  const [row] = await query(
+    `SELECT b.manifest,b.digest,b.asset,b.splash ${eligible}`,
     [id, run],
   );
   if (!row) return new Response(null, { status: 409 });
@@ -87,9 +88,13 @@ export async function exchange(req: Request, getKey: JWTVerifyGetKey = keys) {
   const archive = Buffer.from(await req.arrayBuffer());
   if (archive.length !== size || sha(archive) !== req.headers.get("x-checksum"))
     throw Error();
-  await query(
-    "INSERT INTO studio_runner_results(build,archive,digest) SELECT id,$2,$3 FROM android_builds WHERE id=$1 AND status='RUNNING'",
-    [id, archive, sha(archive)],
+  // Recheck the run and merchant after receiving the body. A cancellation
+  // or a competing result must never look like an accepted upload.
+  const [stored] = await query(
+    `INSERT INTO studio_runner_results(build,archive,digest)
+     SELECT b.id,$3,$4 ${eligible} AND b.digest=$5
+     ON CONFLICT (build) DO NOTHING RETURNING build`,
+    [id, run, archive, sha(archive), row.digest],
   );
-  return new Response(null, { status: 204 });
+  return new Response(null, { status: stored ? 204 : 409 });
 }
