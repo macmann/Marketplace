@@ -1,5 +1,6 @@
 "use client";
-import { contrast } from "@/lib/studio/design";
+import { Branding, roleNames } from "./branding";
+import { contrast, roles } from "@/lib/studio/design";
 import { useEffect, useRef, useState } from "react";
 import { Undo2, Redo2, Upload, Lock, ArrowUp, ArrowDown } from "lucide-react";
 import {
@@ -22,7 +23,7 @@ import {
 import { Phone, Mark } from "./phone";
 import { Gallery } from "./studio";
 const outputs = { Both: ["APK", "AAB"], APK: ["APK"], AAB: ["AAB"] };
-type Art = "logo" | "launcher" | "splash";
+
 type Plan = {
   action: string;
   changedFields: string[];
@@ -37,6 +38,7 @@ export default function Editor({
   t: T;
   preset?: string;
 }) {
+  const [pending, onPending] = useState(false);
   const chosen = templates.find((v) => v === preset),
     demo = !p.store;
   const [d, set] = useState<Design>(
@@ -44,7 +46,7 @@ export default function Editor({
         ? { ...p.design, template: chosen, sections: defaults(chosen) }
         : p.design,
     ),
-    [step, jump] = useState(Math.max(2, p.step)),
+    [step, jump] = useState(demo && p.step === 1 ? 3 : Math.max(2, p.step)),
     [past, history] = useState<Design[]>([]),
     [future, redo] = useState<Design[]>([]),
     [mode, show] = useState("home"),
@@ -111,14 +113,27 @@ export default function Editor({
             "ပြန်ဖွင့်ပါ။",
           )
         : e.message === "image"
-          ? "Use a valid PNG, JPEG or WebP of at least 96 × 96 pixels."
-          : e.message,
+          ? t(
+              "Use a still PNG, JPEG or WebP up to 5 MB. Minimum 64 × 24 pixels in either orientation.",
+              "PNG၊ JPEG သို့မဟုတ် WebP 5 MB အောက် ပုံကိုရွေးပါ။",
+            )
+          : e.message === "invalid"
+            ? t(
+                "Check the crop, file and build settings. Keep part of the logo inside the frame.",
+                "ပုံ၊ ဖြတ်မည့်နေရာနှင့် ဆက်တင်များ စစ်ပါ။",
+              )
+            : e.message === "limit"
+              ? t(
+                  "Usage limit reached. Try later or review quotas.",
+                  "အသုံးပြုမှုကန့်သတ်ချက် ပြည့်ပါပြီ။",
+                )
+              : e.message,
     );
   };
   useEffect(() => {
     const timer = setTimeout(() => save().catch(report), 700);
     const warn = (e: BeforeUnloadEvent) => {
-      if (saved.current !== JSON.stringify([d, step])) {
+      if (pending || saved.current !== JSON.stringify([d, step])) {
         e.preventDefault();
         e.returnValue = true;
       }
@@ -128,7 +143,7 @@ export default function Editor({
       clearTimeout(timer);
       window.removeEventListener("beforeunload", warn);
     };
-  }, [d, step]);
+  }, [d, step, pending]);
   const command = (action: string, extra = {}, file?: File) =>
     call(
       { action, id: p.id, revision: revision.current, ...extra },
@@ -162,15 +177,6 @@ export default function Editor({
       lock(false);
     }
   }
-  function upload(field: Art, file?: File) {
-    if (file)
-      perform(async () => {
-        let r = await command("upload", {}, file);
-        change({ [field]: r.asset });
-        notify(r.width + " × " + r.height);
-        show(field === "logo" ? "home" : field);
-      });
-  }
   function color(field: "primary" | "secondary" | "background", name: string) {
     return (
       <label>
@@ -192,8 +198,20 @@ export default function Editor({
       </label>
     );
   }
-  const leave = () => (location.hash = demo ? "demos" : "apps");
+  const discard = () =>
+    !pending ||
+    confirm(
+      t(
+        "Discard the unfinished crop?",
+        "မပြီးသေးသော ပုံဖြတ်ခြင်းကို ပယ်ဖျက်မလား။",
+      ),
+    );
+  const leave = () => {
+    if (discard()) location.hash = demo ? "demos" : "apps";
+  };
   const goto = (n: number) => {
+    if (n === step || !discard()) return;
+    onPending(false);
     show("home");
     jump(n);
     document
@@ -203,7 +221,18 @@ export default function Editor({
   };
   const differences = (Object.keys(d) as (keyof Design)[]).filter(
     (k) =>
-      p.published && JSON.stringify(p.published[k]) !== JSON.stringify(d[k]),
+      ![
+        "edit",
+        "overrides",
+        "master",
+        "header",
+        "favicon",
+        "logo",
+        "launcher",
+        "splash",
+      ].includes(k) &&
+      p.published &&
+      JSON.stringify(p.published[k]) !== JSON.stringify(d[k]),
   );
   const describe = (v: Design, k: keyof Design) =>
     k === "sections"
@@ -234,10 +263,17 @@ export default function Editor({
           ← {demo ? "Demos" : p.merchant}
         </button>
         <b>{d.name}</b>
-        <span role="status">{status}</span>
+        <span role="status">
+          {pending
+            ? t(
+                "Generate branding to save crop",
+                "ပုံဖြတ်ခြင်း သိမ်းရန် ပုံများဖန်တီးပါ",
+              )
+            : status}
+        </span>
         <button
           aria-label="Undo"
-          disabled={!past.length || busy}
+          disabled={pending || !past.length || busy}
           onClick={() => {
             redo([...future, d]);
             set(past.at(-1)!);
@@ -248,7 +284,7 @@ export default function Editor({
         </button>
         <button
           aria-label="Redo"
-          disabled={!future.length || busy}
+          disabled={pending || !future.length || busy}
           onClick={() => {
             history([...past, d]);
             set(future.at(-1)!);
@@ -257,7 +293,10 @@ export default function Editor({
         >
           <Redo2 />
         </button>
-        <button onClick={() => perform(async () => location.reload())}>
+        <button
+          disabled={pending || busy}
+          onClick={() => perform(async () => location.reload())}
+        >
           {t("Save draft", "မူကြမ်းသိမ်းရန်")}
         </button>
       </div>
@@ -288,9 +327,9 @@ export default function Editor({
           <button onClick={leave}>Discard local changes</button>
         </div>
       )}
-      <div className="split">
+      <div className={step === 3 ? "branding-stage" : "split"}>
         <fieldset disabled={busy}>
-          <h2>{steps[step]}</h2>
+          {step !== 3 && <h2>{steps[step]}</h2>}
           {step === 2 && (
             <>
               <label>
@@ -366,76 +405,11 @@ export default function Editor({
             </>
           )}
           {step === 3 && (
-            <>
-              <small>PNG · JPEG · WebP · 96 px minimum {note}</small>
-              {(["logo", "launcher", "splash"] as const).map((field, i) => (
-                <div
-                  className="asset"
-                  key={field}
-                  onDragOver={(e) => e.preventDefault()}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    upload(field, e.dataTransfer.files[0]);
-                  }}
-                >
-                  <h3>
-                    {
-                      [
-                        t("Store logo", "ဆိုင်လိုဂို"),
-                        t("Launcher icon", "အက်ပ်အိုင်ကွန်"),
-                        t("Splash screen", "အဖွင့်မျက်နှာပြင်"),
-                      ][i]
-                    }
-                  </h3>
-                  <div className="bar">
-                    {(i === 1 ? ["circle", "square", ""] : [""]).map((mask) => (
-                      <Mark
-                        key={mask}
-                        mask={mask}
-                        name={d.name}
-                        asset={d[field] || (i === 2 ? d.launcher : null)}
-                        bg={i ? d.background : d.primary}
-                        project={p.id}
-                      />
-                    ))}
-                    <label>
-                      <Upload /> {t("Upload", "တင်ရန်")}
-                      <input
-                        type="file"
-                        aria-label={field}
-                        accept="image/png,image/jpeg,image/webp"
-                        onChange={(e) => upload(field, e.target.files?.[0])}
-                      />
-                    </label>
-                  </div>
-                  {i === 0 && !demo && (
-                    <small>
-                      Publishing updates the merchant’s public logo.
-                    </small>
-                  )}
-                  {i === 1 && (
-                    <button
-                      disabled={!d.logo}
-                      onClick={() => {
-                        change({ launcher: d.logo });
-                        show("launcher");
-                      }}
-                    >
-                      {t("Use store logo", "ဆိုင်လိုဂိုသုံးရန်")}
-                    </button>
-                  )}
-                  <button
-                    onClick={() => {
-                      change({ [field]: null });
-                      show(i ? field : "home");
-                    }}
-                  >
-                    {["Remove", "Use initial", "Use launcher"][i]}
-                  </button>
-                </div>
-              ))}
-              {color("background", t("Icon background", "နောက်ခံအရောင်"))}
-            </>
+            <Branding
+              onPending={onPending}
+              {...{ d, p, t, change, perform, command, busy }}
+              jump={goto}
+            />
           )}
           {step === 4 && (
             <Gallery
@@ -604,6 +578,46 @@ export default function Editor({
                     <option>AAB</option>
                   </select>
                   <h3>{decision || "…"}</h3>
+                  {plan && (
+                    <div className="notice">
+                      {plan.action === "REBUILD_REQUIRED"
+                        ? t(
+                            "Publish together and install the new APK to change device artwork.",
+                            "ပုံအသစ်မြင်ရရန် APK အသစ်ကို ထည့်သွင်းပါ။",
+                          )
+                        : t(
+                            "Supported changes apply on the next configuration refresh.",
+                            "နောက်တစ်ကြိမ် ဆက်တင်ရယူလျှင် ပြောင်းလဲပါမည်။",
+                          )}
+                    </div>
+                  )}
+                  {roles
+                    .filter((k) => d[k] !== p.published?.[k])
+                    .map((k) => (
+                      <div key={k} className="placement">
+                        <Mark
+                          project={p.id}
+                          asset={p.published?.[k]}
+                          bg={p.published?.primary ?? "#eee"}
+                          name={d.name}
+                        />
+                        →
+                        <Mark
+                          project={p.id}
+                          asset={d[k]}
+                          bg={d.primary}
+                          name={d.name}
+                        />
+                        <div>
+                          {roleNames(t)[k]}
+                          <small>
+                            {["launcher", "splash"].includes(k)
+                              ? t("Native artwork", "အက်ပ်ပုံ")
+                              : t("Online", "အွန်လိုင်း")}
+                          </small>
+                        </div>
+                      </div>
+                    ))}
                   {!!differences.length && p.published && (
                     <>
                       <div className="delta">
@@ -697,7 +711,7 @@ export default function Editor({
             )}
           </div>
         </fieldset>
-        <Phone project={p.id} d={d} mode={mode} />
+        {step !== 3 && <Phone project={p.id} d={d} mode={mode} />}
       </div>
     </div>
   );

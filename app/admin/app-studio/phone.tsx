@@ -134,7 +134,12 @@ export function Phone({
     </button>
   );
   const mark = (
-    <Mark asset={d.logo} name={d.name} project={project} bg={d.primary} />
+    <Mark
+      asset={d.header ?? d.logo}
+      name={d.name}
+      project={project}
+      bg={d.primary}
+    />
   );
   return (
     <div className={"zs-canvas " + (full ? "zs-full" : "")}>

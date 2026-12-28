@@ -1,6 +1,7 @@
 import type { Design } from "@/lib/studio/design";
 export type T = (en: string, my: string) => string;
 export type Project = {
+  library?: string[];
   id: string;
   app: string | null;
   store: string | null;
@@ -11,7 +12,12 @@ export type Project = {
   design: Design;
   published: Design | null;
   base: number;
-  history: { revision: number; created: string; template: string }[];
+  history: {
+    revision: number;
+    created: string;
+    template: string;
+    design: Design;
+  }[];
   share?: string;
   onboarding?: string;
   expires?: string;
@@ -61,6 +67,10 @@ export type Data = {
   builds: Build[];
   usage: { available: number; bytes: number; month: number; expiring: number };
   settings: {
+    signing: string;
+    source: boolean;
+    storageReady: boolean;
+    github: boolean;
     ready: boolean;
     provider: string;
     storage: string;

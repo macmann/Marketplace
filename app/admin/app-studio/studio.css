@@ -808,3 +808,290 @@ main#main:has(.zs) {
     padding-inline: 9px;
   }
 }
+.zs .branding-stage fieldset {
+  background: transparent;
+  padding: 24px 4%;
+  max-width: 1512px;
+  margin: auto;
+}
+.zs .brand-work {
+  display: grid;
+  grid-template-columns: 1.04fr 1fr;
+  gap: 22px;
+  align-items: start;
+}
+.zs :is(.brand-main, .brand-results) {
+  padding: 20px 26px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  min-width: 0;
+}
+.zs .brand-work h2,
+.zs .brand-work h3 {
+  margin: 0 auto 0 0;
+}
+.zs .brand-work .bar {
+  margin: 8px 0;
+}
+.zs .brand-work button {
+  font-size: 13px;
+  min-height: 40px;
+  padding: 8px 12px;
+}
+.zs .brand-work input[hidden] {
+  display: none;
+}
+.zs .brand-work .drop {
+  border: 2px dashed #88bdad;
+  background: #f1faf5;
+  margin: 16px 0 4px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  height: 258px;
+  border-radius: 20px;
+  font-size: 19px;
+}
+.zs .drop svg {
+  width: 58px;
+  height: 58px;
+  color: #0c6951;
+}
+.zs .drop.replace {
+  height: auto;
+  min-height: 62px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  font-size: 15px;
+}
+.zs .replace svg {
+  width: 24px;
+  height: 24px;
+}
+.zs .drop:hover {
+  background: #dbf4e3;
+}
+.zs .crop-layout {
+  display: grid;
+  grid-template-columns: 1.22fr 1fr;
+  align-items: center;
+  gap: 20px;
+  margin-top: 14px;
+}
+.zs .crop-layout > * {
+  min-width: 0;
+}
+.zs .checker {
+  border-radius: 14px;
+  background: repeating-conic-gradient(#e9efeb 0 25%, #fff 0 50%) 0 0/24px 24px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.zs .crop-frame {
+  aspect-ratio: 1;
+  width: 100%;
+  position: relative;
+}
+.zs .crop-area {
+  position: absolute;
+  inset: inherit;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  outline: 1px dashed #147458;
+  user-select: none;
+}
+.zs .crop-area:focus-visible {
+  outline: 3px solid #00694f;
+  outline-offset: -3px;
+}
+.zs .crop-area:active {
+  cursor: grabbing;
+}
+.zs .crop-area img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+.zs .crop-area:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px dashed #235d5070;
+}
+.zs .crop-layout input[type="range"] {
+  accent-color: #00775a;
+  padding: 0;
+  min-height: 26px;
+  margin: 0;
+}
+.zs .crop-layout :is(label, summary) {
+  font-size: 14px;
+  margin: 8px 0;
+}
+.zs output {
+  float: right;
+  color: #11684e;
+  font-weight: 600;
+}
+.zs .quality {
+  font-size: 14px;
+  color: #704415;
+  background: #fff7e6;
+  padding: 10px;
+  border-radius: 10px;
+}
+.zs .brand-work .suggest {
+  min-width: 68px;
+  font-size: 12px;
+}
+.zs .proofs {
+  background: linear-gradient(130deg, #d9ebe4, #f2f1e4);
+  display: grid;
+  grid-template-columns: 1fr 0.65fr;
+  gap: 12px;
+  border-radius: 16px;
+  padding: 16px;
+  margin: 10px 0;
+}
+.zs .proofs > div {
+  background: white;
+  border-radius: 13px;
+  padding: 12px;
+  min-width: 0;
+}
+.zs .proofs .splash-proof {
+  grid-column: 2;
+  grid-row: 1/3;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  border: 5px solid #1a2420;
+  border-radius: 20px;
+  text-align: center;
+}
+.zs .splash-proof small {
+  background: #132719bd;
+  color: white;
+  border-radius: 15px;
+  padding: 3px 8px;
+  margin-top: 12px;
+}
+.zs .splash-proof .zs-mark {
+  width: 76px;
+  height: 76px;
+}
+.zs .web-proof small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-bottom: 1px solid #879d9540;
+  margin-bottom: 8px;
+  padding-bottom: 7px;
+}
+.zs .web-proof small .zs-mark {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  font-size: 11px;
+}
+.zs .proofs .zs-mark {
+  vertical-align: middle;
+}
+.zs .proofs .masks {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 8px;
+  grid-column: 1/3;
+  flex-wrap: wrap;
+}
+.zs .masks .zs-mark {
+  width: 54px;
+  height: 54px;
+  padding: 7px;
+}
+.zs .masks .squircle {
+  border-radius: 39%;
+}
+.zs .night > div {
+  background: #132c27;
+  color: white;
+}
+.zs .night small {
+  color: #d9ebe4;
+}
+.zs .placement {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+  padding: 10px 0;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.zs .placement div {
+  margin-right: auto;
+}
+.zs .placement small {
+  font-size: 12px;
+}
+.zs .placement .zs-mark {
+  border: 1px solid var(--line);
+}
+.zs .branding-stage .bottom {
+  position: sticky;
+  bottom: 0;
+  padding: 12px;
+  background: #fffffffa;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+}
+@media (max-width: 1050px) {
+  .zs .brand-work {
+    grid-template-columns: 1fr;
+  }
+  .zs .brand-work .crop-layout {
+    grid-template-columns: minmax(0, 320px) 1fr;
+  }
+}
+@media (max-width: 620px) {
+  .zs .branding-stage fieldset {
+    padding: 10px;
+  }
+  .zs :is(.brand-main, .brand-results) {
+    padding: 12px;
+  }
+  .zs .brand-work .crop-layout {
+    grid-template-columns: 1fr;
+  }
+  .zs .crop-layout .checker {
+    max-width: 305px;
+    margin: auto;
+  }
+  .zs .proofs {
+    padding: 8px;
+    gap: 6px;
+  }
+  .zs .proofs > div {
+    padding: 7px;
+  }
+  .zs .brand-work button {
+    min-height: 44px;
+  }
+  .zs .brand-work .drop {
+    height: 185px;
+  }
+  .zs .brand-work .replace {
+    height: auto;
+  }
+  .zs .brand-main .bar h2 {
+    font-size: 22px;
+  }
+}

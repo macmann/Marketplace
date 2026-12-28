@@ -46,7 +46,7 @@ try {
   await click("Sales demos");
   const name = "Studio check " + randomUUID().slice(0, 6);
   await page.getByPlaceholder("Shop name").fill(name);
-  await click("Create demo");
+  await click("Quick Demo");
   await step(3);
   const bytes = await sharp({
     create: { width: 512, height: 512, channels: 3, background: "#95395a" },
@@ -54,10 +54,10 @@ try {
     .png()
     .toBuffer();
   await page
-    .getByLabel("logo", { exact: true })
+    .getByLabel("Master logo", { exact: true })
     .setInputFiles({ name: "brand.png", mimeType: "image/png", buffer: bytes });
-  await click("Use store logo");
-  await page.locator(".zs-intro img").waitFor();
+  await click("Generate branding");
+  await page.locator(".masks img").first().waitFor();
   await step(4);
   for (const v of ["Catalog", "Market", "Boutique", "Luxe"]) {
     await time(v, async () => {

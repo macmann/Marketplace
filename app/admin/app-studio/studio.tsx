@@ -335,7 +335,7 @@ export default function Studio({
                     {create}
                     <button onClick={() => go("demos")}>
                       <Presentation />
-                      {names[3]}
+                      {t("Quick Demo", "အမြန်နမူနာ")}
                     </button>
                   </div>
                   {["boutique", "market"].map((v) => (
@@ -546,7 +546,7 @@ export default function Studio({
                   />
                   <button disabled={busy} className="primary">
                     <Plus />
-                    {t("Create demo", "နမူနာဖန်တီးရန်")}
+                    {t("Quick Demo", "အမြန်နမူနာ")}
                   </button>
                 </form>
                 {data.demos
@@ -644,6 +644,45 @@ export default function Studio({
                 </small>
                 {[
                   [
+                    t("Android engine", "အက်ပ်တည်ဆောက်မှု"),
+                    data.settings.source
+                      ? t("Development only", "စမ်းသပ်ရန်သာ")
+                      : t("Not configured", "မသတ်မှတ်ရသေးပါ"),
+                  ],
+                  [
+                    t("GitHub workflow", "GitHub လုပ်ငန်းစဉ်"),
+                    data.settings.github
+                      ? t("Verification needed", "စစ်ဆေးရန်လိုသည်")
+                      : t("Not configured", "မသတ်မှတ်ရသေးပါ"),
+                  ],
+                  [
+                    t(
+                      "Private transfer · verify runner access",
+                      "သီးသန့်ပုံပို့ခြင်း",
+                    ),
+                    data.settings.github && !data.settings.fixture
+                      ? t("Verification needed", "စစ်ဆေးရန်လိုသည်")
+                      : t("Unavailable", "မရနိုင်ပါ"),
+                  ],
+                  [
+                    t("Signing profile", "လက်မှတ်အမျိုးအစား"),
+                    data.settings.signing,
+                  ],
+                  [
+                    t("Production signing", "ထုတ်လုပ်ရေး လက်မှတ်"),
+                    t("Unavailable", "မရနိုင်ပါ"),
+                  ],
+                  [
+                    t("Build worker · check queue", "လုပ်ငန်းစဉ်များကို စစ်ပါ"),
+                    t("Verification needed", "စစ်ဆေးရန်လိုသည်"),
+                  ],
+                  [
+                    t("Artifact downloads", "ဖိုင်ရယူရန်"),
+                    data.settings.storageReady
+                      ? t("Development only", "စမ်းသပ်ရန်သာ")
+                      : t("Not configured", "မသတ်မှတ်ရသေးပါ"),
+                  ],
+                  [
                     t("Storage", "သိုလှောင်မှု"),
                     data.settings.storage + " · " + size(data.usage.bytes),
                   ],
@@ -652,20 +691,32 @@ export default function Studio({
                     data.usage.available +
                       " · " +
                       data.usage.expiring +
-                      " expire within 72h",
+                      t(
+                        " expire within 72h",
+                        " ခု ၇၂ နာရီအတွင်း သက်တမ်းကုန်မည်",
+                      ),
                   ],
                   [t("Builds this month", "ယခုလ"), data.usage.month],
                   [t("Daily limit", "တစ်ရက်ကန့်သတ်ချက်"), data.settings.limit],
-                  ["Concurrent jobs", data.settings.concurrency],
-                  ["Cooldown", data.settings.cooldown + " s"],
                   [
-                    "APK / AAB retention",
+                    t("Concurrent jobs", "တစ်ပြိုင်နက်လုပ်ငန်းများ"),
+                    data.settings.concurrency,
+                  ],
+                  [t("Cooldown", "စောင့်ချိန်"), data.settings.cooldown + " s"],
+                  [
+                    t("APK / AAB retention", "APK / AAB သိုလှောင်ချိန်"),
                     data.settings.apkDays +
                       " / " +
                       data.settings.aabDays +
-                      " days",
+                      t(" days", " ရက်"),
                   ],
-                  ["Demos / shared links", "14 days / 24 hours"],
+                  [
+                    t(
+                      "Demos / shared links",
+                      "နမူနာနှင့် မျှဝေထားသောလင့်ခ်များ",
+                    ),
+                    t("14 days / 24 hours", "၁၄ ရက် / ၂၄ နာရီ"),
+                  ],
                 ].map(([k, v]) => (
                   <div className="row" key={k}>
                     <b>{k}</b>
