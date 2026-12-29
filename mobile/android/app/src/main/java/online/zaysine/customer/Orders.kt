@@ -353,7 +353,7 @@ private fun OrderInfo(o: Orders, p: Presentation) {
     val payment = s.getJSONObject("payment")
     val actions = data.getJSONArray("actions")
     var note by remember(data) { mutableStateOf("") }
-    val activity = LocalContext.current as? MainActivity
+    val activity = androidx.activity.compose.LocalActivity.current as? MainActivity
     val picker =
         rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
             activity?.choosingEvidence = false
