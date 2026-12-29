@@ -8,8 +8,9 @@ export async function notify(fake?: Pick<Transport, "send">, fixture?: string) {
   if (!flag("ORDER_TELEGRAM")) return false;
   let io = fake;
   if (!io) {
-    const { cfg, secret } = await settings();
-    if (cfg.provider === "simulation" || !secret("telegram")) return false;
+    const { cfg, secret, masked } = await settings();
+    if (cfg.provider === "simulation" || !masked.includes("telegram"))
+      return false;
     io = bot(secret("telegram"));
   }
   const job = await transaction("alerts", async (db) => {
@@ -39,16 +40,23 @@ export async function notify(fake?: Pick<Transport, "send">, fixture?: string) {
   });
   if (!job) return false;
   const [recipient] = await query(
-    `SELECT d.hostname,s.display_name,a.lang,o.ref,o.snapshot->>'total' total ${eligibleStore} AND d.is_primary AND s.id=$1`.replace(
-      " WHERE d.active",
-      ` JOIN order_alerts a ON a.store_id=s.id AND a.actor=$2 AND a.chat=$3
- JOIN telegram_links t ON t.actor=a.actor AND t.store_id=s.id AND t.active AND t.chat=a.chat
- JOIN store_memberships m ON m.store_id=s.id AND m.user_id=a.actor AND m.status='ACTIVE' AND m.role IN ('OWNER','MANAGER')
- JOIN users u ON u.id=a.actor AND NOT u.suspended AND u.deleted_at IS NULL
- LEFT JOIN shop_orders o ON o.store_id=s.id AND o.id=$4
- WHERE ($5='test' OR $5=ANY(a.events)) AND d.active`,
-    ),
-    [job.store_id, job.actor, job.chat, job.order_id, job.event],
+    `SELECT shop.hostname,shop.display_name,a.lang,o.ref,o.snapshot->>'total' total FROM
+    (SELECT s.id,d.hostname,s.display_name ${eligibleStore} AND d.is_primary AND s.id=$1) shop
+    JOIN order_alerts a ON a.store_id=shop.id AND a.actor=$2 AND a.chat=$3
+    JOIN telegram_links t ON t.actor=a.actor AND t.store_id=shop.id AND t.active AND t.chat=a.chat
+    JOIN store_memberships m ON m.store_id=shop.id AND m.user_id=a.actor AND m.status='ACTIVE' AND m.role IN ('OWNER','MANAGER')
+    JOIN users u ON u.id=a.actor AND NOT u.suspended AND u.deleted_at IS NULL
+    LEFT JOIN shop_orders o ON o.store_id=shop.id AND o.id=$4
+    WHERE ($5='test' OR $5=ANY(a.events)) AND EXISTS (SELECT FROM order_outbox WHERE id=$6 AND status='sending' AND tries=$7)`,
+    [
+      job.store_id,
+      job.actor,
+      job.chat,
+      job.order_id,
+      job.event,
+      job.id,
+      job.tries,
+    ],
   );
   let outcome = "revoked";
   if (recipient) {

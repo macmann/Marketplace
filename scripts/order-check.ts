@@ -182,12 +182,20 @@ try {
     assert.equal((await call(g, { action: "cart" })).items.length, 1);
     await assert.rejects(step(id, "dispatch"));
     if (slug === "goldenrose") {
+      const outbox = async () =>
+        await query(
+          "SELECT id,status,tries FROM order_outbox WHERE store_id=$1 AND order_id=$2 AND event='new'",
+          [store.id, id],
+        );
+      assert.equal((await outbox()).length, 1);
       const fake = {
         send: async () => {
           throw Error("offline");
         },
       };
       assert(await notify(fake, store.id));
+      assert.equal((await outbox())[0].tries, 1);
+      assert.equal((await outbox())[0].status, "queued");
       await query(
         "UPDATE order_outbox SET due=now() WHERE store_id=$1 AND status='queued'",
         [store.id],
@@ -202,6 +210,23 @@ try {
           },
           store.id,
         ),
+      );
+      const [job] = await outbox();
+      assert.equal(job.status, "sent");
+      const attempts = await query(
+        "SELECT outcome FROM order_deliveries WHERE job=$1 ORDER BY attempt",
+        [job.id],
+      );
+      assert.deepEqual(
+        attempts.map((a) => a.outcome),
+        ["uncertain", "sent"],
+      );
+      console.log(
+        "New order outbox",
+        job.status,
+        "after",
+        job.tries,
+        "attempts",
       );
     }
     for (const op of [

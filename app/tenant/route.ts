@@ -1,3 +1,4 @@
+import { flag } from "@/lib/orders/model";
 import { enabled as catalogue } from "@/lib/catalogue/model";
 import { panel } from "@/lib/catalogue/page";
 import { NextResponse, type NextRequest } from "next/server";
@@ -178,9 +179,13 @@ export async function GET(req: NextRequest) {
   }
   return page(
     t,
-    (catalogue() && ["OWNER", "MANAGER"].includes(auth.role)
-      ? `<section><a href="/manage/products">${t("Products & inventory", "ကုန်ပစ္စည်းများ")}</a></section>`
+    (flag("ORDER_MANAGEMENT") &&
+    ["OWNER", "MANAGER", "FULFILMENT"].includes(auth.role)
+      ? `<section><a href="/manage/orders">${t("Orders", "အော်ဒါများ")}</a></section>`
       : "") +
+      (catalogue() && ["OWNER", "MANAGER"].includes(auth.role)
+        ? `<section><a href="/manage/products">${t("Products & inventory", "ကုန်ပစ္စည်းများ")}</a></section>`
+        : "") +
       body +
       `<footer><a href="${h(central())}/account">${t("Account", "အကောင့်")}</a>${await storesFor(user.id, t)}${logout}</footer>`,
     "/manage",

@@ -87,6 +87,9 @@
               ? money(i.total)
               : t("Unavailable · update quantity", "လက်ကျန်စစ်ပါ"),
           ) +
+            (i.priceChanged
+              ? line(t("Price updated from", "ယခင်ဈေး"), money(i.addedPrice))
+              : "") +
             line(i.label || "", money(i.price) + " × " + i.quantity) +
             (edit
               ? row(
@@ -104,7 +107,10 @@
     cart = await api({ action: "cart" });
     draw(
       cartLabel,
-      items(cart, true) +
+      (cart.mergeDeferred
+        ? "Guest items kept separately. Reduce quantities or clear this cart to merge them."
+        : "") +
+        items(cart, true) +
         box(
           line(t("Subtotal", "စုစုပေါင်း"), money(cart.subtotal)) +
             row(
@@ -161,7 +167,13 @@
             .map((k) => field(k, k, u[k]))
             .join("")}</details>` +
           field("notes", t("Order notes", "မှတ်ချက်"), u.notes) +
-          (cart.guest ? "" : tick("save", "Save address", draft?.save)) +
+          (cart.guest
+            ? ""
+            : tick(
+                "save",
+                t("Save address", "လိပ်စာမှတ်ထားရန်"),
+                draft?.save,
+              )) +
           `<div id=pay></div>` +
           button("review", t("Review total", "စုစုပေါင်းစစ်ရန်"), true),
       ),
@@ -175,7 +187,7 @@
         (p) =>
           (!p.methods.length || p.methods.includes(d?.id)) &&
           (p.type !== "pickup" || d?.pickup) &&
-          ((p.type !== "cod" && !0) || !d?.pickup),
+          (p.type !== "cod" || !d?.pickup),
       );
       root.querySelector("#pay").innerHTML = options.length
         ? select(
@@ -266,7 +278,15 @@
             ) +
             button("search", t("Find", "ရှာရန်")),
         ) +
-          `<details><summary>Date range</summary>${row(field("from", "From", filters.from, "date") + field("to", "To", filters.to, "date"))}</details>`,
+          `<details><summary>${t("Dates, methods and sorting", "ရက်စွဲနှင့် နည်းလမ်း")}</summary>${select(
+            "sort",
+            "Sort",
+            [
+              { id: "new", name: "Newest" },
+              { id: "old", name: "Oldest" },
+            ],
+            filters.sort,
+          )}${merchant ? select("delivery", "Delivery", [{ id: "", name: "All" }, ...data.delivery], filters.delivery) + select("payment", "Payment", [{ id: "", name: "All" }, ...data.payments], filters.payment) : ""}${row(field("from", "From", filters.from, "date") + field("to", "To", filters.to, "date"))}</details>`,
       ) +
         data.orders
           .map((o) =>
@@ -566,7 +586,15 @@
     if (a === "edit") return checkout(draft.customer);
     if (a === "review") {
       draft = {
-        customer: Object.fromEntries(keys.map((k) => [k, value(k)])),
+        customer: Object.fromEntries(
+          keys.map((k) => [
+            k,
+            root.querySelector("#address").style.display === "none" &&
+            ["region", "town", "address", "landmark"].includes(k)
+              ? ""
+              : value(k),
+          ]),
+        ),
         delivery: value("delivery"),
         payment: value("payment"),
         save: !!el("save")?.checked,
@@ -628,7 +656,7 @@
     }
     if (a === "search")
       filters = Object.fromEntries(
-        ["search", "filter", "from", "to"]
+        ["search", "filter", "from", "to", "sort", "delivery", "payment"]
           .map((k) => [k, value(k)])
           .filter((x) => x[1]),
       );

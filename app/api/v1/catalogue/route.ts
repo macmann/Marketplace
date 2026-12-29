@@ -126,7 +126,7 @@ async function handle(req: NextRequest) {
           if (params.history)
             return (
               await db.query(
-                "SELECT m.*,u.name FROM shop_movements m JOIN users u ON u.id=m.actor WHERE m.store_id=$1 AND variant=$2 ORDER BY created DESC LIMIT 50",
+                "SELECT m.*,coalesce(u.name,'Order') name FROM shop_movements m LEFT JOIN users u ON u.id=m.actor WHERE m.store_id=$1 AND variant=$2 ORDER BY created DESC LIMIT 50",
                 [id, z.uuid().parse(params.history)],
               )
             ).rows;

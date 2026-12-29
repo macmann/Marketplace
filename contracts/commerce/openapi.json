@@ -2649,716 +2649,762 @@
                 "type": "object",
                 "properties": {
                   "command": {
-                    "oneOf": [
+                    "anyOf": [
                       {
-                        "type": "object",
-                        "properties": {
-                          "action": {
-                            "type": "string",
-                            "enum": [
-                              "cart",
-                              "clear",
-                              "settings",
-                              "qr",
-                              "forget",
-                              "test",
-                              "forgetAddress"
-                            ]
-                          }
-                        },
-                        "required": [
-                          "action"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "action": {
-                            "type": "string",
-                            "enum": [
-                              "add",
-                              "set"
-                            ]
-                          },
-                          "product": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "variant": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "quantity": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 99
-                          }
-                        },
-                        "required": [
-                          "action",
-                          "product",
-                          "variant",
-                          "quantity"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "action": {
-                            "type": "string",
-                            "const": "configure"
-                          },
-                          "revision": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 9007199254740991
-                          },
-                          "config": {
+                        "oneOf": [
+                          {
                             "type": "object",
                             "properties": {
-                              "guest": {
-                                "type": "boolean"
-                              },
-                              "terms": {
+                              "action": {
                                 "type": "string",
-                                "maxLength": 500
-                              },
-                              "contact": {
+                                "enum": [
+                                  "cart",
+                                  "clear",
+                                  "settings",
+                                  "qr",
+                                  "forget",
+                                  "test",
+                                  "forgetAddress"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "action"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "action": {
                                 "type": "string",
-                                "maxLength": 500
+                                "enum": [
+                                  "add",
+                                  "set"
+                                ]
                               },
-                              "minutes": {
+                              "product": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "variant": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "quantity": {
                                 "type": "integer",
-                                "minimum": 15,
-                                "maximum": 43200
+                                "minimum": 0,
+                                "maximum": 99
+                              }
+                            },
+                            "required": [
+                              "action",
+                              "product",
+                              "variant",
+                              "quantity"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "action": {
+                                "type": "string",
+                                "const": "configure"
                               },
-                              "cancel": {
-                                "type": "boolean"
+                              "revision": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "config": {
+                                "type": "object",
+                                "properties": {
+                                  "guest": {
+                                    "type": "boolean"
+                                  },
+                                  "terms": {
+                                    "type": "string",
+                                    "maxLength": 500
+                                  },
+                                  "contact": {
+                                    "type": "string",
+                                    "maxLength": 500
+                                  },
+                                  "minutes": {
+                                    "type": "integer",
+                                    "minimum": 15,
+                                    "maximum": 43200
+                                  },
+                                  "cancel": {
+                                    "type": "boolean"
+                                  },
+                                  "delivery": {
+                                    "maxItems": 25,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 500
+                                        },
+                                        "name": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 500
+                                        },
+                                        "enabled": {
+                                          "type": "boolean"
+                                        },
+                                        "pickup": {
+                                          "type": "boolean"
+                                        },
+                                        "fee": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 999999999
+                                        },
+                                        "free": {
+                                          "type": "integer",
+                                          "minimum": 0,
+                                          "maximum": 999999999
+                                        },
+                                        "regions": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 500
+                                          }
+                                        },
+                                        "towns": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 500
+                                          }
+                                        },
+                                        "rates": {
+                                          "type": "object",
+                                          "propertyNames": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 500
+                                          },
+                                          "additionalProperties": {
+                                            "type": "integer",
+                                            "minimum": 0,
+                                            "maximum": 999999999
+                                          }
+                                        },
+                                        "instructions": {
+                                          "type": "string",
+                                          "maxLength": 500
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "name",
+                                        "enabled",
+                                        "pickup",
+                                        "fee",
+                                        "free",
+                                        "regions",
+                                        "towns",
+                                        "rates",
+                                        "instructions"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  },
+                                  "payments": {
+                                    "maxItems": 25,
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 500
+                                        },
+                                        "name": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 500
+                                        },
+                                        "enabled": {
+                                          "type": "boolean"
+                                        },
+                                        "type": {
+                                          "type": "string",
+                                          "enum": [
+                                            "cod",
+                                            "pickup",
+                                            "KBZPay",
+                                            "Wave",
+                                            "AYA",
+                                            "bank",
+                                            "manual"
+                                          ]
+                                        },
+                                        "holder": {
+                                          "type": "string",
+                                          "maxLength": 500
+                                        },
+                                        "account": {
+                                          "type": "string",
+                                          "maxLength": 500
+                                        },
+                                        "bank": {
+                                          "type": "string",
+                                          "maxLength": 500
+                                        },
+                                        "qr": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "format": "uuid",
+                                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ]
+                                        },
+                                        "instructions": {
+                                          "type": "string",
+                                          "maxLength": 500
+                                        },
+                                        "methods": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "minLength": 1,
+                                            "maxLength": 500
+                                          }
+                                        },
+                                        "evidence": {
+                                          "type": "boolean"
+                                        },
+                                        "minutes": {
+                                          "type": "integer",
+                                          "minimum": 15,
+                                          "maximum": 43200
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "name",
+                                        "enabled",
+                                        "type",
+                                        "holder",
+                                        "account",
+                                        "bank",
+                                        "qr",
+                                        "instructions",
+                                        "methods",
+                                        "evidence",
+                                        "minutes"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "guest",
+                                  "terms",
+                                  "contact",
+                                  "minutes",
+                                  "cancel",
+                                  "delivery",
+                                  "payments"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "action",
+                              "revision",
+                              "config"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "action": {
+                                "type": "string",
+                                "const": "quote"
+                              },
+                              "customer": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  },
+                                  "phone": {
+                                    "type": "string",
+                                    "maxLength": 500
+                                  },
+                                  "region": {
+                                    "type": "string",
+                                    "maxLength": 500
+                                  },
+                                  "town": {
+                                    "type": "string",
+                                    "maxLength": 500
+                                  },
+                                  "address": {
+                                    "type": "string",
+                                    "maxLength": 500
+                                  },
+                                  "alternative": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "const": ""
+                                      },
+                                      {
+                                        "type": "string",
+                                        "maxLength": 500
+                                      }
+                                    ]
+                                  },
+                                  "email": {
+                                    "default": "",
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "const": ""
+                                      },
+                                      {
+                                        "type": "string",
+                                        "format": "email",
+                                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                                      }
+                                    ]
+                                  },
+                                  "landmark": {
+                                    "default": "",
+                                    "type": "string",
+                                    "maxLength": 500
+                                  },
+                                  "notes": {
+                                    "type": "string",
+                                    "maxLength": 500
+                                  },
+                                  "preferred": {
+                                    "default": "",
+                                    "type": "string",
+                                    "maxLength": 500
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "phone",
+                                  "region",
+                                  "town",
+                                  "address",
+                                  "notes"
+                                ],
+                                "additionalProperties": false
                               },
                               "delivery": {
-                                "maxItems": 25,
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "id": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 500
-                                    },
-                                    "name": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 500
-                                    },
-                                    "enabled": {
-                                      "type": "boolean"
-                                    },
-                                    "pickup": {
-                                      "type": "boolean"
-                                    },
-                                    "fee": {
-                                      "type": "integer",
-                                      "minimum": 0,
-                                      "maximum": 999999999
-                                    },
-                                    "free": {
-                                      "type": "integer",
-                                      "minimum": 0,
-                                      "maximum": 999999999
-                                    },
-                                    "regions": {
-                                      "type": "array",
-                                      "items": {
-                                        "type": "string",
-                                        "minLength": 1,
-                                        "maxLength": 500
-                                      }
-                                    },
-                                    "towns": {
-                                      "type": "array",
-                                      "items": {
-                                        "type": "string",
-                                        "minLength": 1,
-                                        "maxLength": 500
-                                      }
-                                    },
-                                    "rates": {
-                                      "type": "object",
-                                      "propertyNames": {
-                                        "type": "string",
-                                        "minLength": 1,
-                                        "maxLength": 500
-                                      },
-                                      "additionalProperties": {
-                                        "type": "integer",
-                                        "minimum": 0,
-                                        "maximum": 999999999
-                                      }
-                                    },
-                                    "instructions": {
-                                      "type": "string",
-                                      "maxLength": 500
-                                    }
-                                  },
-                                  "required": [
-                                    "id",
-                                    "name",
-                                    "enabled",
-                                    "pickup",
-                                    "fee",
-                                    "free",
-                                    "regions",
-                                    "towns",
-                                    "rates",
-                                    "instructions"
-                                  ],
-                                  "additionalProperties": false
-                                }
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 500
                               },
-                              "payments": {
-                                "maxItems": 25,
-                                "type": "array",
-                                "items": {
-                                  "type": "object",
-                                  "properties": {
-                                    "id": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 500
-                                    },
-                                    "name": {
-                                      "type": "string",
-                                      "minLength": 1,
-                                      "maxLength": 500
-                                    },
-                                    "enabled": {
-                                      "type": "boolean"
-                                    },
-                                    "type": {
-                                      "type": "string",
-                                      "enum": [
-                                        "cod",
-                                        "pickup",
-                                        "KBZPay",
-                                        "Wave",
-                                        "AYA",
-                                        "bank",
-                                        "manual"
-                                      ]
-                                    },
-                                    "holder": {
-                                      "type": "string",
-                                      "maxLength": 500
-                                    },
-                                    "account": {
-                                      "type": "string",
-                                      "maxLength": 500
-                                    },
-                                    "bank": {
-                                      "type": "string",
-                                      "maxLength": 500
-                                    },
-                                    "qr": {
-                                      "anyOf": [
-                                        {
-                                          "type": "string",
-                                          "format": "uuid",
-                                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                                        },
-                                        {
-                                          "type": "null"
-                                        }
-                                      ]
-                                    },
-                                    "instructions": {
-                                      "type": "string",
-                                      "maxLength": 500
-                                    },
-                                    "methods": {
-                                      "type": "array",
-                                      "items": {
-                                        "type": "string",
-                                        "minLength": 1,
-                                        "maxLength": 500
-                                      }
-                                    },
-                                    "evidence": {
-                                      "type": "boolean"
-                                    },
-                                    "minutes": {
-                                      "type": "integer",
-                                      "minimum": 15,
-                                      "maximum": 43200
-                                    }
+                              "payment": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 500
+                              },
+                              "buy": {
+                                "type": "object",
+                                "properties": {
+                                  "product": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                   },
-                                  "required": [
-                                    "id",
-                                    "name",
-                                    "enabled",
-                                    "type",
-                                    "holder",
-                                    "account",
-                                    "bank",
-                                    "qr",
-                                    "instructions",
-                                    "methods",
-                                    "evidence",
-                                    "minutes"
-                                  ],
-                                  "additionalProperties": false
-                                }
+                                  "variant": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "quantity": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 99
+                                  }
+                                },
+                                "required": [
+                                  "product",
+                                  "variant",
+                                  "quantity"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "save": {
+                                "default": false,
+                                "type": "boolean"
                               }
                             },
                             "required": [
-                              "guest",
-                              "terms",
-                              "contact",
-                              "minutes",
-                              "cancel",
+                              "action",
+                              "customer",
                               "delivery",
-                              "payments"
+                              "payment"
                             ],
                             "additionalProperties": false
-                          }
-                        },
-                        "required": [
-                          "action",
-                          "revision",
-                          "config"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "action": {
-                            "type": "string",
-                            "const": "quote"
                           },
-                          "customer": {
+                          {
                             "type": "object",
                             "properties": {
-                              "name": {
+                              "action": {
+                                "type": "string",
+                                "const": "submit"
+                              },
+                              "customer": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  },
+                                  "phone": {
+                                    "type": "string",
+                                    "maxLength": 500
+                                  },
+                                  "region": {
+                                    "type": "string",
+                                    "maxLength": 500
+                                  },
+                                  "town": {
+                                    "type": "string",
+                                    "maxLength": 500
+                                  },
+                                  "address": {
+                                    "type": "string",
+                                    "maxLength": 500
+                                  },
+                                  "alternative": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "const": ""
+                                      },
+                                      {
+                                        "type": "string",
+                                        "maxLength": 500
+                                      }
+                                    ]
+                                  },
+                                  "email": {
+                                    "default": "",
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "const": ""
+                                      },
+                                      {
+                                        "type": "string",
+                                        "format": "email",
+                                        "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                                      }
+                                    ]
+                                  },
+                                  "landmark": {
+                                    "default": "",
+                                    "type": "string",
+                                    "maxLength": 500
+                                  },
+                                  "notes": {
+                                    "type": "string",
+                                    "maxLength": 500
+                                  },
+                                  "preferred": {
+                                    "default": "",
+                                    "type": "string",
+                                    "maxLength": 500
+                                  }
+                                },
+                                "required": [
+                                  "name",
+                                  "phone",
+                                  "region",
+                                  "town",
+                                  "address",
+                                  "notes"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "delivery": {
                                 "type": "string",
                                 "minLength": 1,
                                 "maxLength": 500
                               },
-                              "phone": {
-                                "type": "string",
-                                "maxLength": 500
-                              },
-                              "region": {
-                                "type": "string",
-                                "maxLength": 500
-                              },
-                              "town": {
-                                "type": "string",
-                                "maxLength": 500
-                              },
-                              "address": {
-                                "type": "string",
-                                "maxLength": 500
-                              },
-                              "alternative": {
-                                "anyOf": [
-                                  {
-                                    "type": "string",
-                                    "const": ""
-                                  },
-                                  {
-                                    "type": "string",
-                                    "maxLength": 500
-                                  }
-                                ]
-                              },
-                              "email": {
-                                "default": "",
-                                "anyOf": [
-                                  {
-                                    "type": "string",
-                                    "const": ""
-                                  },
-                                  {
-                                    "type": "string",
-                                    "format": "email",
-                                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
-                                  }
-                                ]
-                              },
-                              "landmark": {
-                                "default": "",
-                                "type": "string",
-                                "maxLength": 500
-                              },
-                              "notes": {
-                                "type": "string",
-                                "maxLength": 500
-                              },
-                              "preferred": {
-                                "default": "",
-                                "type": "string",
-                                "maxLength": 500
-                              }
-                            },
-                            "required": [
-                              "name",
-                              "phone",
-                              "region",
-                              "town",
-                              "address",
-                              "notes"
-                            ],
-                            "additionalProperties": false
-                          },
-                          "delivery": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 500
-                          },
-                          "payment": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 500
-                          },
-                          "buy": {
-                            "type": "object",
-                            "properties": {
-                              "product": {
-                                "type": "string",
-                                "format": "uuid",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                              },
-                              "variant": {
-                                "type": "string",
-                                "format": "uuid",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                              },
-                              "quantity": {
-                                "type": "integer",
-                                "minimum": 1,
-                                "maximum": 99
-                              }
-                            },
-                            "required": [
-                              "product",
-                              "variant",
-                              "quantity"
-                            ],
-                            "additionalProperties": false
-                          },
-                          "save": {
-                            "default": false,
-                            "type": "boolean"
-                          }
-                        },
-                        "required": [
-                          "action",
-                          "customer",
-                          "delivery",
-                          "payment"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "action": {
-                            "type": "string",
-                            "const": "submit"
-                          },
-                          "customer": {
-                            "type": "object",
-                            "properties": {
-                              "name": {
+                              "payment": {
                                 "type": "string",
                                 "minLength": 1,
                                 "maxLength": 500
                               },
-                              "phone": {
-                                "type": "string",
-                                "maxLength": 500
-                              },
-                              "region": {
-                                "type": "string",
-                                "maxLength": 500
-                              },
-                              "town": {
-                                "type": "string",
-                                "maxLength": 500
-                              },
-                              "address": {
-                                "type": "string",
-                                "maxLength": 500
-                              },
-                              "alternative": {
-                                "anyOf": [
-                                  {
+                              "buy": {
+                                "type": "object",
+                                "properties": {
+                                  "product": {
                                     "type": "string",
-                                    "const": ""
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                   },
-                                  {
+                                  "variant": {
                                     "type": "string",
-                                    "maxLength": 500
-                                  }
-                                ]
-                              },
-                              "email": {
-                                "default": "",
-                                "anyOf": [
-                                  {
-                                    "type": "string",
-                                    "const": ""
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                                   },
-                                  {
-                                    "type": "string",
-                                    "format": "email",
-                                    "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                                  "quantity": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 99
                                   }
-                                ]
+                                },
+                                "required": [
+                                  "product",
+                                  "variant",
+                                  "quantity"
+                                ],
+                                "additionalProperties": false
                               },
-                              "landmark": {
-                                "default": "",
-                                "type": "string",
-                                "maxLength": 500
+                              "save": {
+                                "default": false,
+                                "type": "boolean"
                               },
-                              "notes": {
-                                "type": "string",
-                                "maxLength": 500
+                              "consent": {
+                                "type": "boolean",
+                                "const": true
                               },
-                              "preferred": {
-                                "default": "",
+                              "quote": {
                                 "type": "string",
+                                "minLength": 1,
                                 "maxLength": 500
                               }
                             },
                             "required": [
-                              "name",
-                              "phone",
-                              "region",
-                              "town",
-                              "address",
-                              "notes"
+                              "action",
+                              "customer",
+                              "delivery",
+                              "payment",
+                              "consent",
+                              "quote"
                             ],
                             "additionalProperties": false
                           },
-                          "delivery": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 500
-                          },
-                          "payment": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 500
-                          },
-                          "buy": {
+                          {
                             "type": "object",
                             "properties": {
-                              "product": {
+                              "action": {
+                                "type": "string",
+                                "enum": [
+                                  "detail",
+                                  "inspect",
+                                  "reorder",
+                                  "recover",
+                                  "image",
+                                  "proof"
+                                ]
+                              },
+                              "id": {
                                 "type": "string",
                                 "format": "uuid",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                              },
-                              "variant": {
-                                "type": "string",
-                                "format": "uuid",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                              },
-                              "quantity": {
-                                "type": "integer",
-                                "minimum": 1,
-                                "maximum": 99
                               }
                             },
                             "required": [
-                              "product",
-                              "variant",
-                              "quantity"
+                              "action",
+                              "id"
                             ],
                             "additionalProperties": false
                           },
-                          "save": {
-                            "default": false,
-                            "type": "boolean"
+                          {
+                            "type": "object",
+                            "properties": {
+                              "action": {
+                                "type": "string",
+                                "enum": [
+                                  "history",
+                                  "inbox"
+                                ]
+                              },
+                              "page": {
+                                "default": 0,
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 5000
+                              },
+                              "search": {
+                                "default": "",
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              "filter": {
+                                "default": "",
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              "delivery": {
+                                "default": "",
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              "payment": {
+                                "default": "",
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              "sort": {
+                                "default": "new",
+                                "type": "string",
+                                "enum": [
+                                  "new",
+                                  "old"
+                                ]
+                              },
+                              "from": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              },
+                              "to": {
+                                "type": "string",
+                                "format": "date",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                              }
+                            },
+                            "required": [
+                              "action"
+                            ],
+                            "additionalProperties": false
                           },
-                          "consent": {
-                            "type": "boolean",
-                            "const": true
+                          {
+                            "type": "object",
+                            "properties": {
+                              "action": {
+                                "type": "string",
+                                "const": "alerts"
+                              },
+                              "events": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "new",
+                                    "payment",
+                                    "cancel"
+                                  ]
+                                }
+                              },
+                              "lang": {
+                                "type": "string",
+                                "enum": [
+                                  "my",
+                                  "en"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "action",
+                              "events",
+                              "lang"
+                            ],
+                            "additionalProperties": false
                           },
-                          "quote": {
-                            "type": "string",
-                            "minLength": 1,
-                            "maxLength": 500
+                          {
+                            "type": "object",
+                            "properties": {
+                              "action": {
+                                "type": "string",
+                                "const": "change"
+                              },
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "revision": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "operation": {
+                                "type": "string",
+                                "enum": [
+                                  "accept",
+                                  "reject",
+                                  "cancel",
+                                  "request",
+                                  "prepare",
+                                  "dispatch",
+                                  "ready",
+                                  "deliver",
+                                  "collect",
+                                  "fail",
+                                  "return",
+                                  "approve",
+                                  "decline",
+                                  "cash",
+                                  "refund",
+                                  "complete",
+                                  "note",
+                                  "submitEvidence",
+                                  "expire"
+                                ]
+                              },
+                              "note": {
+                                "default": "",
+                                "type": "string",
+                                "maxLength": 500
+                              }
+                            },
+                            "required": [
+                              "action",
+                              "id",
+                              "revision",
+                              "operation"
+                            ],
+                            "additionalProperties": false
                           }
-                        },
-                        "required": [
-                          "action",
-                          "customer",
-                          "delivery",
-                          "payment",
-                          "consent",
-                          "quote"
-                        ],
-                        "additionalProperties": false
+                        ]
                       },
                       {
                         "type": "object",
                         "properties": {
                           "action": {
                             "type": "string",
-                            "enum": [
-                              "detail",
-                              "inspect",
-                              "reorder",
-                              "recover",
-                              "image",
-                              "proof"
-                            ]
+                            "const": "login"
                           },
-                          "id": {
+                          "email": {
                             "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            "format": "email",
+                            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                          },
+                          "password": {
+                            "type": "string",
+                            "maxLength": 128
                           }
                         },
                         "required": [
                           "action",
-                          "id"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "action": {
-                            "type": "string",
-                            "enum": [
-                              "history",
-                              "inbox"
-                            ]
-                          },
-                          "page": {
-                            "default": 0,
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 5000
-                          },
-                          "search": {
-                            "default": "",
-                            "type": "string",
-                            "maxLength": 500
-                          },
-                          "filter": {
-                            "default": "",
-                            "type": "string",
-                            "maxLength": 500
-                          },
-                          "from": {
-                            "type": "string",
-                            "format": "date",
-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                          },
-                          "to": {
-                            "type": "string",
-                            "format": "date",
-                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
-                          }
-                        },
-                        "required": [
-                          "action"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "action": {
-                            "type": "string",
-                            "const": "alerts"
-                          },
-                          "events": {
-                            "type": "array",
-                            "items": {
-                              "type": "string",
-                              "enum": [
-                                "new",
-                                "payment",
-                                "cancel"
-                              ]
-                            }
-                          },
-                          "lang": {
-                            "type": "string",
-                            "enum": [
-                              "my",
-                              "en"
-                            ]
-                          }
-                        },
-                        "required": [
-                          "action",
-                          "events",
-                          "lang"
-                        ],
-                        "additionalProperties": false
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "action": {
-                            "type": "string",
-                            "const": "change"
-                          },
-                          "id": {
-                            "type": "string",
-                            "format": "uuid",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
-                          },
-                          "revision": {
-                            "type": "integer",
-                            "minimum": 0,
-                            "maximum": 9007199254740991
-                          },
-                          "operation": {
-                            "type": "string",
-                            "enum": [
-                              "accept",
-                              "reject",
-                              "cancel",
-                              "request",
-                              "prepare",
-                              "dispatch",
-                              "ready",
-                              "deliver",
-                              "collect",
-                              "fail",
-                              "return",
-                              "approve",
-                              "decline",
-                              "cash",
-                              "refund",
-                              "complete",
-                              "note",
-                              "submitEvidence",
-                              "expire"
-                            ]
-                          },
-                          "note": {
-                            "default": "",
-                            "type": "string",
-                            "maxLength": 500
-                          }
-                        },
-                        "required": [
-                          "action",
-                          "id",
-                          "revision",
-                          "operation"
+                          "email",
+                          "password"
                         ],
                         "additionalProperties": false
                       }
@@ -3571,6 +3617,52 @@
                             },
                             "more": {
                               "type": "boolean"
+                            },
+                            "delivery": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "payments": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ],
+                                "additionalProperties": false
+                              }
                             }
                           },
                           "required": [

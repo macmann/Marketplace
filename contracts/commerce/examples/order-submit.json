@@ -1,0 +1,17 @@
+{
+  "command": {
+    "action": "submit",
+    "quote": "replace-with-server-quote",
+    "consent": true,
+    "payment": "pickup",
+    "delivery": "counter",
+    "customer": {
+      "name": "Example",
+      "phone": "09123456789",
+      "region": "",
+      "town": "",
+      "address": "",
+      "notes": ""
+    }
+  }
+}

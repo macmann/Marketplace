@@ -190,11 +190,11 @@ export async function run(
       (await db.query(sql, args)).rows;
     await rows(
       "SELECT id FROM stores WHERE id=$1 FOR " +
-        (write || a === "cart" ? "UPDATE" : "SHARE"),
+        (write || (user && a === "cart") ? "UPDATE" : "SHARE"),
       [store],
     );
     const s = await liveStore(db, store);
-    check(s.hostname === ctx.store.hostname);
+    check(channel === "app" || s.hostname === ctx.store.hostname);
     const role =
       merchant && user
         ? (await authorizeStore(db, s, user, write)).m.role
@@ -264,10 +264,11 @@ export async function run(
       }
       if (c.action === "alerts" || a === "test") {
         check(manager && user, "denied");
-        await rows(
-          "UPDATE order_outbox SET status='revoked' WHERE store_id=$1 AND actor=$2 AND status IN ('queued','sending')",
-          [store, user],
-        );
+        if (c.action === "alerts")
+          await rows(
+            "UPDATE order_outbox SET status='revoked' WHERE store_id=$1 AND actor=$2 AND status IN ('queued','sending')",
+            [store, user],
+          );
         if (c.action === "alerts") {
           await rows(
             "DELETE FROM order_alerts WHERE store_id=$1 AND actor=$2",
@@ -347,25 +348,43 @@ export async function run(
         return { image: img.content.toString("base64") };
       }
       if (c.action === "history" || c.action === "inbox") {
+        const direction = c.sort === "old" ? "ASC" : "DESC";
         const orders = await rows(
-          `SELECT id,ref,state,payment,fulfilment,created,source,snapshot->'total' total,snapshot#>>'{customer,name}' name FROM shop_orders WHERE store_id=$1 AND ($2 OR principal=$3) AND ($4='' OR $4 IN (state,payment,fulfilment,source,snapshot#>>'{payment,type}')) AND ($5='' OR strpos(lower(ref||' '||(snapshot#>>'{customer,name}')||' '||(snapshot#>>'{customer,phone}')),lower($5))>0) AND ($6::date IS NULL OR created>=$6::date) AND ($7::date IS NULL OR created<$7::date+1) ORDER BY created DESC,id LIMIT 21 OFFSET $8`,
+          `SELECT id,ref,state,payment,fulfilment,created,source,snapshot->'total' total,snapshot#>>'{customer,name}' name FROM shop_orders WHERE store_id=$1 AND ($2 OR principal=$3) AND ($4='' OR $4 IN (state,payment,fulfilment,source,snapshot#>>'{payment,type}')) AND ($5='' OR lower(ref||' '||(snapshot#>>'{customer,name}')||' '||(snapshot#>>'{customer,phone}')) LIKE '%'||lower($5)||'%' ESCAPE '!') AND ($6::date IS NULL OR created>=$6::date) AND ($7::date IS NULL OR created<$7::date+1) AND ($9='' OR snapshot#>>'{delivery,id}'=$9) AND ($10='' OR snapshot#>>'{payment,id}'=$10) ORDER BY created ${direction},id ${direction} LIMIT 21 OFFSET $8`,
           [
             store,
             merchant,
             principal,
             c.filter,
-            c.search,
+            c.search.replace(/[!%_]/g, "!$&"),
             c.from,
             c.to,
             c.page * 20,
+            c.delivery,
+            c.payment,
           ],
         );
-        return { orders: orders.slice(0, 20), more: orders.length > 20 };
+        const option = ({ id, name }: { id: string; name: string }) => ({
+          id,
+          name,
+        });
+        return {
+          orders: orders.slice(0, 20),
+          more: orders.length > 20,
+          ...(merchant
+            ? {
+                delivery: config.delivery.map(option),
+                payments: config.payments.map(option),
+              }
+            : {}),
+        };
       }
-      const [basket] = await rows(
-        "SELECT * FROM shop_baskets WHERE store_id=$1 AND principal=$2",
-        [store, principal],
-      );
+      const [basket] = ["detail", "inspect", "change"].includes(a)
+        ? []
+        : await rows(
+            "SELECT * FROM shop_baskets WHERE store_id=$1 AND principal=$2",
+            [store, principal],
+          );
       let items: Line[] = basket?.items || [];
       const save = async () => {
         await rows(
@@ -480,33 +499,54 @@ export async function run(
         );
         return { ok: true };
       }
+      let mergeDeferred = false;
       if (a === "cart" && user) {
         const [other] = await rows(
           "SELECT items FROM shop_baskets WHERE store_id=$1 AND principal=$2",
           [store, "g:" + guest],
         );
         if (other?.items.length) {
-          for (const i of other.items) items = merge(items, i);
-          await save();
-          await rows(
-            "DELETE FROM shop_baskets WHERE store_id=$1 AND principal=$2",
-            [store, "g:" + guest],
-          );
+          const combined = new Map(items.map((i) => [i.variant, i.quantity]));
+          for (const i of other.items)
+            combined.set(
+              i.variant,
+              (combined.get(i.variant) || 0) + i.quantity,
+            );
+          if (
+            combined.size > 40 ||
+            Array.from(combined.values()).some((n) => n > 99)
+          ) {
+            mergeDeferred = true;
+          } else {
+            for (const i of other.items) items = merge(items, i);
+            await save();
+            await rows(
+              "DELETE FROM shop_baskets WHERE store_id=$1 AND principal=$2",
+              [store, "g:" + guest],
+            );
+          }
         }
       }
       if (c.action === "add" || c.action === "set" || a === "clear") {
         if (c.action === "add" || c.action === "set") {
+          let addedPrice: number | undefined;
           if (c.quantity) {
             const [v] = await rows(
-              "SELECT v.id FROM shop_products p JOIN shop_balance v ON p.id=v.product WHERE p.store_id=$1 AND p.id=$2 AND v.id=$3 AND v.active AND v.data->>'enabled'='true' AND " +
+              "SELECT v.id,coalesce(v.data->>'price',p.data->>'price') price FROM shop_products p JOIN shop_balance v ON p.id=v.product WHERE p.store_id=$1 AND p.id=$2 AND v.id=$3 AND v.active AND v.data->>'enabled'='true' AND " +
                 audience(channel),
               [store, c.product, c.variant],
             );
             check(v, "unavailable");
+            addedPrice = Number(v.price);
           }
           items = merge(
             items,
-            { product: c.product, variant: c.variant, quantity: c.quantity },
+            {
+              product: c.product,
+              variant: c.variant,
+              quantity: c.quantity,
+              addedPrice,
+            },
             a === "add",
           );
         } else items = [];
@@ -514,7 +554,7 @@ export async function run(
         return { count: items.reduce((n, i) => n + i.quantity, 0) };
       }
       const buy = "buy" in c ? c.buy : null,
-        selected = buy ? [buy] : items;
+        selected: Line[] = buy ? [buy] : items;
       const variants = await rows(
         "SELECT p.id,p.data,p.media,v.id variant,v.data option,v.available FROM shop_products p JOIN shop_balance v ON v.product=p.id WHERE p.store_id=$1 AND v.active AND v.id=ANY($2::uuid[]) AND v.data->>'enabled'='true' AND " +
           audience(channel),
@@ -539,6 +579,7 @@ export async function run(
           return {
             ...i,
             name: v.data.name,
+            priceChanged: i.addedPrice !== undefined && i.addedPrice !== price,
             label: d.label,
             options: d.options,
             image: d.image || v.media[0],
@@ -566,6 +607,7 @@ export async function run(
           account,
           address: basket?.address,
           guest: !user,
+          mergeDeferred,
         };
       check(c.action === "quote" || c.action === "submit");
       check(user || config.guest, "login");

@@ -1,4 +1,4 @@
-import { command, response } from "../lib/orders/model";
+import { request, response } from "../lib/orders/model";
 import { action, reply } from "../lib/imports/schema";
 import { cataloguePaths } from "../lib/catalogue/contracts";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -138,10 +138,7 @@ paths["/orders"] = {
       required: true,
       content: {
         "application/json": {
-          schema: json(
-            z.strictObject({ command, image: z.string().optional() }),
-            "input",
-          ),
+          schema: json(request, "input"),
         },
       },
     },

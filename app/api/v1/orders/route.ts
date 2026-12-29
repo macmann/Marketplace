@@ -16,7 +16,7 @@ import { authenticate } from "@/lib/mobile/sessions";
 import { enabled, matchesHost } from "@/lib/mobile/origin";
 import { pool } from "@/lib/db";
 import { requireValue as check } from "@/lib/catalogue/model";
-import { flag, response } from "@/lib/orders/model";
+import { flag, response, request } from "@/lib/orders/model";
 import { hash, run } from "@/lib/orders/service";
 export async function POST(req: NextRequest) {
   const meta = { apiVersion: "v1", requestId: crypto.randomUUID() },
@@ -57,7 +57,12 @@ export async function POST(req: NextRequest) {
         z.uuid().parse(h.get("x-application-id")),
         z.coerce.number().int().positive().parse(h.get("x-native-build")),
       );
-      check(app.audience === "CUSTOMER" && app.store_id, "denied");
+      check(
+        app.audience === "CUSTOMER" &&
+          app.platform === "ANDROID" &&
+          app.store_id,
+        "denied",
+      );
       store = await liveStore(pool, app.store_id);
       if (h.has("authorization"))
         user = (await authenticate(app, h.get("authorization"))).user;
@@ -66,12 +71,7 @@ export async function POST(req: NextRequest) {
     check(store && /^[\w-]{43}$/.test(token), "denied");
     const length = Number(h.get("content-length"));
     check(length > 0 && length <= 6000000);
-    const body = z
-      .strictObject({
-        command: z.record(z.string(), z.unknown()),
-        image: z.string().optional(),
-      })
-      .parse(await req.json());
+    const body = request.parse(await req.json());
     const c = body.command;
     if (c.action === "login") {
       check(tenant && flag("CHECKOUT") && !user);
@@ -90,7 +90,9 @@ export async function POST(req: NextRequest) {
       check(
         merchant
           ? c.action === "qr" && user
-          : c.operation === "submitEvidence" && flag("PAYMENT_EVIDENCE"),
+          : c.action === "change" &&
+              c.operation === "submitEvidence" &&
+              flag("PAYMENT_EVIDENCE"),
       );
       await rateLimit("evidence:" + ip, 15, 600);
       const img = sharp(Buffer.from(body.image, "base64"), {

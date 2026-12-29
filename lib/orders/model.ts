@@ -158,6 +158,9 @@ export const command = z.discriminatedUnion("action", [
     page: rev.max(5000).default(0),
     search: text.default(""),
     filter: text.default(""),
+    delivery: text.default(""),
+    payment: text.default(""),
+    sort: z.enum(["new", "old"]).default("new"),
     from: z.iso.date().optional(),
     to: z.iso.date().optional(),
   }),
@@ -175,13 +178,19 @@ export const command = z.discriminatedUnion("action", [
   }),
 ]);
 export type Command = z.infer<typeof command>;
-export type Line = z.infer<typeof item>;
+export type Line = z.infer<typeof item> & { addedPrice?: number };
 export function merge(items: Line[], line: Line, add = true) {
   const old = items.find((i) => i.variant === line.variant);
   check(!old || old.product === line.product);
   const quantity = line.quantity + (add && old ? old.quantity : 0);
   const next = items.filter((i) => i.variant !== line.variant);
-  if (quantity) next.push(item.parse({ ...line, quantity }));
+  if (quantity) {
+    const { addedPrice, ...identity } = line;
+    const parsed: Line = item.parse({ ...identity, quantity });
+    const price = old?.addedPrice ?? addedPrice;
+    if (price !== undefined) parsed.addedPrice = price;
+    next.push(parsed);
+  }
   check(next.length <= 40);
   return next;
 }
@@ -251,7 +260,14 @@ export function transitions(
   return next;
 }
 export const request = z.strictObject({
-  command,
+  command: z.union([
+    command,
+    z.strictObject({
+      action: z.literal("login"),
+      email: z.email(),
+      password: z.string().max(128),
+    }),
+  ]),
   image: z.string().optional(),
 });
 const orderRow = z.object({
@@ -280,7 +296,12 @@ export const response = z.union([
       timeline: z.array(z.object({ action: name }).loose()),
     })
     .loose(),
-  z.object({ orders: z.array(orderRow.loose()), more: z.boolean() }),
+  z.object({
+    orders: z.array(orderRow.loose()),
+    more: z.boolean(),
+    delivery: z.array(z.object({ id: name, name })).optional(),
+    payments: z.array(z.object({ id: name, name })).optional(),
+  }),
   z.object({ quote: name, snapshot }),
   z
     .object({
@@ -299,3 +320,14 @@ export const response = z.union([
   z.strictObject({ revision: rev }),
   z.strictObject({ image: z.string() }),
 ]);
+
+// Callers must resolve product ownership from the catalogue before grouping.
+export function groupBaskets(
+  rows: ReadonlyArray<{ store: string; line: Line }>,
+) {
+  const groups = new Map<string, Line[]>();
+  for (const { store, line } of rows) {
+    groups.set(store, merge(groups.get(store) || [], line));
+  }
+  return groups;
+}
