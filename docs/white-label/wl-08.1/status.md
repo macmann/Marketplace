@@ -12,7 +12,7 @@
 | L, M | PASSED failed provider paths, retained media, manual recovery, replayed submissions and draft slot uniqueness |
 | N, O | PASSED cross-tenant read and media rejection, revoked membership blocked completion |
 | P | PASSED platform budget and account quota races with retained content |
-| Q | PASSED existing product detection, ordinary stale revision rejection and browser comparison rendering. Selective copy is implemented. Full stale proposal click-through was not separately exercised |
+| Q | PASSED browser comparison and selective price copy. A competing revision caused HTTP 409 and the original price was retained |
 | R | PASSED published merchant browser example and installed Android price and availability changes after assisted creation |
 | S | PASSED disabled import endpoint, independent catalogue browsing and previous commerce and mobile suites |
 

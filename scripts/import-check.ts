@@ -204,7 +204,12 @@ async function run() {
   let seq = randomInt(1, 1e9);
   const transport: Transport = {
     send: async (_, text) => messages.push(text),
-    download: async (key) => bytes(Number(key)),
+    download: async (key) =>
+      new Uint8Array(
+        await sharp(await bytes(Number(key)))
+          .jpeg()
+          .toBuffer(),
+      ),
   };
   const message = (input: object, update = ++seq) =>
     receive(
