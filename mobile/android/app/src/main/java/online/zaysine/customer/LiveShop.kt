@@ -108,10 +108,13 @@ fun LiveShop(
     p: Presentation,
     api: Api,
     hero: @Composable () -> Unit,
+    token: suspend () -> String? = { null },
     legacy: @Composable () -> Unit,
 ) {
     val ctx = LocalContext.current
     val d = p.design
+    val orders = rememberOrders(api,p,token)
+    if(orders.page.isNotEmpty()){OrderScreen(orders,p);return}
     var query by remember { mutableStateOf("") }
     var search by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("all") }
@@ -159,6 +162,7 @@ fun LiveShop(
         ) {
             if (selected.isEmpty()) {
                 item { hero() }
+                if(orders.enabled) item {OrderLinks(orders,p)}
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         OutlinedTextField(
@@ -378,6 +382,7 @@ fun LiveShop(
                                 { Text(v.label) },
                             )
                         }
+                    if(orders.enabled && option?.available==true) Purchase(orders,p,item,requireNotNull(option))
                     Text(item.description)
                     TextButton(
                         onClick = {

@@ -41,9 +41,9 @@ interface Vault {
     fun clear()
 }
 
-class AndroidVault(context: Context, private val scope: String) : Vault {
+class AndroidVault(context: Context, private val scope: String, purpose: String = "refresh") : Vault {
     private val disk = Disk(context.noBackupFilesDir)
-    private val alias = context.packageName + ".refresh"
+    private val alias = context.packageName + "." + purpose
     private val keys
         get() = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
 

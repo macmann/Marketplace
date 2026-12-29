@@ -82,6 +82,7 @@ class Sessions(private val api: Api, private val vault: Vault) {
         }
     }
 
+    suspend fun orderAccess() = gate.withLock { access() }
     private suspend fun account(storeId: String): Account = authorized { token ->
         api.me(token).also {
             if (

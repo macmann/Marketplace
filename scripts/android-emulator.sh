@@ -35,8 +35,14 @@ JS
 if [[ "${CATALOGUE_ENABLED:-}" == true ]]; then
   adb shell am start -S -W -n online.zaysine.shops.goldenrose.preview/online.zaysine.customer.MainActivity
   sleep 3
+  if [[ "${CHECKOUT_ENABLED:-}" == true ]]; then node --import tsx scripts/order-check.ts --setup; fi
   node --import tsx scripts/catalogue-check.ts --live
   python3 scripts/android-catalogue.py 32000
+  if [[ "${CHECKOUT_ENABLED:-}" == true ]]; then
+    python3 scripts/android-order.py
+    adb shell am start -S -W -n online.zaysine.shops.goldenrose.preview/online.zaysine.customer.MainActivity
+    sleep 3
+  fi
   node --import tsx scripts/catalogue-check.ts --change
   curl -fsS http://localhost:3030/api/v1/health >/dev/null
   python3 scripts/android-catalogue.py 45000

@@ -194,7 +194,7 @@ class ScreenTest {
                                 color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                             )
                         },
-                        {},
+                        legacy = {},
                     )
                 }
             }

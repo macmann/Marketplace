@@ -2,7 +2,7 @@ name: Android development builder
 run-name: android-${{ inputs.request || 'ae94c166-4f18-4d1d-8476-54b1d03f10ec' }}
 on:
   push:
-    branches: [wl-06, wl-07, wl-07.1, wl-08, wl-08.1]
+    branches: [wl-06, wl-07, wl-07.1, wl-08, wl-08.1, wl-09]
     paths:
       - ".github/workflows/android-white-label-build.yml"
       - "lib/builds/**"
@@ -11,6 +11,10 @@ on:
       - "scripts/android-emulator.sh"
       - "scripts/android-catalogue.py"
       - "lib/catalogue/**"
+      - "lib/orders/**"
+      - "scripts/android-order.py"
+      - "scripts/order-check.ts"
+      - "mobile/android/**"
       - "lib/imports/**"
       - "scripts/import-check.ts"
   workflow_dispatch:
@@ -46,6 +50,10 @@ jobs:
       PRODUCT_IMPORTS_ENABLED: ${{ github.event_name == 'push' && github.ref == 'refs/heads/wl-08.1' && 'true' || 'false' }}
       IMPORT_SIMULATION: "true"
       CATALOGUE_ENABLED: "true"
+      CHECKOUT_ENABLED: "true"
+      ORDER_MANAGEMENT_ENABLED: "true"
+      PAYMENT_EVIDENCE_ENABLED: "true"
+      GUEST_CHECKOUT_ENABLED: "true"
       UPLOAD_DIR: /tmp/catalogue-media
       MOBILE_API_ENABLED: "true"
       APP_URL: http://localhost:3030
@@ -143,7 +151,7 @@ jobs:
           export TELEGRAM_INGEST_ENABLED=true
           node --import tsx scripts/import-check.ts
       - uses: actions/upload-artifact@v4
-        if: github.event_name == 'push' && github.ref == 'refs/heads/wl-08'
+        if: github.event_name == 'push' && contains(fromJSON('["refs/heads/wl-08","refs/heads/wl-09"]'), github.ref)
         with:
           name: catalogue-preview-${{ github.sha }}
           path: ${{ runner.temp }}/private/**/*.apk
