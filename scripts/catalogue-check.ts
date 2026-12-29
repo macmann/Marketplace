@@ -173,9 +173,27 @@ try {
       await query("UPDATE stores SET marketplace_visible=true WHERE id=$1", [
         a.id,
       ]);
+      await assert.rejects(call(update));
+      const settings = (await list(a.id, "manage", {})).settings;
+      await call({
+        action: "channels",
+        revision: settings.revision,
+        app: false,
+        web: true,
+        optIn: true,
+      });
+      await assert.rejects(pub());
+      await assert.rejects(media(a.id, image.id, "app", "card"));
       await call(update);
       assert.equal((await central()).products.length, 1);
     } finally {
+      await call({
+        action: "channels",
+        revision: (await list(a.id, "manage", {})).settings.revision,
+        app: true,
+        web: true,
+        optIn: false,
+      });
       await query("UPDATE stores SET marketplace_visible=false WHERE id=$1", [
         a.id,
       ]);

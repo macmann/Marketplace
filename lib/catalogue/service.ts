@@ -19,6 +19,7 @@ export async function access(
   check(enabled(), "disabled");
   const { m } = await authorizeStore(db, store, actor, write);
   check(["OWNER", "MANAGER"].includes(m.role), "denied");
+  return m.role;
 }
 async function owns(
   db: PoolClient,
@@ -53,7 +54,7 @@ export async function execute(
     s = store.id,
     digest = createHash("sha256").update(JSON.stringify(c)).digest("hex");
   return transaction(actor, async (db, audit) => {
-    await access(db, store, actor, true);
+    const role = await access(db, store, actor, true);
     const {
       rows: [old],
     } = await db.query(
@@ -114,7 +115,7 @@ export async function execute(
         check(
           (
             await db.query(
-              "SELECT marketplace_visible FROM stores WHERE id=$1",
+              "SELECT marketplace_visible AND catalogue_opt_in IS NOT NULL AS marketplace_visible FROM stores WHERE id=$1",
               [s],
             )
           ).rows[0].marketplace_visible && category,
@@ -206,7 +207,17 @@ export async function execute(
       );
       await record(id, row);
     }
-    if (c.action === "save") {
+    if (c.action === "channels") {
+      check(role === "OWNER", "denied");
+      const {
+        rows: [r],
+      } = await db.query(
+        "UPDATE stores SET catalogue_web=$2,catalogue_app=$3,catalogue_opt_in=CASE WHEN $4 THEN coalesce(catalogue_opt_in,now()) END,catalogue_revision=catalogue_revision+1 WHERE id=$1 AND catalogue_revision=$5 RETURNING catalogue_revision AS revision",
+        [s, c.web, c.app, c.optIn, c.revision],
+      );
+      check(r, "conflict");
+      await record(s, r);
+    } else if (c.action === "save") {
       const row = c.id ? await load(c.id, c.revision) : null;
       check(row?.status !== "archived");
       await save(

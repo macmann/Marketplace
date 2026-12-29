@@ -84,6 +84,13 @@ export const move = z.strictObject({
 });
 export const command = z.discriminatedUnion("action", [
   z.strictObject({
+    action: z.literal("channels"),
+    revision,
+    web: z.boolean(),
+    app: z.boolean(),
+    optIn: z.boolean(),
+  }),
+  z.strictObject({
     action: z.literal("save"),
     id: id.optional(),
     revision: revision.optional(),

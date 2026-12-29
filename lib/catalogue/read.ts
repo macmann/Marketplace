@@ -7,7 +7,7 @@ export type Channel = "web" | "app" | "market" | "manage";
 export const audience = (channel: Channel) =>
   channel === "manage"
     ? "TRUE"
-    : `p.status='published' AND p.approved AND (p.data->'channels'->>'${channel}')::boolean AND EXISTS(SELECT 1 ${eligibleStore} AND s.id=p.store_id ${channel === "market" ? "AND s.marketplace_visible AND p.category IS NOT NULL AND EXISTS (SELECT FROM categories WHERE enabled AND id=p.category)" : ""})`;
+    : `p.status='published' AND p.approved AND (p.data->'channels'->>'${channel}')::boolean AND EXISTS(SELECT 1 ${eligibleStore} AND s.id=p.store_id ${channel === "market" ? "AND s.marketplace_visible AND s.catalogue_opt_in IS NOT NULL AND p.category IS NOT NULL AND EXISTS (SELECT FROM categories WHERE enabled AND id=p.category)" : channel === "app" ? "AND s.catalogue_app" : "AND s.catalogue_web"})`;
 const live = `v.data->>'enabled'='true' AND v.data->>'availability'<>'sold' AND (v.data->>'tracked'='false' OR v.available>0)`;
 const filters = z.object({
   id: z.uuid().optional(),
@@ -151,7 +151,11 @@ export async function list(
     : (
         await db.query(
           "SELECT id,name,description,cover,position,visible,revision FROM shop_collections WHERE store_id=$1 " +
-            (privateView ? "" : "AND visible") +
+            (privateView
+              ? ""
+              : "AND visible AND EXISTS(SELECT FROM stores WHERE id=$1 AND " +
+                (channel === "app" ? "catalogue_app" : "catalogue_web") +
+                ")") +
             " ORDER BY position,id LIMIT 100",
           [store],
         )
@@ -172,12 +176,13 @@ export async function list(
           )
         ).rows[0]
       : undefined;
-  const market = privateView
+  const settings = privateView
     ? (
-        await db.query("SELECT marketplace_visible FROM stores WHERE id=$1", [
-          store,
-        ])
-      ).rows[0].marketplace_visible
+        await db.query(
+          "SELECT marketplace_visible AS approved,catalogue_opt_in IS NOT NULL AS consent,catalogue_web AS web,catalogue_app AS app,catalogue_revision AS revision FROM stores WHERE id=$1",
+          [store],
+        )
+      ).rows[0]
     : undefined;
   return {
     store,
@@ -186,7 +191,8 @@ export async function list(
     collections,
     categories,
     counts,
-    market,
+    settings,
+    market: settings?.approved && settings?.consent,
     maxVariants: privateView ? maxVariants() : undefined,
   };
 }

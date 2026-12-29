@@ -1,3 +1,4 @@
+import { cataloguePaths } from "../lib/catalogue/contracts";
 import { readFileSync, writeFileSync } from "node:fs";
 import SwaggerParser from "@apidevtools/swagger-parser";
 import { z } from "zod";
@@ -111,19 +112,23 @@ for (const [operationId, r] of Object.entries(routes)) {
     },
   };
 }
+paths["/catalogue"] = cataloguePaths();
 const spec = {
   openapi: "3.1.0",
   info: {
     title: "ZaySine mobile",
     version: "1.0.0",
     description:
-      "Build is a positive decimal integer up to 2100000000. Lists return all accessible entries. See examples/ for captured responses.",
+      "Build is a positive decimal integer up to 2100000000. Catalogue pages contain up to 20 items. See examples/ for captured responses.",
   },
   servers: [{ url: "/api/v1" }],
   paths,
   components: {
     schemas: models,
-    securitySchemes: { bearerAuth: { type: "http", scheme: "bearer" } },
+    securitySchemes: {
+      merchantCookie: { type: "apiKey", in: "cookie", name: "market_session" },
+      bearerAuth: { type: "http", scheme: "bearer" },
+    },
     responses: {
       Failure: {
         description: "Error status by code",
@@ -139,4 +144,4 @@ if (process.argv.includes("--write")) writeFileSync(file, serialized);
 if (readFileSync(file, "utf8") !== serialized)
   throw Error("Run npm run mobile:generate");
 await SwaggerParser.validate(file);
-console.log("Validated", Object.keys(paths).length, "mobile operations");
+console.log("Validated", Object.keys(routes).length + 2, "mobile operations");

@@ -122,7 +122,7 @@ async function handle(req: NextRequest) {
     if (store && actor)
       return json(
         await transaction(actor, async (db) => {
-          await access(db, store, actor, false);
+          const role = await access(db, store, actor, false);
           if (params.history)
             return (
               await db.query(
@@ -130,7 +130,10 @@ async function handle(req: NextRequest) {
                 [id, z.uuid().parse(params.history)],
               )
             ).rows;
-          return list(store.id, "manage", params, db);
+          return {
+            ...(await list(store.id, "manage", params, db)),
+            owner: role === "OWNER",
+          };
         }),
       );
     return json(await list(id, store ? "web" : "app", params));
