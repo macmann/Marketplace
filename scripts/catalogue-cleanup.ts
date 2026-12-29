@@ -4,7 +4,7 @@ import { pool, query } from "../lib/db";
 import { purge } from "../lib/catalogue/media";
 developmentOnly();
 const apply = process.argv.includes("--apply");
-const unused = `m.created<now()-interval '30 days' AND NOT EXISTS(SELECT FROM shop_products p WHERE p.store_id=m.store_id AND p.media @> ARRAY[m.id]) AND NOT EXISTS(SELECT FROM shop_collections c WHERE c.store_id=m.store_id AND c.cover=m.id)`;
+const unused = `m.created<now()-interval '30 days' AND NOT EXISTS(SELECT FROM product_imports i WHERE i.store_id=m.store_id AND m.id=ANY(i.media)) AND NOT EXISTS(SELECT FROM shop_products p WHERE p.store_id=m.store_id AND p.media @> ARRAY[m.id]) AND NOT EXISTS(SELECT FROM shop_collections c WHERE c.store_id=m.store_id AND c.cover=m.id)`;
 try {
   const candidates = await query(
     `SELECT m.id,m.store_id FROM shop_media m WHERE ${unused} ORDER BY created LIMIT 100`,

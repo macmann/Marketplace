@@ -1,3 +1,6 @@
+import { gate } from "../lib/imports/schema";
+import { processOne, maintain as maintainImports } from "../lib/imports/worker";
+import { deliver } from "../lib/imports/telegram";
 import { mediaWorker } from "../lib/media-worker";
 import { deliverPush } from "../lib/push";
 import { Queue, Worker } from "bullmq";
@@ -78,6 +81,24 @@ try {
         heartbeatBusy = false;
       });
   }, 30000);
+  let importsBusy = false,
+    last = 0;
+  const importsTimer = setInterval(async () => {
+    if (importsBusy || !gate()) return;
+    importsBusy = true;
+    try {
+      if (Date.now() - last > 30000) {
+        await maintainImports();
+        last = Date.now();
+      }
+      await processOne();
+      if (process.env.TELEGRAM_INGEST_ENABLED === "true") await deliver();
+    } catch {
+      console.error("import_worker_error");
+    } finally {
+      importsBusy = false;
+    }
+  }, 1500);
   let mediaBusy = false;
   const mediaTimer = setInterval(() => {
     if (mediaBusy) return;
@@ -97,7 +118,8 @@ try {
     process.on(signal, async () => {
       clearInterval(heartbeatTimer);
       clearInterval(mediaTimer);
-      while (heartbeatBusy || mediaBusy)
+      clearInterval(importsTimer);
+      while (heartbeatBusy || mediaBusy || importsBusy)
         await new Promise((resolve) => setTimeout(resolve, 50));
       await worker.close();
       await queue.close();

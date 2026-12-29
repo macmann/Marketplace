@@ -95,6 +95,7 @@ export const command = z.discriminatedUnion("action", [
     id: id.optional(),
     revision: revision.optional(),
     publish: z.boolean(),
+    reviewed: z.boolean().optional(),
     product,
   }),
   z.strictObject({
