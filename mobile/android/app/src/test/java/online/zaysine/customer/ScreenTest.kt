@@ -274,4 +274,41 @@ class ScreenTest {
             }
         }
     }
+
+    @Test
+    fun confirmationWithLocalizedResources() {
+        val context =
+            RuntimeEnvironment.getApplication()
+                .createConfigurationContext(android.content.res.Configuration())
+        val receipt =
+            org.json.JSONObject(
+                """{"id":"demo","ref":"ZS-DEMO","state":"pending","payment":"awaiting","fulfilment":"unfulfilled","actions":["submitEvidence"],"timeline":[],"snapshot":{"customer":{"name":"Example"},"items":[],"payment":{"name":"Manual","holder":"","bank":"","account":"","instructions":""},"delivery":{"name":"Store","instructions":""},"contact":"","terms":"","fee":0,"total":1000,"subtotal":1000}}"""
+            )
+        var pickerOpened = false
+        ui.setContent {
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            val orders =
+                androidx.compose.runtime.remember {
+                    Orders(Api(Shop()), context, scope) { null }
+                        .apply {
+                            page = "detail"
+                            cart = org.json.JSONObject("""{"items":[]}""")
+                            data = receipt
+                        }
+                }
+            androidx.compose.runtime.CompositionLocalProvider(
+                androidx.compose.ui.platform.LocalContext provides context,
+                LocalEvidencePicker provides
+                    { callback ->
+                        pickerOpened = true
+                        callback(null)
+                    },
+            ) {
+                OrderScreen(orders, Presentation(Design.Boutique, "Demo", false))
+            }
+        }
+        ui.onNodeWithText("ZS-DEMO").assertExists()
+        ui.onNodeWithText("Upload evidence").performScrollTo().performClick()
+        ui.runOnIdle { check(pickerOpened) }
+    }
 }

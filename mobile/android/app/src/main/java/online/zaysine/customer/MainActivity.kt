@@ -2,12 +2,14 @@ package online.zaysine.customer
 
 import android.content.res.Configuration as DeviceConfig
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -35,6 +37,10 @@ import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Locale
 
+// The localized resources context is not an ActivityResultRegistryOwner.
+internal val LocalEvidencePicker =
+    staticCompositionLocalOf<((Uri?) -> Unit) -> Unit> { { callback -> callback(null) } }
+
 class MainActivity : ComponentActivity() {
     private val model by viewModels<CustomerModel>()
 
@@ -45,13 +51,33 @@ class MainActivity : ComponentActivity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         setContent {
             val state by model.state.collectAsStateWithLifecycle()
-            Storefront(state, model)
+            CompositionLocalProvider(LocalEvidencePicker provides ::chooseEvidence) {
+                Storefront(state, model)
+            }
         }
     }
 
-    internal var choosingEvidence = false
+    private var onEvidence: ((Uri?) -> Unit)? = null
+    private val picker =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            val callback = onEvidence
+            onEvidence = null
+            callback?.invoke(uri)
+        }
+
+    private fun chooseEvidence(callback: (Uri?) -> Unit) {
+        if (onEvidence != null) return
+        onEvidence = callback
+        try {
+            picker.launch("image/*")
+        } catch (e: android.content.ActivityNotFoundException) {
+            onEvidence = null
+            throw e
+        }
+    }
 
     override fun onStart() {
+        val choosingEvidence = onEvidence != null
         super.onStart()
         if (!choosingEvidence) model.foreground()
     }

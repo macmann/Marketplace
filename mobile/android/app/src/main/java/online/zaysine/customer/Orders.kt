@@ -5,8 +5,6 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Base64
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -353,12 +351,7 @@ private fun OrderInfo(o: Orders, p: Presentation) {
     val payment = s.getJSONObject("payment")
     val actions = data.getJSONArray("actions")
     var note by remember(data) { mutableStateOf("") }
-    val activity = androidx.activity.compose.LocalActivity.current as? MainActivity
-    val picker =
-        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-            activity?.choosingEvidence = false
-            if (uri != null) o.work { change("submitEvidence", note, uri) }
-        }
+    val chooseEvidence = LocalEvidencePicker.current
     Text(data.getString("ref"), style = MaterialTheme.typography.headlineSmall)
     Text(listOf("state", "payment", "fulfilment").joinToString(" · ") { data.getString(it) })
     Text(payment.getString("name"))
@@ -402,11 +395,12 @@ private fun OrderInfo(o: Orders, p: Presentation) {
                 label = { Text(p.t("Transfer reference", "ငွေလွှဲမှတ်ချက်")) },
             )
             Button({
-                activity?.choosingEvidence = true
                 try {
-                    picker.launch("image/*")
+                    chooseEvidence { uri ->
+                        if (uri != null && o.data === data)
+                            o.work { change("submitEvidence", note, uri) }
+                    }
                 } catch (_: android.content.ActivityNotFoundException) {
-                    activity?.choosingEvidence = false
                     o.error = true
                 }
             }) {
