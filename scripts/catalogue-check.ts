@@ -137,6 +137,47 @@ try {
         },
         key,
       );
+    const foreign = (command: unknown) =>
+      execute(b, actor, randomUUID(), command);
+    await assert.rejects(
+      foreign({
+        action: "adjust",
+        move: {
+          variant,
+          kind: "receive",
+          quantity: 5,
+          reason: "Cross-store test",
+        },
+      }),
+    );
+    await assert.rejects(
+      foreign({
+        action: "bulk",
+        operation: "archive",
+        items: [{ id: row.id, revision: row.revision }],
+      }),
+    );
+    await assert.rejects(
+      foreign({
+        action: "save",
+        publish: false,
+        product: { collections: [group.id] },
+      }),
+    );
+    await assert.rejects(
+      foreign({
+        action: "save",
+        publish: false,
+        product: { media: [image.id] },
+      }),
+    );
+    await assert.rejects(
+      foreign({
+        action: "save",
+        publish: false,
+        product: { variants: [{ id: variant }] },
+      }),
+    );
     const same = randomUUID();
     await Promise.all(
       Array.from({ length: 12 }, () => move("receive", 1, same)),
@@ -156,6 +197,17 @@ try {
     assert.equal((await pub()).products[0].available, false);
     await move("receive", 6);
     assert.equal((await stock()).available, 6);
+    await move("damage", 2);
+    await move("return", 1);
+    await move("correction", 1);
+    assert.equal((await stock()).stock, 6);
+    const [expired] = await move("reserve", 6);
+    await query(
+      "UPDATE shop_movements SET expires=now()-interval '1 second' WHERE id=$1",
+      [expired.id],
+    );
+    assert.equal((await stock()).available, 6);
+    await assert.rejects(move("confirm", 6, randomUUID(), expired.id));
     await assert.rejects(call({ ...save, id: row.id, revision: row.revision }));
     const update = {
       ...save,
@@ -212,6 +264,8 @@ try {
     await bulk("restore");
     await bulk("duplicate");
     assert.equal((await own()).status, "draft");
+    await assert.rejects(list(b.id, "manage", { id: row.id }));
+    await assert.rejects(pub());
     process.env.CATALOGUE_ENABLED = "false";
     await assert.rejects(pub());
     console.log(

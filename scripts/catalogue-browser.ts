@@ -103,6 +103,23 @@ async function open(label: string) {
 }
 try {
   const only = process.argv[2];
+  if (only === "recovery") {
+    await login("myabeauty");
+    await p.goto(current + "/manage/products/new");
+    const name = "Jasmine • Travel size";
+    await fill("name", name);
+    await p.reload();
+    await click("recover");
+    assert.equal(await p.locator("[name=name]").inputValue(), name);
+    await click("save");
+    await p.getByText("Draft saved", { exact: true }).waitFor();
+    await p.goto(current + "/manage/products");
+    await p.getByText(name, { exact: true }).first().waitFor();
+    await shot("21-recovered");
+    await p.goto(current + "/products");
+    await p.waitForSelector(".cards a");
+    assert.equal(await p.getByText(name, { exact: true }).count(), 0);
+  }
   if (!only || only === "beauty") {
     await login("myabeauty");
     await shot("01-empty");
