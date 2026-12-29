@@ -33,24 +33,10 @@ await db.end()
 if(rowCount!==1)throw Error('Missing active rotated session')
 JS
 if [[ "${CATALOGUE_ENABLED:-}" == true ]]; then
-  verify_catalogue() {
-    adb shell am start -S -W -n online.zaysine.shops.goldenrose.preview/online.zaysine.customer.MainActivity
-    for _ in {1..18}; do
-      if adb shell uiautomator dump /sdcard/screen.xml >/dev/null &&
-        adb exec-out cat /sdcard/screen.xml >"$RUNNER_TEMP/screen.xml" &&
-        grep -Fq 'Rose Linen' "$RUNNER_TEMP/screen.xml" &&
-        grep -Eq "$1" "$RUNNER_TEMP/screen.xml" &&
-        grep -Eq "$2" "$RUNNER_TEMP/screen.xml"; then
-        echo "Verified live catalogue $1"
-        return 0
-      fi
-      adb shell input swipe 500 1250 500 850 250
-      sleep 1
-    done
-    return 1
-  }
+  adb shell am start -S -W -n online.zaysine.shops.goldenrose.preview/online.zaysine.customer.MainActivity
+  sleep 3
   node --import tsx scripts/catalogue-check.ts --live
-  verify_catalogue '32,000|၃၂,၀၀၀' 'Rose Linen'
+  python3 scripts/android-catalogue.py 32000
   node --import tsx scripts/catalogue-check.ts --change
-  verify_catalogue '45,000|၄၅,၀၀၀' 'Sold out|ကုန်ပြီ'
+  python3 scripts/android-catalogue.py 45000
 fi
