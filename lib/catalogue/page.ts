@@ -1,3 +1,4 @@
+import { flag } from "../orders/model";
 import { gate } from "../imports/schema";
 import { escape as h, headers } from "../commerce/view";
 import { type Store, resolve, transaction } from "../commerce/stores";
@@ -7,7 +8,7 @@ import { list } from "./read";
 import { currentUser } from "../auth";
 import type { NextRequest } from "next/server";
 export function panel(s: Store, view: string, lang: string, user = "") {
-  return `<link rel="stylesheet" href="/catalogue.css"><div id="catalogue" data-imports="${gate()}" data-scope="${s.id}:${user}" data-shop="${h(s.display_name)}" data-view="${h(view)}" lang="${lang}" style="--brand:${s.accent}"></div><script src="${view === "/manage/imports" ? "/imports.js" : "/catalogue.js"}" defer></script>`;
+  return `<link rel="stylesheet" href="/catalogue.css"><div id="catalogue" data-orders="${flag(view.startsWith("/manage") ? "ORDER_MANAGEMENT" : "CHECKOUT")}" data-imports="${gate()}" data-scope="${s.id}:${user}" data-shop="${h(s.display_name)}" data-view="${h(view)}" lang="${lang}" style="--brand:${s.accent}"></div><script src="${view === "/cart" || view.startsWith("/manage/orders") ? "/orders.js" : view === "/manage/imports" ? "/imports.js" : "/catalogue.js"}" defer></script>`;
 }
 export async function cataloguePage(req: NextRequest) {
   const deny = () => new Response("Unavailable", { status: 404, headers });
@@ -20,7 +21,12 @@ export async function cataloguePage(req: NextRequest) {
   let title = store.display_name,
     meta = "",
     actor = "";
-  if (privateView) {
+  if (
+    (path === "/cart" && !flag("CHECKOUT")) ||
+    (path.startsWith("/manage/orders") && !flag("ORDER_MANAGEMENT"))
+  )
+    return deny();
+  if (privateView && !path.startsWith("/manage/orders")) {
     const u = await currentUser();
     if (
       !u ||

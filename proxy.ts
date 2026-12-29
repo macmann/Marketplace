@@ -15,11 +15,13 @@ export function proxy(request: NextRequest) {
       "/catalogue.css",
       "/catalogue.js",
       "/imports.js",
+      "/cart",
+      "/orders.js",
       "/manage/imports",
       "/products",
     ].includes(path) ||
       path.startsWith("/products/") ||
-      /^\/manage\/(products(\/(new|[a-f0-9-]{36}))?|inventory|collections)$/.test(
+      /^\/manage\/(orders(\/[a-f0-9-]{36})?|products(\/(new|[a-f0-9-]{36}))?|inventory|collections)$/.test(
         path,
       )) &&
     request.method === "GET"

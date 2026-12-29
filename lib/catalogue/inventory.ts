@@ -5,19 +5,20 @@ import { requireValue as check, type Movement } from "./model";
 export async function adjust(
   db: PoolClient,
   store: string,
-  actor: string,
+  actor: string | null,
   m:
     | Movement
     | { variant: string; kind: "initial"; quantity: number; reason: string },
+  order: string | null = null,
 ) {
   const { variant, kind, quantity, reason } = m;
   const {
     rows: [v],
   } = await db.query(
-    "SELECT * FROM shop_variants WHERE store_id=$1 AND id=$2 AND active FOR UPDATE",
-    [store, variant],
+    "SELECT * FROM shop_variants WHERE store_id=$1 AND id=$2 AND (active OR $3) FOR UPDATE",
+    [store, variant, !!order && kind === "return"],
   );
-  check(v?.data.tracked);
+  check(v && (v.data.tracked || (order && kind === "return")));
   const {
     rows: [balance],
   } = await db.query("SELECT available FROM shop_balance WHERE id=$1", [
@@ -54,9 +55,9 @@ export async function adjust(
     next,
   ]);
   await db.query(
-    `INSERT INTO shop_movements(id,store_id,variant,actor,kind,quantity,reason,balance,reservation,expires)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,CASE WHEN $5='reserve' THEN clock_timestamp()+interval '15 minutes' END)`,
-    [id, store, variant, actor, kind, quantity, reason, next, ref],
+    `INSERT INTO shop_movements(id,store_id,variant,actor,kind,quantity,reason,balance,reservation,expires,order_id)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,CASE WHEN $5='reserve' THEN clock_timestamp()+interval '15 minutes' END,$10)`,
+    [id, store, variant, actor, kind, quantity, reason, next, ref, order],
   );
   await db.query(
     "UPDATE shop_products SET revision=revision+1, updated=now() WHERE id=$1 AND $2::text<>'initial'",

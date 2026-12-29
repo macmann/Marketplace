@@ -1,3 +1,4 @@
+import { maintainOrders } from "../lib/orders/worker";
 import { gate } from "../lib/imports/schema";
 import { processOne, maintain as maintainImports } from "../lib/imports/worker";
 import { deliver } from "../lib/imports/telegram";
@@ -81,6 +82,18 @@ try {
         heartbeatBusy = false;
       });
   }, 30000);
+  let ordering = false;
+  const ordersTimer = setInterval(async () => {
+    if (ordering) return;
+    ordering = true;
+    try {
+      await maintainOrders();
+    } catch {
+      console.error("order_worker_error");
+    } finally {
+      ordering = false;
+    }
+  }, 2000);
   let importsBusy = false,
     last = 0;
   const importsTimer = setInterval(async () => {
@@ -119,6 +132,7 @@ try {
       clearInterval(heartbeatTimer);
       clearInterval(mediaTimer);
       clearInterval(importsTimer);
+      clearInterval(ordersTimer);
       while (heartbeatBusy || mediaBusy || importsBusy)
         await new Promise((resolve) => setTimeout(resolve, 50));
       await worker.close();

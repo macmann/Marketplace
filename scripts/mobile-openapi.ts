@@ -1,3 +1,4 @@
+import { command, response } from "../lib/orders/model";
 import { action, reply } from "../lib/imports/schema";
 import { cataloguePaths } from "../lib/catalogue/contracts";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -114,6 +115,57 @@ for (const [operationId, r] of Object.entries(routes)) {
   };
 }
 paths["/catalogue"] = cataloguePaths();
+paths["/orders"] = {
+  post: {
+    operationId: "orderCommand",
+    description:
+      "Tenant Origin and host-only session or mobile identity and guest token. Merchant operations require X-Order-Management 1 and a tenant user session.",
+    parameters: [
+      {
+        name: "Idempotency-Key",
+        in: "header",
+        required: true,
+        schema: { type: "string", format: "uuid" },
+      },
+      ...[
+        "X-Cart-Token",
+        "X-Order-Management",
+        "X-Application-Id",
+        "X-Native-Build",
+      ].map((name) => ({ name, in: "header", schema: { type: "string" } })),
+    ],
+    requestBody: {
+      required: true,
+      content: {
+        "application/json": {
+          schema: json(
+            z.strictObject({ command, image: z.string().optional() }),
+            "input",
+          ),
+        },
+      },
+    },
+    responses: {
+      200: {
+        description: "Order response",
+        content: {
+          "application/json": {
+            schema: json(
+              z.object({
+                data: response,
+                meta: z.object({
+                  apiVersion: z.literal("v1"),
+                  requestId: z.uuid(),
+                }),
+              }),
+            ),
+          },
+        },
+      },
+      default: { description: "Order command rejected" },
+    },
+  },
+};
 const shared = {
   security: [{ merchantCookie: [] }],
   responses: {
@@ -183,4 +235,4 @@ if (process.argv.includes("--write")) writeFileSync(file, serialized);
 if (readFileSync(file, "utf8") !== serialized)
   throw Error("Run npm run mobile:generate");
 await SwaggerParser.validate(file);
-console.log("Validated", Object.keys(routes).length + 4, "mobile operations");
+console.log("Validated", Object.keys(routes).length + 5, "mobile operations");

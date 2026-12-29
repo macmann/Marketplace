@@ -151,7 +151,7 @@
     return x.data;
   }
   const nav = () =>
-    `<div class="line top">${view === "/" ? "" : link(manage ? "/manage" : "/", `<i>${h(Array.from(shop)[0])}</i> ${h(shop)}`, "identity")}${btn("lang", my ? "English" : "မြန်မာ")}</div>${
+    `<div class="line top">${view === "/" ? "" : link(manage ? "/manage" : "/", `<i>${h(Array.from(shop)[0])}</i> ${h(shop)}`, "identity")}${root.dataset.orders==="true"?link(manage?"/manage/orders":"/cart",manage?t("Orders","အော်ဒါများ"):t("Cart & orders","ဈေးခြင်းနှင့် အော်ဒါများ"),"soft"):""}${btn("lang", my ? "English" : "မြန်မာ")}</div>${
       manage
         ? `<nav>${[
             [products, label("total")],
@@ -374,7 +374,7 @@ ${section(t("Where to show", "ပြသမည့်နေရာ"), tick("web", t
         : v?.available;
     render(`<div class="line title">${preview ? btn("return", "← " + t("Edit", "ပြင်ရန်")) : link("/products", "← " + label("total"))}</div><div class="editor"><div class="box">${!m ? "" : m.video ? `<video controls playsinline poster="${url(m, "detail")}" src="${url(m, "video")}"></video>` : link(url(m, "full"), `<img class="large" src="${url(m, "detail")}" alt="${h(p.name)}">`)}<div class="line">${p.media.map((m, i) => btn("slide:" + i, image(m) + (m.video ? " ▶" : ""), slide === i ? "focus" : "")).join("")}</div></div>
 <div class="stack box"><small>${h(shop)}</small><h1>${h(p.name)}</h1><h2>${price(v?.price ?? p.price)} ${p.original ? `<del>${price(p.original)}</del>` : ""}</h2><strong>${label(!available ? "sold" : v?.preorder ? "preorder" : "available")}</strong>
-<div class="line">${p.variants.map((v, i) => (v.label && v.enabled !== false ? btn("option:" + i, h(v.label), i === choice ? "focus" : "") : "")).join("")}</div><p>${h(p.description)}</p>${Object.entries(
+<div class="line">${p.variants.map((v, i) => (v.label && v.enabled !== false ? btn("option:" + i, h(v.label), i === choice ? "focus" : "") : "")).join("")}</div>${!preview&&available&&root.dataset.orders==="true"?`<div class="line">${btn("add:"+p.id+":"+v.id,t("Add to cart","ခြင်းထဲထည့်ရန်"),"primary")}${btn("buy:"+p.id+":"+v.id,t("Buy now","ယခုဝယ်ရန်"),"soft")}</div>`:""}<p>${h(p.description)}</p>${Object.entries(
       p.attributes || {},
     )
       .map(([k, x]) => `<div>${h(k)} · ${h(x)}</div>`)
@@ -754,7 +754,13 @@ ${section(t("Where to show", "ပြသမည့်နေရာ"), tick("web", t
     }
     locked = true;
     try {
-      await act(action);
+      if (/^(add|buy):/.test(action)){
+ const [type,product,variant]=action.split(":")
+ sessionStorage.setItem("purchase",JSON.stringify({type,product,variant,quantity:1,key:uid()}))
+ location.assign("/cart")
+ return
+ }
+ await act(action);
     } catch (e) {
       error(e);
     } finally {
