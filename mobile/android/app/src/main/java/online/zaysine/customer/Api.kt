@@ -35,6 +35,21 @@ private val client =
 private class Reply(val status: Int, val tag: String?, val bytes: ByteArray)
 
 class Api(val shop: Shop) {
+    suspend fun catalogue(query: String): ProductPage? {
+        val r = send("catalogue?$query")
+        if (r.status == 404) return null
+        return decode<ProductPage>(r).also {
+            require(it.store == shop.storeId && it.products.size <= 20)
+        }
+    }
+
+    suspend fun picture(id: String, size: String): ByteArray {
+        require(validId(id))
+        val r = send("catalogue?media=$id&size=$size", image = true)
+        require(r.status == 200)
+        return r.bytes
+    }
+
     private suspend fun send(
         path: String,
         method: String = "GET",

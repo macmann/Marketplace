@@ -1,3 +1,4 @@
+import { enabled as commercial } from "../catalogue/model";
 import { NextResponse, type NextRequest } from "next/server";
 import { config } from "./host";
 import { ensure, logo, profile, type Profile } from "./profile";
@@ -130,7 +131,7 @@ export async function preview(
  <h1 data-bind=name>${escape(p.name || t("Your store", "သင့်ဆိုင်"))}</h1><p data-bind=category>${escape(p.category)}</p><p data-bind=description>${escape(p.description)}</p>
  <small data-host>${escape(host)}</small>
  <div class=line>${(["phone", "email", "address", "township", "region"] as const).map((k) => `<div data-bind=${k}>${escape(p[k])}</div>`).join("")}</div>
- <div class=empty>${t("No products to show yet.", "လက်ရှိတွင် ပြသရန် ကုန်ပစ္စည်း မရှိသေးပါ။")}</div></div></article>`;
+ ${live && commercial() ? "" : `<div class=empty>${t("No products to show yet.", "လက်ရှိတွင် ပြသရန် ကုန်ပစ္စည်း မရှိသေးပါ။")}</div>`}</div></article>`;
 }
 export async function fields(t: T, p: Profile) {
   const loc = await query(

@@ -166,4 +166,49 @@ class ScreenTest {
         ui.runOnIdle { state.value = ready }
         ui.onNodeWithText("Account").assertExists()
     }
+
+    @Test
+    fun liveCatalogue() {
+        val app = System.getenv("CATALOGUE_RENDER_APP") ?: return
+        val id = System.getenv("CATALOGUE_RENDER_STORE")!!
+        val api = Api(Shop(uuid = app, storeId = id, origin = "http://localhost:3030"))
+        val design = mutableStateOf(Design.Boutique)
+        val name = System.getenv("CATALOGUE_RENDER_NAME")!!
+        val storeName = System.getenv("CATALOGUE_RENDER_TITLE")!!
+        ui.setContent {
+            root = LocalView.current
+            val d = design.value
+            androidx.compose.material3.MaterialTheme(
+                colorScheme = palette(d.primary, d.tint, false)
+            ) {
+                androidx.compose.material3.Surface {
+                    LiveShop(
+                        Presentation(d, storeName, false),
+                        api,
+                        {
+                            androidx.compose.material3.Text(
+                                storeName,
+                                style =
+                                    androidx.compose.material3.MaterialTheme.typography
+                                        .headlineMedium,
+                                color = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                            )
+                        },
+                        {},
+                    )
+                }
+            }
+        }
+        ui.waitUntil(30000) { ui.onAllNodesWithText(name).fetchSemanticsNodes().isNotEmpty() }
+        for (d in Design.entries) {
+            ui.runOnIdle { design.value = d }
+            ui.waitForIdle()
+            Thread.sleep(1200)
+            capture("live-" + d.title)
+        }
+        ui.onAllNodesWithText(name).onFirst().performClick()
+        ui.waitUntil(30000) { ui.onAllNodesWithText("Share").fetchSemanticsNodes().isNotEmpty() }
+        Thread.sleep(1200)
+        capture("live-detail")
+    }
 }

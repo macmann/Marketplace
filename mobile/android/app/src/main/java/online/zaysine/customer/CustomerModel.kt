@@ -26,6 +26,7 @@ data class ScreenState(
     val customer: Account? = null,
     val devices: List<Session> = emptyList(),
     val busy: Boolean = false,
+    val live: Boolean = false,
     val notice: String? = null,
     val reference: String = "",
 )
@@ -83,7 +84,7 @@ class CustomerModel(application: Application) : AndroidViewModel(application) {
                                 next = next.copy(notice = e.code, reference = e.reference)
                         }
                     }
-                    mutable.value = next
+                    mutable.value = next.copy(live = true)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {

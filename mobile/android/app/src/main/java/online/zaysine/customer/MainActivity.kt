@@ -265,31 +265,11 @@ private fun Content(state: ScreenState, actions: CustomerModel) {
                                     state.language == "my",
                                     blocks = config.layout.composition ?: design.defaults,
                                 )
-                            Shopping(
-                                p,
-                                {},
-                                information = {
-                                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                        if (
-                                            config.layout.sections.firstOrNull {
-                                                it == "StoreInformation" || it == "EmptyState"
-                                            } != "StoreInformation"
-                                        )
-                                            EmptyCollection()
-                                        if (store.description.isNotBlank())
-                                            Text(store.description, lineHeight = 28.sp)
-                                        OutlinedButton({ go(Page.Info) }, Modifier.fillMaxWidth()) {
-                                            Text(label(R.string.info))
-                                        }
-                                        if (
-                                            config.layout.sections.getOrNull(1) ==
-                                                "StoreInformation"
-                                        )
-                                            EmptyCollection()
-                                    }
-                                },
-                                header = { Hero(config, actions) },
-                            )
+                            if (state.live)
+                                LiveShop(p, remember { Api(Shop()) }, { Hero(config, actions) }) {
+                                    LegacyShop(p, config, actions, go)
+                                }
+                            else LegacyShop(p, config, actions, go)
                         }
                         Page.Info -> StoreDetails(store)
                         Page.Settings -> {
@@ -439,4 +419,34 @@ private fun EmptyCollection() {
             Text(label(R.string.empty), lineHeight = 26.sp)
         }
     }
+}
+
+@Composable
+private fun LegacyShop(
+    p: Presentation,
+    config: Config,
+    actions: CustomerModel,
+    go: (Page) -> Unit,
+) {
+    val store = config.store!!
+    Shopping(
+        p,
+        {},
+        information = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (
+                    config.layout.sections.firstOrNull {
+                        it == "StoreInformation" || it == "EmptyState"
+                    } != "StoreInformation"
+                )
+                    EmptyCollection()
+                if (store.description.isNotBlank()) Text(store.description, lineHeight = 28.sp)
+                OutlinedButton({ go(Page.Info) }, Modifier.fillMaxWidth()) {
+                    Text(label(R.string.info))
+                }
+                if (config.layout.sections.getOrNull(1) == "StoreInformation") EmptyCollection()
+            }
+        },
+        header = { Hero(config, actions) },
+    )
 }
