@@ -202,4 +202,27 @@ class RepositoryTest {
         assertTrue(runCatching { api.logo(withLogo) }.isFailure)
         assertEquals(2, http.requestCount)
     }
+
+    @Test
+    fun lostOrderResponseReusesReceipt() {
+        runBlocking {
+            http.enqueue(
+                MockResponse()
+                    .setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.DISCONNECT_AFTER_REQUEST)
+            )
+            reply("""{"data":{"id":"$id","ref":"ZS-DEMO"},$meta}""")
+            val body = """{"command":{"action":"submit","quote":"demo"}}"""
+            val receipt = UUID.randomUUID().toString()
+            val guest = "a".repeat(43)
+            val result = api.orders(body, guest, receipt, null)
+            assertEquals(id, result.getString("id"))
+            assertEquals(2, http.requestCount)
+            repeat(2) {
+                val attempt = http.takeRequest()
+                assertEquals(receipt, attempt.getHeader("Idempotency-Key"))
+                assertEquals(guest, attempt.getHeader("X-Cart-Token"))
+                assertEquals(body, attempt.body.readUtf8())
+            }
+        }
+    }
 }

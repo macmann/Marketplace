@@ -35,8 +35,19 @@ private val client =
 private class Reply(val status: Int, val tag: String?, val bytes: ByteArray)
 
 class Api(val shop: Shop) {
+    // A cached socket can close while the customer reviews an item or fills a form.
+    // Only public reads and commands bound to an immutable receipt key may replay.
+    private suspend fun retryStaleSocket(request: suspend () -> Reply): Reply =
+        try {
+            request()
+        } catch (e: IOException) {
+            if (e is java.io.InterruptedIOException || e is javax.net.ssl.SSLException) throw e
+            delay(200)
+            request()
+        }
+
     suspend fun catalogue(query: String): ProductPage? {
-        val r = send("catalogue?$query")
+        val r = retryStaleSocket { send("catalogue?$query") }
         if (r.status == 404) return null
         return decode<ProductPage>(r).also {
             require(it.store == shop.storeId && it.products.size <= 20)
@@ -56,7 +67,7 @@ class Api(val shop: Shop) {
         key: String,
         bearer: String?,
     ): org.json.JSONObject {
-        val r = send("orders", "POST", body, bearer, guest = guest, key = key)
+        val r = retryStaleSocket { send("orders", "POST", body, bearer, guest = guest, key = key) }
         val json = org.json.JSONObject(r.bytes.decodeToString())
         if (r.status != 200) throw ApiFailure(json.getJSONObject("error").getString("code"))
         return json.getJSONObject("data")
@@ -77,6 +88,9 @@ class Api(val shop: Shop) {
                 .url(shop.origin + "/api/v1/" + path)
                 .header("X-Application-Id", shop.uuid)
                 .header("X-Native-Build", shop.build.toString())
+        // adb reverse can keep dead loopback sockets past the development server timeout.
+        if (BuildConfig.DEBUG && request.build().url.host == "localhost")
+            request.header("Connection", "close")
         if (guest != null)
             request.header("X-Cart-Token", guest).header("Idempotency-Key", requireNotNull(key))
         if (bearer != null) request.header("Authorization", "Bearer $bearer")
