@@ -1,3 +1,5 @@
+import { enabled as catalogue } from "@/lib/catalogue/model";
+import { panel } from "@/lib/catalogue/page";
 import { NextResponse, type NextRequest } from "next/server";
 
 import {
@@ -98,6 +100,7 @@ export async function GET(req: NextRequest) {
     return page(
       t,
       (await preview(p, r.logo, store.hostname, t, true, r.brand_revision)) +
+        (catalogue() ? panel(store, "/", t("en", "my")) : "") +
         `<a href="/manage">${t("Manage store", "ဆိုင်စီမံရန်")}</a>`,
       "/",
       p.name,
@@ -175,7 +178,10 @@ export async function GET(req: NextRequest) {
   }
   return page(
     t,
-    body +
+    (catalogue() && ["OWNER", "MANAGER"].includes(auth.role)
+      ? `<section><a href="/manage/products">${t("Products & inventory", "ကုန်ပစ္စည်းများ")}</a></section>`
+      : "") +
+      body +
       `<footer><a href="${h(central())}/account">${t("Account", "အကောင့်")}</a>${await storesFor(user.id, t)}${logout}</footer>`,
     "/manage",
     p.name,

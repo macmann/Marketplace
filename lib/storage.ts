@@ -29,6 +29,11 @@ const s3 = () =>
   });
 const valid = (key: string) =>
   /^[a-f0-9-]{36}(?:\.webp|\.source|\.(?:preview|thumb|card)\.webp)$/.test(key);
+const stored = (key: string) =>
+  valid(key) ||
+  /^shop-[a-f0-9-]{36}\.(source|card.webp|detail.webp|full.webp|mp4)$/.test(
+    key,
+  );
 export function imageKeys(key: string) {
   if (!/^[a-f0-9-]{36}\.webp$/.test(key)) throw Error("Invalid key");
   const root = key.slice(0, -5);
@@ -41,16 +46,18 @@ export function imageKeys(key: string) {
   };
 }
 export async function putObject(key: string, buffer: Buffer) {
-  if (!valid(key)) throw Error("Invalid key");
+  if (!stored(key)) throw Error("Invalid key");
   if (process.env.S3_BUCKET)
     await s3().send(
       new PutObjectCommand({
         Bucket: process.env.S3_BUCKET,
         Key: key,
         Body: buffer,
-        ContentType: key.endsWith(".source")
-          ? "application/octet-stream"
-          : "image/webp",
+        ContentType: key.endsWith(".mp4")
+          ? "video/mp4"
+          : key.endsWith(".source")
+            ? "application/octet-stream"
+            : "image/webp",
         CacheControl: "private, no-store",
       }),
     );
@@ -60,7 +67,7 @@ export async function putObject(key: string, buffer: Buffer) {
   }
 }
 export async function readObject(key: string) {
-  if (!valid(key)) throw Error("Invalid key");
+  if (!stored(key)) throw Error("Invalid key");
   if (process.env.S3_BUCKET) {
     const r = await s3().send(
       new GetObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }),
@@ -75,7 +82,7 @@ export async function readObject(key: string) {
   );
 }
 export async function removeObject(key: string) {
-  if (!valid(key)) throw Error("Invalid key");
+  if (!stored(key)) throw Error("Invalid key");
   if (process.env.S3_BUCKET)
     await s3().send(
       new DeleteObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }),

@@ -8,7 +8,18 @@ export function proxy(request: NextRequest) {
     return NextResponse.next();
   if (
     host.kind === "STOREFRONT" &&
-    ["/merchant.js", "/brand/favicon", "/brand/logo"].includes(path) &&
+    ([
+      "/merchant.js",
+      "/brand/favicon",
+      "/brand/logo",
+      "/catalogue.css",
+      "/catalogue.js",
+      "/products",
+    ].includes(path) ||
+      path.startsWith("/products/") ||
+      /^\/manage\/(products(\/(new|[a-f0-9-]{36}))?|inventory|collections)$/.test(
+        path,
+      )) &&
     request.method === "GET"
   )
     return NextResponse.next();
