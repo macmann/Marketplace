@@ -38,7 +38,7 @@ class Orders(val api:Api,val context:Context,val scope:CoroutineScope,val token:
     private val guest=AndroidVault(context,api.shop.sessionScope,"basket")
     private val pending=AndroidVault(context,api.shop.sessionScope,"attempt")
     suspend fun call(c:Obj,key:String=uuid(),image:String?=null):Obj {
-        val auth=token()
+        val auth=withContext(Dispatchers.IO){token()}
         val handle=withContext(Dispatchers.IO){
             guest.read()?:Base64.encodeToString(ByteArray(32).also{SecureRandom().nextBytes(it)},Base64.NO_WRAP or Base64.URL_SAFE or Base64.NO_PADDING).also{guest.save(it)}
         }
@@ -51,7 +51,10 @@ class Orders(val api:Api,val context:Context,val scope:CoroutineScope,val token:
         scope.launch {
             try{ task() }
             catch(e:CancellationException){throw e}
-            catch(_:Exception){error=true}
+            catch(e:Exception){
+                if(BuildConfig.DEBUG)android.util.Log.w("Checkout",if(e is ApiFailure)e.code else e.javaClass.simpleName)
+                error=true
+            }
             finally{busy=false}
         }
     }
@@ -202,7 +205,7 @@ class Orders(val api:Api,val context:Context,val scope:CoroutineScope,val token:
     val close={if(!o.busy)o.page=""}
     BackHandler{close()}
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
-        TextButton(close){Text(p.t("← Shop","← ဆိုင်"))}
+        TextButton(close){Text("← "+p.name)}
         OrderLinks(o,p)
         if(o.busy)LinearProgressIndicator()
         key(o.page){

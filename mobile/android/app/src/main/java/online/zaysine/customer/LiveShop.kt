@@ -133,6 +133,7 @@ fun LiveShop(
     var busy by remember(params, refresh) { mutableStateOf(true) }
     var failed by remember(params, refresh) { mutableStateOf(false) }
     LaunchedEffect(params, refresh) {
+        if (refresh>0 || selected.isNotEmpty()) orders.work { load() }
         try {
             val data = api.catalogue(params)
             disabled = data == null
