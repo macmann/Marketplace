@@ -113,8 +113,11 @@ fun LiveShop(
 ) {
     val ctx = LocalContext.current
     val d = p.design
-    val orders = rememberOrders(api,p,token)
-    if(orders.page.isNotEmpty()){OrderScreen(orders,p);return}
+    val orders = rememberOrders(api, p, token)
+    if (orders.page.isNotEmpty()) {
+        OrderScreen(orders, p)
+        return
+    }
     var query by remember { mutableStateOf("") }
     var search by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("all") }
@@ -133,7 +136,7 @@ fun LiveShop(
     var busy by remember(params, refresh) { mutableStateOf(true) }
     var failed by remember(params, refresh) { mutableStateOf(false) }
     LaunchedEffect(params, refresh) {
-        if (refresh>0 || selected.isNotEmpty()) orders.work { load() }
+        if (refresh > 0 || selected.isNotEmpty()) orders.work { load() }
         try {
             val data = api.catalogue(params)
             disabled = data == null
@@ -163,7 +166,7 @@ fun LiveShop(
         ) {
             if (selected.isEmpty()) {
                 item { hero() }
-                if(orders.enabled) item {OrderLinks(orders,p)}
+                if (orders.enabled) item { OrderLinks(orders, p) }
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         OutlinedTextField(
@@ -291,6 +294,21 @@ fun LiveShop(
                                     color = MaterialTheme.colorScheme.primary,
                                 )
                                 if (!item.available) Text(p.t("Sold out", "ကုန်ပြီ"))
+                                else if (orders.enabled)
+                                    OutlinedButton(
+                                        {
+                                            orders.work {
+                                                selection =
+                                                    requireNotNull(api.catalogue("id=" + item.id))
+                                                        .products
+                                                        .single()
+                                                this.page = "variants"
+                                            }
+                                        },
+                                        enabled = !orders.busy,
+                                    ) {
+                                        Text(p.t("Choose options", "ရွေးချယ်ဝယ်ရန်"))
+                                    }
                             }
                         }
                         repeat(d.columns - rows[i].size) { Spacer(Modifier.weight(1f)) }
@@ -383,7 +401,8 @@ fun LiveShop(
                                 { Text(v.label) },
                             )
                         }
-                    if(orders.enabled && option?.available==true) Purchase(orders,p,item,requireNotNull(option))
+                    if (orders.enabled && option?.available == true)
+                        Purchase(orders, p, item, requireNotNull(option))
                     Text(item.description)
                     TextButton(
                         onClick = {

@@ -49,9 +49,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    internal var choosingEvidence = false
+
     override fun onStart() {
         super.onStart()
-        model.foreground()
+        if (!choosingEvidence) model.foreground()
     }
 }
 
@@ -266,7 +268,12 @@ private fun Content(state: ScreenState, actions: CustomerModel) {
                                     blocks = config.layout.composition ?: design.defaults,
                                 )
                             if (state.live)
-                                LiveShop(p, remember(store.id) { Api(Shop(storeId=store.id)) }, { Hero(config, actions) }, token = { actions.orderToken() }) {
+                                LiveShop(
+                                    p,
+                                    remember(store.id) { Api(Shop(storeId = store.id)) },
+                                    { Hero(config, actions) },
+                                    token = { actions.orderToken() },
+                                ) {
                                     LegacyShop(p, config, actions, go)
                                 }
                             else LegacyShop(p, config, actions, go)

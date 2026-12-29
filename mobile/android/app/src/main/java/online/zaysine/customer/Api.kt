@@ -50,12 +50,18 @@ class Api(val shop: Shop) {
         return r.bytes
     }
 
-    suspend fun orders(body:String, guest:String, key:String, bearer:String?):org.json.JSONObject {
-        val r=send("orders","POST",body,bearer,guest=guest,key=key)
-        val json=org.json.JSONObject(r.bytes.decodeToString())
-        if(r.status!=200)throw ApiFailure(json.getJSONObject("error").getString("code"))
+    suspend fun orders(
+        body: String,
+        guest: String,
+        key: String,
+        bearer: String?,
+    ): org.json.JSONObject {
+        val r = send("orders", "POST", body, bearer, guest = guest, key = key)
+        val json = org.json.JSONObject(r.bytes.decodeToString())
+        if (r.status != 200) throw ApiFailure(json.getJSONObject("error").getString("code"))
         return json.getJSONObject("data")
     }
+
     private suspend fun send(
         path: String,
         method: String = "GET",
@@ -63,14 +69,16 @@ class Api(val shop: Shop) {
         bearer: String? = null,
         tag: String? = null,
         image: Boolean = false,
-        guest:String?=null, key:String?=null,
+        guest: String? = null,
+        key: String? = null,
     ): Reply {
         val request =
             Request.Builder()
                 .url(shop.origin + "/api/v1/" + path)
                 .header("X-Application-Id", shop.uuid)
                 .header("X-Native-Build", shop.build.toString())
-        if(guest!=null)request.header("X-Cart-Token",guest).header("Idempotency-Key",requireNotNull(key))
+        if (guest != null)
+            request.header("X-Cart-Token", guest).header("Idempotency-Key", requireNotNull(key))
         if (bearer != null) request.header("Authorization", "Bearer $bearer")
         if (tag != null) request.header("If-None-Match", tag)
         val payload =
@@ -90,7 +98,9 @@ class Api(val shop: Shop) {
                             val result =
                                 response.use {
                                     val source = it.body!!.source()
-                                    val limit = if (image) 2_000_000L else if (guest != null) 2100000L else 512_000L
+                                    val limit =
+                                        if (image) 2_000_000L
+                                        else if (guest != null) 2100000L else 512_000L
                                     if (source.request(limit + 1))
                                         throw ApiFailure("INVALID_RESPONSE")
                                     if (image && it.header("Content-Type") != "image/webp")

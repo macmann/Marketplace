@@ -211,42 +211,66 @@ class ScreenTest {
         Thread.sleep(1200)
         capture("live-detail")
     }
+
     @Test
-    fun liveCheckout(){
+    fun liveCheckout() {
         val product = System.getenv("ORDER_RENDER_PRODUCT") ?: return
-        val api=Api(Shop(uuid=System.getenv("CATALOGUE_RENDER_APP")!!,storeId=System.getenv("CATALOGUE_RENDER_STORE")!!,origin="http://localhost:3030"))
-        val design=mutableStateOf(Design.Boutique)
-        val token=java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(ByteArray(32).also{ java.security.SecureRandom().nextBytes(it) })
-        fun request(action:String)=kotlinx.coroutines.runBlocking{
-            val c=org.json.JSONObject().put("action",action)
-            if(action=="add")c.put("product",product).put("variant",System.getenv("ORDER_RENDER_VARIANT")!!).put("quantity",2)
-            api.orders(org.json.JSONObject().put("command",c).toString(),token,java.util.UUID.randomUUID().toString(),null)
-        }
+        val api =
+            Api(
+                Shop(
+                    uuid = System.getenv("CATALOGUE_RENDER_APP")!!,
+                    storeId = System.getenv("CATALOGUE_RENDER_STORE")!!,
+                    origin = "http://localhost:3030",
+                )
+            )
+        val design = mutableStateOf(Design.Boutique)
+        val token =
+            java.util.Base64.getUrlEncoder()
+                .withoutPadding()
+                .encodeToString(ByteArray(32).also { java.security.SecureRandom().nextBytes(it) })
+        fun request(action: String) =
+            kotlinx.coroutines.runBlocking {
+                val c = org.json.JSONObject().put("action", action)
+                if (action == "add")
+                    c.put("product", product)
+                        .put("variant", System.getenv("ORDER_RENDER_VARIANT")!!)
+                        .put("quantity", 2)
+                api.orders(
+                    org.json.JSONObject().put("command", c).toString(),
+                    token,
+                    java.util.UUID.randomUUID().toString(),
+                    null,
+                )
+            }
         request("add")
-        val basket=request("cart")
-        val page=mutableStateOf("cart")
-        ui.setContent{
-            root=LocalView.current
-            val d=design.value
-            val scope=androidx.compose.runtime.rememberCoroutineScope()
-            val orders=androidx.compose.runtime.remember(page.value){
-                Orders(api,RuntimeEnvironment.getApplication(),scope){null}.apply{
-                    cart=basket
-                    this.page=page.value
+        val basket = request("cart")
+        val page = mutableStateOf("cart")
+        ui.setContent {
+            root = LocalView.current
+            val d = design.value
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            val orders =
+                androidx.compose.runtime.remember(page.value) {
+                    Orders(api, RuntimeEnvironment.getApplication(), scope) { null }
+                        .apply {
+                            cart = basket
+                            this.page = page.value
+                        }
                 }
-            }
-            androidx.compose.material3.MaterialTheme(colorScheme=palette(d.primary,d.tint,d==Design.Luxe)){
-                androidx.compose.material3.Surface{
-                    OrderScreen(orders,Presentation(d,"Golden Rose Fashion",d==Design.Market))
+            androidx.compose.material3.MaterialTheme(
+                colorScheme = palette(d.primary, d.tint, d == Design.Luxe)
+            ) {
+                androidx.compose.material3.Surface {
+                    OrderScreen(orders, Presentation(d, "Golden Rose Fashion", d == Design.Market))
                 }
             }
         }
-        for(d in Design.entries){
-            ui.runOnIdle{design.value=d}
-            for(stage in listOf("cart","checkout")){
-                ui.runOnIdle{page.value=stage}
+        for (d in Design.entries) {
+            ui.runOnIdle { design.value = d }
+            for (stage in listOf("cart", "checkout")) {
+                ui.runOnIdle { page.value = stage }
                 ui.waitForIdle()
-                capture("orders-"+d.title+"-"+stage)
+                capture("orders-" + d.title + "-" + stage)
             }
         }
     }

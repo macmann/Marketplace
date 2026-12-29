@@ -33,6 +33,10 @@ try {
         name: "Rose Linen",
         price: 32000,
         media: [image.id],
+        ...(process.argv.includes("--live") &&
+        process.env.CHECKOUT_ENABLED === "true"
+          ? { variants: [{ label: "Linen M" }] }
+          : {}),
         featured: true,
       },
     });

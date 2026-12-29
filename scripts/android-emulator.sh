@@ -2,10 +2,10 @@
 # The app protects its window. Assert public content through accessibility.
 set -euo pipefail
 adb reverse tcp:3030 tcp:3030
+if [[ "${CHECKOUT_ENABLED:-}" == true ]]; then node --import tsx scripts/order-check.ts --setup; fi
 launch() {
   local package="online.zaysine.shops.$1.preview"
   adb install -r "$(find "$BUILD_DIRECTORY" -name "$1-preview-$2.apk")"
-  if [[ "${CHECKOUT_ENABLED:-}" == true ]]; then node --import tsx scripts/order-check.ts --setup; fi
   adb shell am start -S -W -n "$package/online.zaysine.customer.MainActivity"
   for _ in {1..20}; do
     if adb shell uiautomator dump /sdcard/screen.xml >/dev/null &&
@@ -39,7 +39,7 @@ if [[ "${CATALOGUE_ENABLED:-}" == true ]]; then
   node --import tsx scripts/catalogue-check.ts --live
   python3 scripts/android-catalogue.py 32000
   if [[ "${CHECKOUT_ENABLED:-}" == true ]]; then
-    python3 scripts/android-order.py || { adb logcat -d -s Checkout:W; exit 1; }
+    python3 scripts/android-order.py || { adb logcat -d -s Checkout:W AndroidRuntime:E | grep -E "Checkout|online.zaysine.customer|FATAL EXCEPTION"; exit 1; }
     adb shell am start -S -W -n online.zaysine.shops.goldenrose.preview/online.zaysine.customer.MainActivity
     sleep 3
   fi

@@ -17,7 +17,7 @@ def find(*terms, tap=True, field=False):
         adb("shell","rm","-f","/sdcard/order.xml")
         if i in (0,3,7,11):
             labels = " ".join(n.get("text","") for n in tree.iter("node"))
-            print("Visible controls", [x for x in ["Shop","Rose Linen","Cart","ဈေးခြင်း","Buy now","Available","ရှိသည်","Share","မျှဝေ","Review total","Shop pickup","Phone","ဖုန်း","pending","Retry","ပြန်စမ်းပါ","Orders","အော်ဒါများ"] if x in labels],flush=True)
+            print("Visible controls",tree.find("node").get("package"), [x for x in ["Choose options","ရွေးချယ်ဝယ်ရန်","Linen M","Shop","Rose Linen","Cart","ဈေးခြင်း","Buy now","Available","ရှိသည်","Share","မျှဝေ","Review total","Shop pickup","Phone","ဖုန်း","pending","Retry","ပြန်စမ်းပါ","Orders","အော်ဒါများ"] if x in labels],flush=True)
         for node in tree.iter("node"):
             text = node.get("text","")
             if field:
@@ -28,7 +28,7 @@ def find(*terms, tap=True, field=False):
             elif not any(t in text for t in terms):
                 continue
             x,y,r,b = map(int,re.findall(r"\d+",node.get("bounds")))
-            if b-y<12 or x>=r or b>h*.92:
+            if b-y<14 or x>=r or b>h*.88 or y<h*.11:
                 continue
             if tap:
                 adb("shell","input","tap",str((x+r)//2),str((y+b)//2))
@@ -41,8 +41,8 @@ def find(*terms, tap=True, field=False):
 
 # Start near the top of the live shelf and bring the product fully into view.
 adb("shell","input","swipe",str(w//2),str(int(h*.67)),str(w//2),str(int(h*.41)),"400")
-find("Rose Linen")
-find("Buy now","ယခုဝယ်ရန်")
+find("Choose options","ရွေးချယ်ဝယ်ရန်")
+find("Linen M")
 find("Phone","ဖုန်း",field=True)
 time.sleep(.8)
 adb("shell","input","text","09123456789")

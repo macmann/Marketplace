@@ -44,7 +44,10 @@ class CustomerModel(application: Application) : AndroidViewModel(application) {
     private val settings = application.getSharedPreferences("language", 0)
     private val configuration = Configuration(api, Disk(application.noBackupFilesDir))
     private val sessions = Sessions(api, AndroidVault(application, api.shop.sessionScope))
-    suspend fun orderToken():String? = if(state.value.customer==null)null else sessions.orderAccess()
+
+    suspend fun orderToken(): String? =
+        if (state.value.customer == null) null else sessions.orderAccess()
+
     private val mutable = MutableStateFlow(ScreenState())
     val state = mutable.asStateFlow()
     private var started = false
