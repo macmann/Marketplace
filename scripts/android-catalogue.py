@@ -23,6 +23,12 @@ seen=set()
 refreshed=False
 for i in range(22):
     labels=screen()
+    retry=next((bounds for title,bounds in labels if title in ("Retry","ပြန်စမ်းရန်")),None)
+    if retry and i%2==0:
+        tap(retry)
+        print("Retrying catalogue after network interruption")
+        time.sleep(2)
+        continue
     if not refreshed:
         button=next((bounds for title,bounds in labels if title in ("Refresh","ပြန်ယူရန်")),None)
         if button:

@@ -38,5 +38,6 @@ if [[ "${CATALOGUE_ENABLED:-}" == true ]]; then
   node --import tsx scripts/catalogue-check.ts --live
   python3 scripts/android-catalogue.py 32000
   node --import tsx scripts/catalogue-check.ts --change
+  curl -fsS http://localhost:3030/api/v1/health >/dev/null
   python3 scripts/android-catalogue.py 45000
 fi

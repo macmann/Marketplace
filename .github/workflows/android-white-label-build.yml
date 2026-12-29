@@ -9,6 +9,8 @@ on:
       - "scripts/android-ci.ts"
       - "scripts/android-account.py"
       - "scripts/android-emulator.sh"
+      - "scripts/android-catalogue.py"
+      - "lib/catalogue/**"
   workflow_dispatch:
     inputs:
       request:
