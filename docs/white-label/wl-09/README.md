@@ -10,4 +10,3 @@ Start with the [merchant guide](merchant-guide.md), [customer guide](customer-gu
 | Operations | [Orders](orders.md), [payments](payments.md), [fulfilment](fulfilment.md), [inventory](inventory.md), [notifications](notifications.md) |
 | Release | [Privacy](privacy.md), [performance](performance.md), [status](status.md), [setup](../production-setup.md), [UAT](../final-uat.md) |
 | Next phases | [WL-10](wl-10-handoff.md), [WL-11](wl-11-handoff.md), [WL-12](wl-12-handoff.md) |
-

@@ -10,7 +10,7 @@
 - [x] Tracked stock races and reversals through the existing ledger, simple availability and expiry checks.
 - [x] Merchant web inbox, owner settings, private notes, tracking, packing slip and order history.
 - [x] Explicit Telegram subscriptions, transactional outbox, lease recovery and simulated delivery.
-- [x] Shared native ordering engine, four rendered templates, API contract checks and development builds.
+- [x] Shared native ordering engine, four rendered templates, API contract checks and development builds. Installed Golden Rose checkout and merchant status refresh passed on the hosted emulator.
 - [x] [Validation](validation.md), [gallery](visual-gallery.md), [benchmarks](performance.md) and future-phase handoffs.
 
 ## Limitations and deferred work
@@ -20,4 +20,3 @@
 - **DEFERRED TO PRODUCTION SETUP** Production signing, persistent signing between hosted workflows, private artwork exchange, object storage, database backup encryption, retention decisions and real notification monitoring. Existing dependency and infrastructure warnings remain. See [production setup](../production-setup.md).
 - Delivery charges must be fixed by configuration at quote time. There is no pending shipping quotation or post-purchase price increase. Payment proof retention is manual. One active private Telegram link per recipient and store is required. Only owners and managers can subscribe themselves.
 - Operations within a merchant remain serialized. Current benchmark evidence does not establish a production throughput or availability guarantee. The order number is a searchable display value, never a secret.
-

@@ -32,4 +32,3 @@ Robolectric native Compose rendering at 390 × 844 dp. The cart was added and fe
 | Catalog | [![Catalog cart](images/orders-Catalog-cart.webp)](images/orders-Catalog-cart.webp) | [![Catalog checkout](images/orders-Catalog-checkout.webp)](images/orders-Catalog-checkout.webp) |
 | Luxe | [![Luxe cart](images/orders-Luxe-cart.webp)](images/orders-Luxe-cart.webp) | [![Luxe checkout](images/orders-Luxe-checkout.webp)](images/orders-Luxe-checkout.webp) |
 | Market | [![Market cart](images/orders-Market-cart.webp)](images/orders-Market-cart.webp) | [![Market checkout](images/orders-Market-checkout.webp)](images/orders-Market-checkout.webp) |
-

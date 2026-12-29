@@ -5,4 +5,3 @@ Checkout obtains no inventory while the customer is filling a form. During submi
 The store lock serializes submissions against catalogue corrections and competing channels. A unique order, variant and movement kind prevents duplicate reserve, confirm and return. Cancellation, rejection, expiry and authorized return reverse tracked lines once, including inactive variants. Payment and fulfilment do not deduct again. A simple-availability line has no count guarantee and creates no quantity or automatic sold-out transition.
 
 Abandoned independent WL-08 holds still expire through shop_balance. If an expiry operation fails, the order deadline remains available to the worker. Investigate blocked stock limits before changing balances.
-

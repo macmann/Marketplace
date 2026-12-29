@@ -9,4 +9,3 @@ Enter your name and phone. For delivery enter your region, township and address.
 Pay cash as agreed or transfer directly to the merchant using the instructions on your order. Upload an image and a reference if requested. Wait for merchant review. A screenshot does not establish receipt of funds. For a declined submission, review the reason and send a replacement. Never share passwords or verification codes.
 
 Check the timeline for progress, cancellation or refund status. Contact the store if a paid order is cancelled. Only the merchant can return money.
-

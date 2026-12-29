@@ -9,4 +9,3 @@ The order service obtains the existing store lock before checking current eligib
 - 024_order_search.sql adds a trigram search index and deterministic recent ordering. The original marketplace migration installs pg_trgm.
 
 Apply migrations before web and worker changes. Take a database backup first. A rollback should close checkout, keep reconciliation available and preserve new tables and nullable guest movement actors. Avoid reverting a database containing orders. Restore from backup only under a reconciled recovery plan. Do not retry stock adjustments independently of their order.
-

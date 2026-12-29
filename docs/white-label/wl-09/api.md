@@ -13,4 +13,3 @@ Browser requests require the exact Origin and registered tenant hostname. The us
 Quote and submit use the same normalized fields. Include quote and consent on submit. Recovery takes the original UUID in id. Change requires id, revision and an operation offered by the detail response. Upload evidence as change with operation submitEvidence. Use inspect or detail again after a successful mutation. Search accepts page (zero-based), search, filter, from, to, payment, delivery and sort (new or old). Pages contain 20 rows with more. Handle 403, 404, 409 and 429. Reuse an outstanding key after an uncertain result.
 
 Regenerate with npm run mobile:generate. Check drift with npm run mobile:contracts. The public marketplace has no ordering endpoint.
-

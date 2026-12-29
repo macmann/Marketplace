@@ -8,4 +8,3 @@
 6. Start preparation, then choose dispatch or ready. Add a tracking reference to the dispatch note. Record delivery, collection or failure. Complete only after collection and handoff. Check refundPending after a paid cancellation or return.
 
 Use Internal note for team-only text. All other notes may reach the customer. If another team member updated the order, refresh and check the timeline before acting. Printing produces a packing summary.
-

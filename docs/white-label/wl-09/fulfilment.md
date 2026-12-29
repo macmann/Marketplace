@@ -5,4 +5,3 @@ Owners can name methods for local delivery, nationwide service, pickup or a cust
 The current implementation requires a calculated price. Do not offer a delivery method with an unconfirmed charge. An accepted total cannot be increased. A changed destination or fee requires cancellation and new customer approval on a replacement order.
 
 Delivery proceeds from preparing to dispatched to delivered or failed. Enter tracking in the dispatch note. A failed delivery may be prepared for retry, returned or cancelled. Pickup proceeds from preparing to ready to collected. Print the packing slip from merchant details. It omits the private timeline and is not a tax invoice.
-

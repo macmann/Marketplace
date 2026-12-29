@@ -7,4 +7,3 @@ New purchases, payment submissions and cancellations enqueue events transactiona
 Transport failures retry after 30, 60, 120 and 240 seconds. After five attempts inspect failed jobs and order_deliveries. A lost provider response or worker interruption can cause duplicate external messages. A stopped worker can resume leased work. The order remains committed regardless of delivery. Use the inbox as the operational record. Event status and attempt counts appear in settings.
 
 The development fixture simulated a transport failure followed by delivery. Live Telegram was NOT RUN. Production requires a real authorized bot secret, eligible recipients and the order alert switch. Simulation never initiates live bot calls.
-
