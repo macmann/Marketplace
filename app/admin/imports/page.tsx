@@ -125,6 +125,9 @@ export default async function Admin({
   const [stats] = await query(
     "SELECT count(*) calls,coalesce(sum(estimated),0) spend,count(*) FILTER(WHERE status='uncertain') uncertain FROM import_usage WHERE created>=date_trunc('month',now())",
   );
+  const merchants = await query(
+    "SELECT store_id,actor,count(*) n,sum(estimated) total FROM import_usage WHERE created>=date_trunc('month',now()) GROUP BY store_id,actor ORDER BY total DESC LIMIT 10",
+  );
   const recent = await query(
     "SELECT actor,provider,model,estimated,status,created,units FROM import_usage ORDER BY id DESC LIMIT 20",
   );
@@ -145,7 +148,12 @@ export default async function Admin({
           ? "Simulation · no live inference"
           : "OpenAI"}{" "}
         · Worker {heartbeat ? new Date(heartbeat).toISOString() : "waiting"} ·{" "}
-        {status}
+        {status &&
+        ["saved", "connected", "sample-ok", "check-output", "failed"].includes(
+          status,
+        )
+          ? status
+          : ""}
       </p>
       <section className="card stack">
         <h2>Usage this month</h2>
@@ -249,7 +257,12 @@ export default async function Admin({
             identity: "Verify bot",
             webhook: "Set webhook",
           }).map(([k, v]) => (
-            <button key={k} name="op" value={k}>
+            <button
+              className={k === "save" ? "button" : "button secondary"}
+              key={k}
+              name="op"
+              value={k}
+            >
               {v}
             </button>
           ))}
@@ -261,6 +274,18 @@ export default async function Admin({
           {v.created.toISOString()} · {v.state} · {v.warning}
         </p>
       ))}
+      <section className="card stack">
+        <h2>Merchant estimates this month</h2>
+        {merchants.map((v, i) => (
+          <p key={i}>
+            {v.store_id
+              ? "Store " + String(v.store_id).slice(0, 8)
+              : "Admin sample"}{" "}
+            · Account {String(v.actor).slice(0, 8)} · {v.n} requests · USD{" "}
+            {(v.total / 1e6).toFixed(4)}
+          </p>
+        ))}
+      </section>
       <h2>Recent usage</h2>
       {recent.map((v, i) => (
         <p key={i}>

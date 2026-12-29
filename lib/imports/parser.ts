@@ -5,7 +5,7 @@ export const digits = (s: string) =>
     .replace(/(\d),(?=\d{3}(?!\d))/g, "$1");
 const currency = /ကျပ်|ks\b|mmk|သောင်း|သိန်း|\dk\b/i;
 const blocked =
-  /delivery|shipping|deposit|instal+ment|wholesale|phone|discount|off\b|ပို့ခ|စရံ|အရစ်ကျ|လက်ကား|ဖုန်း|လျှော့|ပို့ဆောင်ခ|\d+\s*(?:pcs|ခု|ထည်)\s*(?:for|ဝယ်|ယူ)/i;
+  /delivery|shipping|deposit|instal+ment|wholesale|phone\s*[:+]\s*\d|discount|off\b|ပို့ခ|စရံ|အရစ်ကျ|လက်ကား|ဖုန်း|လျှော့|ပို့ဆောင်ခ|\d+\s*(?:pcs|ခု|ထည်)\s*(?:for|ဝယ်|ယူ)/i;
 function parseOne(raw: string): Item {
   const normalized = digits(raw),
     prices: number[] = [],
@@ -18,12 +18,20 @@ function parseOne(raw: string): Item {
   )) {
     const line = part.trim();
     if (blocked.test(line)) continue;
+    if (/(?:USD|THB|CNY|[$€£])|(?:\d+\s*(?:to|–|-)\s*\d+)/i.test(line)) {
+      ambiguous = true;
+      continue;
+    }
     const storage = line.match(/\b(\d+\s*(?:GB|TB))\b/i)?.[1];
     const clean = line.replace(
       /\b\d+\s*(GB|TB|ml|kg|cm)\b|\d+[\/-]\d+[\/-]\d+|(?:\+?959|09)\d{7,10}/gi,
       "",
     );
     if (/\d\s*k?\s*(?:-|–|~|to|မှ)\s*\d/i.test(clean)) ambiguous = true;
+    if (/\d+[.,]\d+\s*(?:ks|mmk|ကျပ်)/i.test(clean)) {
+      ambiguous = true;
+      continue;
+    }
     const matches = [
       ...clean.matchAll(
         /(\d+(?:\.\d+)?)\s*(သိန်း(?:\s*\d+\s*သောင်း)?|သောင်းခွဲ|သောင်း|k\b)?\s*(ကျပ်|ks\b|mmk)?/gi,

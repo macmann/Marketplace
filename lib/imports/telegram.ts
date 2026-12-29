@@ -148,16 +148,19 @@ export function bot(token: string) {
   };
 }
 export type Transport = Pick<ReturnType<typeof bot>, "send" | "download">;
-export async function deliver(fake?: Transport) {
+export async function deliver(fake?: Transport, fixtureChat?: number) {
   const { cfg: c, secret } = await settings();
   if (!telegramEnabled(c) || (!fake && c.provider === "simulation"))
     return false;
   check(!fake || simulation());
   const io = fake || bot(secret("telegram"));
   const batch = await transaction("telegram", async (db) => {
+    // Serialize the short claim so two workers cannot split one album.
+    await db.query("SELECT pg_advisory_xact_lock(810021)");
     const [e] = (
       await db.query(
-        "SELECT * FROM telegram_events WHERE state IN ('queued','waiting') AND due<=now() ORDER BY due FOR UPDATE SKIP LOCKED LIMIT 1",
+        "SELECT * FROM telegram_events WHERE state IN ('queued','waiting') AND due<=now() AND ($1::bigint IS NULL OR chat=$1) ORDER BY due FOR UPDATE SKIP LOCKED LIMIT 1",
+        [fake ? fixtureChat : null],
       )
     ).rows;
     if (!e) return [];
@@ -183,8 +186,8 @@ export async function deliver(fake?: Transport) {
     ids = batch.map((v) => v.update_id);
   const finish = (state = "sent", payload: object = {}) =>
     query(
-      "UPDATE telegram_events SET state=$2,payload=$3,due=now()+interval '3 seconds' WHERE update_id=ANY($1)",
-      [ids, state, payload],
+      "UPDATE telegram_events SET state=CASE WHEN $2='waiting' AND update_id<>$4 THEN 'grouped' ELSE $2 END,payload=$3,due=now()+interval '3 seconds' WHERE update_id=ANY($1)",
+      [ids, state, payload, e.update_id],
     );
   try {
     const store = await shop(s);
@@ -272,6 +275,16 @@ export async function deliver(fake?: Transport) {
       await reply(t("Disconnected", "ဖြုတ်ပြီးပါပြီ"));
       return true;
     }
+    if (text === "/drafts") {
+      const { jobs } = await history(store, actor);
+      await reply(
+        jobs
+          .slice(0, 5)
+          .map((v) => url + "?id=" + v.id)
+          .join("\n") || url,
+      );
+      return true;
+    }
     if (text.startsWith("/") && text !== "/cancel") {
       await reply(
         t(
@@ -304,7 +317,19 @@ export async function deliver(fake?: Transport) {
       }
       media = job.media;
       ref = job.reference;
-      if (/^\d[\d,]*$/.test(caption)) caption = "Price " + caption + " MMK";
+      if (/^[\d၀-၉,]+$/.test(caption) && !batch.some((v) => v.payload.file)) {
+        const amount = caption
+          .replace(/[၀-၉]/g, (d) => String(d.charCodeAt(0) - 4160))
+          .replaceAll(",", "");
+        await command(
+          store,
+          actor,
+          { action: "clarify", id: job.id, caption: amount },
+          "telegram",
+        );
+        await finish("waiting", { job: job.id });
+        return true;
+      }
       caption = job.caption + "\n" + caption;
     } else if (text === "/cancel") {
       await reply(

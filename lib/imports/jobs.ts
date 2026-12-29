@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { transaction, type Store } from "../commerce/stores";
 import { access, executeIn } from "../catalogue/service";
 import { upload } from "../catalogue/media";
@@ -104,6 +104,7 @@ export async function command(
     await audit(s, "import." + c.action, "id" in c ? c.id : s);
     if (channel === "telegram") check(telegramEnabled(cfg));
     if (c.action === "submit") {
+      check(!c.reference || !new URL(c.reference).port);
       check(
         active(cfg) &&
           c.caption.length <= cfg.characters &&
@@ -125,7 +126,12 @@ export async function command(
         "SELECT id,state FROM product_imports WHERE store_id=$1 AND actor=$2 AND fingerprint=$3",
         [s, actor, fp],
       );
-      if (old) return { ...old, duplicate: true };
+      if (old && old.state !== "cancelled") return { ...old, duplicate: true };
+      if (old)
+        await rows(
+          "UPDATE product_imports SET fingerprint=id::text WHERE id=$1",
+          [old.id],
+        );
       const [match] = await rows(
         "SELECT id FROM product_imports WHERE store_id=$1 AND actor=$2 AND ((reference<>'' AND reference=$3) OR media && $4) AND state<>'cancelled' ORDER BY created DESC LIMIT 1",
         [s, actor, c.reference, c.media],
@@ -204,11 +210,9 @@ export async function command(
     check(j.state !== "cancelled", "conflict");
     if (c.action === "separate") {
       const [newJob] = await rows(
-        "INSERT INTO product_imports(store_id,actor,hostname,source,fingerprint,caption,reference,media,state,suggestions) SELECT store_id,actor,hostname,source,$2,caption,reference,media,'review',suggestions FROM product_imports WHERE id=$1 AND suggestions IS NOT NULL RETURNING id",
+        "INSERT INTO product_imports(store_id,actor,hostname,source,fingerprint,caption,reference,media,state,suggestions) SELECT store_id,actor,hostname,source,$2,caption,reference,media,'review',suggestions FROM product_imports WHERE id=$1 AND suggestions IS NOT NULL ON CONFLICT(store_id,actor,fingerprint) DO UPDATE SET fingerprint=excluded.fingerprint RETURNING id",
         [j.id, hash(j.id + "separate")],
-      ).catch((e) => {
-        throw e;
-      });
+      );
       check(newJob);
       return newJob;
     }
@@ -229,11 +233,18 @@ export async function command(
       const list = c.merge
         ? items.map((i) => ({ label: i.name, price: i.price }))
         : p.variants;
-      const variants = list.slice(0, maxVariants()).map((v) => ({
+      check(list.length <= maxVariants());
+      const variants = list.map((v) => ({
         label: v.label,
         price: v.price,
         availability: "sold",
-        options: { Option: v.label },
+        options: Object.fromEntries(
+          [
+            ["Colour", p.colour.find((x) => v.label.split(" ").includes(x))],
+            ["Size", p.size.find((x) => v.label.split(" ").includes(x))],
+            ["Option", v.label],
+          ].filter(([, v]) => v),
+        ),
       }));
       const [slot] = await rows(
         "INSERT INTO import_drafts(job,slot) VALUES($1,$2) RETURNING command",
@@ -280,6 +291,7 @@ export async function command(
       return {};
     }
     if (c.action === "manual") {
+      check(j.state !== "completed", "conflict");
       await rows(
         "UPDATE product_imports SET state='manual',lease=null,suggestions=$2 WHERE id=$1",
         [j.id, parseCaption("", 1)],
@@ -290,7 +302,11 @@ export async function command(
       active(cfg) && !["processing", "queued", "completed"].includes(j.state),
       "conflict",
     );
-    if (c.action === "clarify") check(c.caption.trim());
+    if (c.action === "clarify")
+      check(
+        c.caption.trim() &&
+          j.caption.length + c.caption.length + 1 <= cfg.characters,
+      );
     else if (c.action === "retry")
       check(
         ["busy", "failed", "budget"].includes(j.state) &&

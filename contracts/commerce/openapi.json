@@ -2616,15 +2616,54 @@
                     "data": {
                       "type": "object",
                       "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "telegram": {
+                          "type": "boolean"
+                        },
+                        "simulation": {
+                          "type": "boolean"
+                        },
+                        "link": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "chat": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "pending": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "active": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "chat",
+                                "pending",
+                                "active"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
                         "id": {
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
                         "state": {
-                          "type": "string"
-                        },
-                        "link": {
                           "type": "string"
                         },
                         "duplicate": {
@@ -2693,6 +2732,72 @@
                             },
                             "reference": {
                               "type": "string"
+                            },
+                            "source": {
+                              "type": "string"
+                            },
+                            "warning": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "provider": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "drafts": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "product": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "slot": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "product",
+                                  "slot"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "match": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "revision": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "price": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "revision",
+                                "name",
+                                "price"
+                              ],
+                              "additionalProperties": false
                             },
                             "suggestions": {
                               "anyOf": [
@@ -3010,6 +3115,10 @@
                             "media",
                             "caption",
                             "reference",
+                            "source",
+                            "warning",
+                            "provider",
+                            "drafts",
                             "suggestions"
                           ],
                           "additionalProperties": false
@@ -3079,15 +3188,54 @@
                     "data": {
                       "type": "object",
                       "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "telegram": {
+                          "type": "boolean"
+                        },
+                        "simulation": {
+                          "type": "boolean"
+                        },
+                        "link": {
+                          "anyOf": [
+                            {
+                              "type": "string"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "chat": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "pending": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "active": {
+                                  "type": "boolean"
+                                }
+                              },
+                              "required": [
+                                "chat",
+                                "pending",
+                                "active"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        },
                         "id": {
                           "type": "string",
                           "format": "uuid",
                           "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                         },
                         "state": {
-                          "type": "string"
-                        },
-                        "link": {
                           "type": "string"
                         },
                         "duplicate": {
@@ -3156,6 +3304,72 @@
                             },
                             "reference": {
                               "type": "string"
+                            },
+                            "source": {
+                              "type": "string"
+                            },
+                            "warning": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "provider": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "drafts": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "product": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "slot": {
+                                    "type": "integer",
+                                    "minimum": -9007199254740991,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "product",
+                                  "slot"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "match": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "revision": {
+                                  "type": "integer",
+                                  "minimum": -9007199254740991,
+                                  "maximum": 9007199254740991
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "price": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "revision",
+                                "name",
+                                "price"
+                              ],
+                              "additionalProperties": false
                             },
                             "suggestions": {
                               "anyOf": [
@@ -3473,6 +3687,10 @@
                             "media",
                             "caption",
                             "reference",
+                            "source",
+                            "warning",
+                            "provider",
+                            "drafts",
                             "suggestions"
                           ],
                           "additionalProperties": false

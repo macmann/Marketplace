@@ -714,6 +714,26 @@ ${section(t("Where to show", "ပြသမည့်နေရာ"), tick("web", t
       }
       cur = id ? (await request({ id })).products[0] : {};
       editor(cur);
+      if(id && params.proposal && root.dataset.imports==="true"){
+        const response=await fetch("/api/v1/imports?id="+encodeURIComponent(params.proposal))
+        if(response.ok){
+          const {data:{job}}=await response.json()
+          const proposed=job?.suggestions?.items[0]
+          if(proposed&&job.match?.id===id&&job.match.revision===cur.revision&&job.state!=="cancelled"){
+            const box=document.createElement("section")
+            box.className="box stack"
+            box.innerHTML="<h2>"+t("Review proposed changes","ပြင်ဆင်ချက်များ စစ်ပါ")+"</h2>"
+            for(const [key,title] of [["name",t("Name","အမည်")],["price",t("Price","ဈေး")],["description",t("Description","ဖော်ပြချက်")]]){
+             if(!proposed[key]||proposed[key]===cur[key])continue
+             const b=document.createElement("button")
+             b.textContent=title+" · "+(cur[key]||"–")+" → "+proposed[key]
+             b.onclick=()=>{const el=$('[name="'+key+'"]');el.value=proposed[key];persist();b.disabled=true;b.textContent="✓ "+title}
+             box.append(b)
+            }
+            $("#canvas").prepend(box)
+          }
+        }
+      }
       const saved = JSON.parse(sessionStorage.getItem(draftKey) || "null");
       if (saved && saved.revision === cur.revision)
         $("#canvas").insertAdjacentHTML(

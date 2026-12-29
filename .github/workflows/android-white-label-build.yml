@@ -11,6 +11,8 @@ on:
       - "scripts/android-emulator.sh"
       - "scripts/android-catalogue.py"
       - "lib/catalogue/**"
+      - "lib/imports/**"
+      - "scripts/import-check.ts"
   workflow_dispatch:
     inputs:
       request:
@@ -130,6 +132,16 @@ jobs:
           arch: x86_64
           disable-animations: true
           script: bash scripts/android-emulator.sh
+      - name: Check assisted imports on disposable merchants with simulated providers
+        if: github.event_name == 'push' && github.ref == 'refs/heads/wl-08.1'
+        run: |
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          export IMPORT_SECRET_KEY="$(openssl rand -base64 32)"
+          export TELEGRAM_INGEST_ENABLED=true
+          node --import tsx scripts/import-check.ts
       - uses: actions/upload-artifact@v4
         if: github.event_name == 'push' && github.ref == 'refs/heads/wl-08'
         with:

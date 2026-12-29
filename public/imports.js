@@ -59,7 +59,34 @@
     cancelled: t("Cancelled", "ပယ်ဖျက်ပြီး"),
   };
   function list() {
-    return `<section class="stack"><h2>${t("Recent imports", "ယခင်တင်ထားသောအရာများ")}</h2>${data.jobs.map((v) => `<a class="box line" href="?id=${v.id}"><span class="grow">${h(v.title) || t("Product media", "ပစ္စည်းပုံ")}<small>${h(v.source)} · ${new Date(v.created).toLocaleDateString()}</small></span><b>${labels[v.state]}</b></a>`).join("") || t("Your work will appear here.", "သိမ်းထားသည့်အရာများ ဒီမှာပေါ်ပါမည်။")}</section>`;
+    return `<section class="stack"><h2>${t("Recent imports", "ယခင်တင်ထားသောအရာများ")}</h2>${
+      data.jobs
+        .slice(0, 5)
+        .map(
+          (v) =>
+            `<a class="box line" href="?id=${v.id}"><span class="grow">${h(v.title) || t("Product media", "ပစ္စည်းပုံ")}<small>${h(v.source)} · ${new Date(v.created).toLocaleDateString()}</small></span><b>${labels[v.state]}</b></a>`,
+        )
+        .join("") ||
+      t("Your work will appear here.", "သိမ်းထားသည့်အရာများ ဒီမှာပေါ်ပါမည်။")
+    }${
+      data.jobs.length > 5
+        ? "<details><summary>" +
+          t("Older imports", "အဟောင်းများ") +
+          '</summary><div class="stack">' +
+          data.jobs
+            .slice(5)
+            .map(
+              (v) =>
+                '<a href="?id=' +
+                v.id +
+                '">' +
+                h(v.title || labels[v.state]) +
+                "</a>",
+            )
+            .join("") +
+          "</div></details>"
+        : ""
+    }</section>`;
   }
   function home() {
     const l = data.link || {};
@@ -91,6 +118,17 @@ ${many ? t("Select the correct photos for this product.", "ဤပစ္စည်
 ${p.conflicts.length ? t("Different prices found. Check the selling price.", "ဈေးကွဲနေပါသည်။ ပြန်စစ်ပါ။") : !p.price ? t("What is the selling price?", "ရောင်းဈေး ဘယ်လောက်လဲ။") : ""}
 <label>${t("Selling price", "ရောင်းဈေး")} · MMK<input inputmode="numeric" name="price" value="${p.price || ""}"></label>
 ${p.original ? t("Original", "မူလဈေး") + " " + p.original + " MMK" : ""}
+${p.evidence
+  .filter(
+    (e) =>
+      ["price", "original", "stock"].includes(e.field) &&
+      ["packaging", "speech"].includes(e.origin),
+  )
+  .map(
+    (e) =>
+      "<small>" + t("Please verify", "စစ်ပါ") + " · " + h(e.quote) + "</small>",
+  )
+  .join("")}
 <p>${h([p.category, p.brand, p.material, p.model, p.pack, p.volume, p.collection].filter(Boolean).join(" · "))}</p>
 <div class="line">${p.variants.map((v) => `<small class="soft">${h(v.label)} ${v.price || ""}</small>`).join("")}</div>
 <label>${t("Description", "ဖော်ပြချက်")}<textarea name="description" rows="3" maxlength="1500">${h(p.description)}</textarea></label>
@@ -105,6 +143,7 @@ ${btn("draft:" + i, t("Save draft & review", "မူကြမ်းသိမ်�
 ${j.source === "telegram" ? "Telegram" : ""}
 <div class="box stack"><div class="line">${j.media.map(file).join("")}</div><p style="white-space:pre-wrap">${h(j.caption) || h(j.reference)}</p></div>
 ${wait ? `<progress></progress>${t("You can return from Recent imports.", "နောက်မှ ပြန်ကြည့်နိုင်ပါတယ်။")}` : ""}
+${j.reference && !j.media.length && !j.caption ? t("Add the original photo, video or caption. The link alone gives us no access.", "မူရင်းပုံ၊ ဗီဒီယို သို့မဟုတ် စာသား ထည့်ပါ။ လင့်ခ်တစ်ခုတည်းဖြင့် မရနိုင်ပါ။") : ""}
 ${j.warning === "partial" ? t("Some media could not be analysed.", "ဖိုင်အချို့ မစစ်နိုင်ပါ။") : ""}
 ${j.match ? `<section class="box stack"><b>${t("Is this the same product?", "တူညီသောပစ္စည်းလား။")}</b>${h(j.match.name)} · ${j.match.price} MMK → ${h(j.suggestions?.items[0]?.name)} · ${j.suggestions?.items[0]?.price || "?"} MMK<a href="${products}/${j.match.id}?proposal=${id}">${t("Review changes on existing product", "မူလပစ္စည်းကိုပြင်ရန်")}</a></section>` : ""}
 ${j.corrections.similar ? `<a href="?id=${h(j.corrections.similar)}">${t("Similar import · compare", "တူသောပို့စ်နှိုင်းယှဉ်ရန်")}</a>` : ""}
@@ -112,7 +151,7 @@ ${["failed", "budget", "busy"].includes(j.state) ? `<p>${t("Content preserved. R
 ${
   !wait && j.state !== "cancelled"
     ? `${j.suggestions?.items.length > 1 ? `<h2>${t("Several products found", "ပစ္စည်းများစွာ တွေ့သည်")}</h2>` : ""}${j.suggestions?.items.map(review).join("") || ""}
-${btn("reuse", t("Add photos or more details", "ပုံနှင့် အချက်အလက် ထပ်ထည့်ရန်"))}${btn("manual", t("Enter manually with these files", "ဤဖိုင်များဖြင့် ကိုယ်တိုင်တင်ရန်"))}
+${btn("reuse", t("Add photos or more details", "ပုံနှင့် အချက်အလက် ထပ်ထည့်ရန်"))}${j.state !== "completed" ? btn("manual", t("Enter manually with these files", "ဤဖိုင်များဖြင့် ကိုယ်တိုင်တင်ရန်")) : ""}
 ${j.suggestions ? btn("separate", t("Create separate copy", "မိတ္တူယူရန်")) : ""}`
     : ""
 }
@@ -192,7 +231,13 @@ ${j.state === "cancelled" ? btn("delete", t("Delete source", "မူရင်း
         return;
       }
       if (a === "submit") {
-        if (!$("#consent").checked) return $("#consent").focus();
+        if (!$("#consent").checked) {
+          $("[role=alert]").textContent = t(
+            "Please confirm content rights and processing first.",
+            "အသုံးပြုခွင့်ကို အတည်ပြုပေးပါ။",
+          );
+          return $("#consent").focus();
+        }
         persist();
         target.textContent = labels.processing;
         const r = await request({ ...form, action: a, consent: true });
@@ -222,7 +267,14 @@ ${j.state === "cancelled" ? btn("delete", t("Delete source", "မူရင်း
         return location.assign(products + "/" + r.product);
       }
       if (
-        ["cancel", "delete", "disconnect", "regenerate"].includes(a) &&
+        [
+          "cancel",
+          "delete",
+          "disconnect",
+          "regenerate",
+          "retry",
+          "separate",
+        ].includes(a) &&
         !confirm(t("Continue?", "ဆက်လုပ်မလား။"))
       )
         return;
@@ -235,6 +287,8 @@ ${j.state === "cancelled" ? btn("delete", t("Delete source", "မူရင်း
       }
       go(r.id);
     } catch {
+      if (target.dataset.do === "submit")
+        target.textContent = t("Prepare product", "ပစ္စည်းပြင်ဆင်ရန်");
       error();
     } finally {
       busy = false;

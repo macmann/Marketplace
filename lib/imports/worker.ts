@@ -2,7 +2,7 @@ import { query } from "../db";
 import { resolve, transaction, type Store } from "../commerce/stores";
 import { access } from "../catalogue/service";
 import { requireValue as check } from "../catalogue/model";
-import { extraction, gate, type Config } from "./schema";
+import { extraction, gate, config, type Config } from "./schema";
 import { active, settings, telegramEnabled } from "./settings";
 import { client, openai, mock, type Provider } from "./provider";
 import { analyse, type Input } from "./analysis";
@@ -20,6 +20,16 @@ export async function reserve(
     media.seconds * c.secondCost;
   return transaction(actor, async (db) => {
     if (job && store) {
+      if (job.source === "telegram")
+        check(
+          (
+            await db.query(
+              "SELECT 1 FROM telegram_links WHERE store_id=$1 AND actor=$2 AND chat IS NOT NULL AND consent",
+              [store.id, actor],
+            )
+          ).rowCount,
+          "denied",
+        );
       await access(db, store, actor, false);
       check(
         (
@@ -35,9 +45,7 @@ export async function reserve(
     ).rows[0];
     check(
       active(c) &&
-        JSON.stringify(
-          (await import("./schema")).config.parse(row.settings),
-        ) === JSON.stringify(c),
+        JSON.stringify(config.parse(row.settings)) === JSON.stringify(c),
       "disabled",
     );
     const [usage] = (
@@ -131,6 +139,21 @@ export async function processOne(testProvider?: Provider) {
     const out = await provider.extract(c, caption, input);
     const result = extraction.parse(out.result);
     check(result.items.length <= c.products);
+    if (
+      data.corrections.clarification &&
+      /^\d{1,12}$/.test(data.corrections.clarification) &&
+      result.items.length === 1 &&
+      !data.corrections.regenerate
+    ) {
+      const confirmed = Number(data.corrections.clarification);
+      if (confirmed > 0) {
+        const item = result.items[0];
+        item.price = confirmed;
+        item.currency = "MMK";
+        item.conflicts = item.conflicts.filter((v) => v !== "price");
+        item.missing = item.missing.filter((v) => v !== "price");
+      }
+    }
     if (data.corrections.regenerate && data.suggestions) {
       const prior = extraction.parse(data.suggestions);
       prior.items.forEach((v, i) => {
@@ -138,12 +161,14 @@ export async function processOne(testProvider?: Provider) {
       });
       Object.assign(result, prior);
     }
-    await query(
-      "UPDATE import_usage SET status='processed',units=units||$2 WHERE id=$1",
-      [usage, { tokens: out.tokens }],
-    );
+    const receipt = usage;
     await transaction(j.actor, async (db) => {
       await access(db, store, j.actor, true);
+      await db.query(
+        "UPDATE import_usage SET status='processed',units=units||$2 WHERE id=$1",
+        [receipt, { tokens: out.tokens }],
+      );
+
       const name = result.items[0].name;
       await db.query(
         "UPDATE product_imports SET state=$3,suggestions=$4,warning=$5,lease=null,match_id=(SELECT id FROM shop_products WHERE store_id=$6 AND (($7<>'' AND lower(data->>'name')=lower($7)) OR media && $8) ORDER BY updated DESC LIMIT 1) WHERE id=$1 AND lease=$2 AND state='processing'",

@@ -148,9 +148,22 @@ export const action = z.discriminatedUnion("action", [
 export type Action = z.infer<typeof action>;
 export const reply = z.object({
   data: z.object({
+    enabled: z.boolean().optional(),
+    telegram: z.boolean().optional(),
+    simulation: z.boolean().optional(),
+    link: z
+      .union([
+        z.string(),
+        z.object({
+          chat: z.string().nullable(),
+          pending: z.string().nullable(),
+          active: z.boolean(),
+        }),
+      ])
+      .optional(),
     id: id.optional(),
     state: z.string().optional(),
-    link: z.string().optional(),
+
     duplicate: z.boolean().optional(),
     product: id.optional(),
     video: z.boolean().optional(),
@@ -171,6 +184,18 @@ export const reply = z.object({
         media,
         caption,
         reference: z.string(),
+        source: z.string(),
+        warning: z.string().nullable(),
+        provider: z.string().nullable(),
+        drafts: z.array(z.object({ product: id, slot: z.int() })),
+        match: z
+          .object({
+            id,
+            revision: z.int(),
+            name: z.string(),
+            price: z.string(),
+          })
+          .optional(),
         suggestions: extraction.nullable(),
       })
       .optional(),
