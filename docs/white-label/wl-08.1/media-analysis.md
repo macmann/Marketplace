@@ -1,0 +1,7 @@
+# Media analysis
+
+The normal upload service validates files and stores private originals, posters and product renditions. Analysis reads only authorized store media. Sharp makes bounded JPEGs from detail renditions. The video path probes the processed MP4 and uses FFmpeg to sample frames at distributed positions, reduce them to the configured resolution and extract a mono 16 kHz WAV when audio is enabled. Identical encoded frames are suppressed within a job. Analysis never substitutes a frame for the product video.
+
+Default analysis limits are four assets, three video frames, 512 pixels, 30 seconds of video, 20 seconds of audio, 16 MiB per file and a 30-second processing timeout. Upload validation also enforces WL-08 limits. Audio is off by default. Only the first suitable audio track is transcribed. No full movie is sent to OpenAI. Temporary files are removed in a finally block.
+
+The disposable test generated three-second MP4s using a studio photo and camera zoom. Both silent and voiced clips produced three analysis frames. The second returned three seconds of audio. The speech was synthesized locally with eSpeak NG's Burmese voice. No real merchant speech or live transcription service was used. A simulated SDK test verified that a failed speech request preserves the image and caption path. A 14,547,995-byte PNG passed and a file over 16 MiB was rejected. The cleanup dry run identified one aged unreferenced test asset and zero after applying the development sweep.

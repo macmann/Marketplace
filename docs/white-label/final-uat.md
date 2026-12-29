@@ -83,3 +83,11 @@ Automated evidence is separate in [WL-07.1 validation](wl-07.1/validation.md). T
 - Test stable signed upgrades and private artwork over trusted HTTPS. Verify R2 denial of source objects and replay disablement, suspension and reactivation against staging ingress.
 - Check external previews on Facebook, TikTok, Messenger, Telegram and Viber. Third-party caches can retain previously shared previews.
 - Reconcile receipts, sales, damage and expiry against the ledger under representative store load. Review [automated evidence](wl-08/validation.md) before rollout. These checks are deferred beyond WL-08 development.
+
+## WL-08.1 · Deferred acceptance
+
+- Review Burmese prices, mixed captions, native language quality, ambiguous discounts and sales-copy claims with qualified editors. Use unseen authorized examples, including multiple products, spoken Burmese and package labels.
+- On staging, check bounded live extraction, redaction, refusal, provider timeouts, disabled capabilities, cost reconciliation and deletion. Confirm credentials are absent from browser responses and operational logs.
+- Test a real private Telegram bot, multi-store switching, expired pairing, grouped photos, late messages, unavailable downloads, oversized files and reply correlation with test accounts. Revoke access while a job is pending.
+- Verify a proposed update after another editor changes the product. Confirm no automatic overwrite, stock activation, central consent or publication. Check small phones, continuity across network interruptions, physical video playback and a signed app upgrade.
+- Confirm retention sweeps preserve product and order assets. Review [the automation record](wl-08.1/validation.md) and [the cumulative configuration list](production-setup.md). These are later release checks, outside development acceptance.
