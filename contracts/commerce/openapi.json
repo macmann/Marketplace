@@ -2008,6 +2008,9 @@
                       "publish": {
                         "type": "boolean"
                       },
+                      "reviewed": {
+                        "type": "boolean"
+                      },
                       "product": {
                         "type": "object",
                         "properties": {
@@ -2591,6 +2594,1123 @@
           },
           "default": {
             "description": "Unavailable, unauthorized, stale revision, invalid input or rate limit"
+          }
+        }
+      }
+    },
+    "/imports": {
+      "get": {
+        "security": [
+          {
+            "merchantCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Restricted import response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "link": {
+                          "type": "string"
+                        },
+                        "duplicate": {
+                          "type": "boolean"
+                        },
+                        "product": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "video": {
+                          "type": "boolean"
+                        },
+                        "jobs": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "state",
+                              "source",
+                              "title"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "job": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "state": {
+                              "type": "string"
+                            },
+                            "media": {
+                              "maxItems": 12,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              }
+                            },
+                            "caption": {
+                              "type": "string",
+                              "maxLength": 4000
+                            },
+                            "reference": {
+                              "type": "string"
+                            },
+                            "suggestions": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "version": {
+                                      "type": "number",
+                                      "const": 1
+                                    },
+                                    "relationship": {
+                                      "type": "string",
+                                      "enum": [
+                                        "single",
+                                        "views",
+                                        "variants",
+                                        "multiple",
+                                        "unclear"
+                                      ]
+                                    },
+                                    "items": {
+                                      "minItems": 1,
+                                      "maxItems": 8,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "originalName": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "description": {
+                                            "type": "string",
+                                            "maxLength": 1500
+                                          },
+                                          "short": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "price": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 999999999999
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "original": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 999999999999
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "currency": {
+                                            "type": "string",
+                                            "enum": [
+                                              "MMK",
+                                              "unknown"
+                                            ]
+                                          },
+                                          "category": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "brand": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "colour": {
+                                            "maxItems": 10,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "maxLength": 120
+                                            }
+                                          },
+                                          "size": {
+                                            "maxItems": 10,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "maxLength": 120
+                                            }
+                                          },
+                                          "material": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "style": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "weight": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "pack": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "volume": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "model": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "attributes": {
+                                            "maxItems": 8,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "key": {
+                                                  "type": "string",
+                                                  "minLength": 1,
+                                                  "maxLength": 40
+                                                },
+                                                "value": {
+                                                  "type": "string",
+                                                  "maxLength": 120
+                                                }
+                                              },
+                                              "required": [
+                                                "key",
+                                                "value"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          },
+                                          "variants": {
+                                            "maxItems": 40,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "label": {
+                                                  "type": "string",
+                                                  "maxLength": 120
+                                                },
+                                                "price": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "integer",
+                                                      "exclusiveMinimum": 0,
+                                                      "maximum": 999999999999
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                }
+                                              },
+                                              "required": [
+                                                "label",
+                                                "price"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          },
+                                          "tags": {
+                                            "maxItems": 12,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "maxLength": 120
+                                            }
+                                          },
+                                          "cover": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 11
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "collection": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "language": {
+                                            "type": "string",
+                                            "enum": [
+                                              "my",
+                                              "en",
+                                              "mixed",
+                                              "unknown"
+                                            ]
+                                          },
+                                          "missing": {
+                                            "maxItems": 20,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "maxLength": 120
+                                            }
+                                          },
+                                          "conflicts": {
+                                            "maxItems": 20,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "maxLength": 120
+                                            }
+                                          },
+                                          "evidence": {
+                                            "maxItems": 40,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "field": {
+                                                  "type": "string",
+                                                  "maxLength": 120
+                                                },
+                                                "origin": {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "caption",
+                                                    "packaging",
+                                                    "speech",
+                                                    "visual",
+                                                    "generated",
+                                                    "unknown",
+                                                    "conflict"
+                                                  ]
+                                                },
+                                                "quote": {
+                                                  "type": "string",
+                                                  "maxLength": 120
+                                                },
+                                                "confidence": {
+                                                  "type": "number",
+                                                  "minimum": 0,
+                                                  "maximum": 1
+                                                }
+                                              },
+                                              "required": [
+                                                "field",
+                                                "origin",
+                                                "quote",
+                                                "confidence"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "name",
+                                          "originalName",
+                                          "description",
+                                          "short",
+                                          "price",
+                                          "original",
+                                          "currency",
+                                          "category",
+                                          "brand",
+                                          "colour",
+                                          "size",
+                                          "material",
+                                          "style",
+                                          "weight",
+                                          "pack",
+                                          "volume",
+                                          "model",
+                                          "attributes",
+                                          "variants",
+                                          "tags",
+                                          "cover",
+                                          "collection",
+                                          "language",
+                                          "missing",
+                                          "conflicts",
+                                          "evidence"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "version",
+                                    "relationship",
+                                    "items"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "state",
+                            "media",
+                            "caption",
+                            "reference",
+                            "suggestions"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "apiVersion": {
+                          "type": "string",
+                          "const": "v1"
+                        }
+                      },
+                      "required": [
+                        "requestId",
+                        "apiVersion"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        },
+        "operationId": "importHistory",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "post": {
+        "security": [
+          {
+            "merchantCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Restricted import response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "state": {
+                          "type": "string"
+                        },
+                        "link": {
+                          "type": "string"
+                        },
+                        "duplicate": {
+                          "type": "boolean"
+                        },
+                        "product": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "video": {
+                          "type": "boolean"
+                        },
+                        "jobs": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "state": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "state",
+                              "source",
+                              "title"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "job": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "state": {
+                              "type": "string"
+                            },
+                            "media": {
+                              "maxItems": 12,
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              }
+                            },
+                            "caption": {
+                              "type": "string",
+                              "maxLength": 4000
+                            },
+                            "reference": {
+                              "type": "string"
+                            },
+                            "suggestions": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "version": {
+                                      "type": "number",
+                                      "const": 1
+                                    },
+                                    "relationship": {
+                                      "type": "string",
+                                      "enum": [
+                                        "single",
+                                        "views",
+                                        "variants",
+                                        "multiple",
+                                        "unclear"
+                                      ]
+                                    },
+                                    "items": {
+                                      "minItems": 1,
+                                      "maxItems": 8,
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "name": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "originalName": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "description": {
+                                            "type": "string",
+                                            "maxLength": 1500
+                                          },
+                                          "short": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "price": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 999999999999
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "original": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "exclusiveMinimum": 0,
+                                                "maximum": 999999999999
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "currency": {
+                                            "type": "string",
+                                            "enum": [
+                                              "MMK",
+                                              "unknown"
+                                            ]
+                                          },
+                                          "category": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "brand": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "colour": {
+                                            "maxItems": 10,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "maxLength": 120
+                                            }
+                                          },
+                                          "size": {
+                                            "maxItems": 10,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "maxLength": 120
+                                            }
+                                          },
+                                          "material": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "style": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "weight": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "pack": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "volume": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "model": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "attributes": {
+                                            "maxItems": 8,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "key": {
+                                                  "type": "string",
+                                                  "minLength": 1,
+                                                  "maxLength": 40
+                                                },
+                                                "value": {
+                                                  "type": "string",
+                                                  "maxLength": 120
+                                                }
+                                              },
+                                              "required": [
+                                                "key",
+                                                "value"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          },
+                                          "variants": {
+                                            "maxItems": 40,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "label": {
+                                                  "type": "string",
+                                                  "maxLength": 120
+                                                },
+                                                "price": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "integer",
+                                                      "exclusiveMinimum": 0,
+                                                      "maximum": 999999999999
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ]
+                                                }
+                                              },
+                                              "required": [
+                                                "label",
+                                                "price"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          },
+                                          "tags": {
+                                            "maxItems": 12,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "maxLength": 120
+                                            }
+                                          },
+                                          "cover": {
+                                            "anyOf": [
+                                              {
+                                                "type": "integer",
+                                                "minimum": 0,
+                                                "maximum": 11
+                                              },
+                                              {
+                                                "type": "null"
+                                              }
+                                            ]
+                                          },
+                                          "collection": {
+                                            "type": "string",
+                                            "maxLength": 120
+                                          },
+                                          "language": {
+                                            "type": "string",
+                                            "enum": [
+                                              "my",
+                                              "en",
+                                              "mixed",
+                                              "unknown"
+                                            ]
+                                          },
+                                          "missing": {
+                                            "maxItems": 20,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "maxLength": 120
+                                            }
+                                          },
+                                          "conflicts": {
+                                            "maxItems": 20,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "string",
+                                              "maxLength": 120
+                                            }
+                                          },
+                                          "evidence": {
+                                            "maxItems": 40,
+                                            "type": "array",
+                                            "items": {
+                                              "type": "object",
+                                              "properties": {
+                                                "field": {
+                                                  "type": "string",
+                                                  "maxLength": 120
+                                                },
+                                                "origin": {
+                                                  "type": "string",
+                                                  "enum": [
+                                                    "caption",
+                                                    "packaging",
+                                                    "speech",
+                                                    "visual",
+                                                    "generated",
+                                                    "unknown",
+                                                    "conflict"
+                                                  ]
+                                                },
+                                                "quote": {
+                                                  "type": "string",
+                                                  "maxLength": 120
+                                                },
+                                                "confidence": {
+                                                  "type": "number",
+                                                  "minimum": 0,
+                                                  "maximum": 1
+                                                }
+                                              },
+                                              "required": [
+                                                "field",
+                                                "origin",
+                                                "quote",
+                                                "confidence"
+                                              ],
+                                              "additionalProperties": false
+                                            }
+                                          }
+                                        },
+                                        "required": [
+                                          "name",
+                                          "originalName",
+                                          "description",
+                                          "short",
+                                          "price",
+                                          "original",
+                                          "currency",
+                                          "category",
+                                          "brand",
+                                          "colour",
+                                          "size",
+                                          "material",
+                                          "style",
+                                          "weight",
+                                          "pack",
+                                          "volume",
+                                          "model",
+                                          "attributes",
+                                          "variants",
+                                          "tags",
+                                          "cover",
+                                          "collection",
+                                          "language",
+                                          "missing",
+                                          "conflicts",
+                                          "evidence"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    }
+                                  },
+                                  "required": [
+                                    "version",
+                                    "relationship",
+                                    "items"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "state",
+                            "media",
+                            "caption",
+                            "reference",
+                            "suggestions"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "additionalProperties": false
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "requestId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "apiVersion": {
+                          "type": "string",
+                          "const": "v1"
+                        }
+                      },
+                      "required": [
+                        "requestId",
+                        "apiVersion"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Failure"
+          }
+        },
+        "operationId": "manageImport",
+        "description": "Tenant session and exact Origin. Submit starts processing. Draft saves privately.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "caption": {
+                        "type": "string",
+                        "maxLength": 4000
+                      },
+                      "media": {
+                        "maxItems": 12,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        }
+                      },
+                      "reference": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "const": ""
+                          },
+                          {
+                            "type": "string",
+                            "maxLength": 500,
+                            "format": "uri"
+                          }
+                        ]
+                      },
+                      "consent": {
+                        "type": "boolean",
+                        "const": true
+                      },
+                      "action": {
+                        "type": "string",
+                        "const": "submit"
+                      }
+                    },
+                    "required": [
+                      "caption",
+                      "media",
+                      "reference",
+                      "consent",
+                      "action"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "retry",
+                          "cancel",
+                          "delete",
+                          "separate",
+                          "manual",
+                          "regenerate"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "id"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "const": "clarify"
+                      },
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "caption": {
+                        "type": "string",
+                        "maxLength": 4000
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "id",
+                      "caption"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "const": "draft"
+                      },
+                      "id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      },
+                      "slot": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 7
+                      },
+                      "media": {
+                        "maxItems": 12,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        }
+                      },
+                      "merge": {
+                        "type": "boolean"
+                      },
+                      "name": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "price": {
+                        "anyOf": [
+                          {
+                            "type": "integer",
+                            "exclusiveMinimum": 0,
+                            "maximum": 999999999999
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "description": {
+                        "type": "string",
+                        "maxLength": 1500
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "id",
+                      "slot",
+                      "media"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "pair",
+                          "confirm",
+                          "disconnect",
+                          "revoke"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "action"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
           }
         }
       }

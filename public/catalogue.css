@@ -409,3 +409,29 @@
     gap: 8px;
   }
 }
+#catalogue[data-view="/manage/imports"] {
+  max-width: 760px;
+}
+#catalogue .picker {
+  padding: 24px;
+  border: 2px dashed #8cae9e;
+  border-radius: 16px;
+  background: #effaf4;
+  color: #125541;
+  font-weight: 600;
+}
+#catalogue .picker input {
+  font-size: 13px;
+  width: 100%;
+  margin-top: 8px;
+}
+#catalogue[data-view="/manage/imports"] .stack {
+  min-width: 0;
+}
+#catalogue[data-view="/manage/imports"] [role="alert"]:empty {
+  display: none;
+}
+#catalogue[data-view="/manage/imports"] .soft {
+  padding: 6px;
+  border-radius: 8px;
+}

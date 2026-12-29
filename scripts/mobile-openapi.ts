@@ -1,3 +1,4 @@
+import { action, reply } from "../lib/imports/schema";
 import { cataloguePaths } from "../lib/catalogue/contracts";
 import { readFileSync, writeFileSync } from "node:fs";
 import SwaggerParser from "@apidevtools/swagger-parser";
@@ -113,6 +114,44 @@ for (const [operationId, r] of Object.entries(routes)) {
   };
 }
 paths["/catalogue"] = cataloguePaths();
+const shared = {
+  security: [{ merchantCookie: [] }],
+  responses: {
+    200: {
+      description: "Restricted import response",
+      content: { "application/json": { schema: json(reply) } },
+    },
+    default: { $ref: "#/components/responses/Failure" },
+  },
+};
+paths["/imports"] = {
+  get: {
+    ...shared,
+    operationId: "importHistory",
+    parameters: [
+      { name: "id", in: "query", schema: { type: "string", format: "uuid" } },
+    ],
+  },
+  post: {
+    ...shared,
+    operationId: "manageImport",
+    description:
+      "Tenant session and exact Origin. Submit starts processing. Draft saves privately.",
+    requestBody: {
+      required: true,
+      content: {
+        "application/json": { schema: json(action, "input") },
+        "multipart/form-data": {
+          schema: {
+            type: "object",
+            required: ["file"],
+            properties: { file: { type: "string", format: "binary" } },
+          },
+        },
+      },
+    },
+  },
+};
 const spec = {
   openapi: "3.1.0",
   info: {
@@ -144,4 +183,4 @@ if (process.argv.includes("--write")) writeFileSync(file, serialized);
 if (readFileSync(file, "utf8") !== serialized)
   throw Error("Run npm run mobile:generate");
 await SwaggerParser.validate(file);
-console.log("Validated", Object.keys(routes).length + 2, "mobile operations");
+console.log("Validated", Object.keys(routes).length + 4, "mobile operations");

@@ -1,3 +1,4 @@
+import { gate as importsEnabled } from "@/lib/imports/schema";
 import { uiCopy } from "@/lib/ui-i18n";
 import Link from "next/link";
 import { requirePermission } from "@/lib/auth";
@@ -126,6 +127,9 @@ export default async function Admin({
           <Link href="/admin/locations">{ui("Locations")}</Link>
           <Link href="/admin/attributes">{ui("Category fields")}</Link>
           <Link href="/admin/safety">{ui("Safety & staff")}</Link>
+          {importsEnabled() && (
+            <Link href="/admin/imports">Product assistance</Link>
+          )}
           <Link href="/admin/media">{ui("Media & checks")}</Link>
           <Link href="/admin/operations">{ui("Operations")}</Link>
         </nav>

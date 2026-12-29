@@ -194,7 +194,7 @@
   function dashboard() {
     const inv = view === inventory;
     render(`<div class="line title"><h1>${inv ? t("Inventory", "လက်ကျန်") : label("total")}</h1>${link(products + "/new", t("＋ New product", "＋ အသစ်ထည့်ရန်"), "primary")}</div>
-<div class="stats">${["total", "published", "draft", "sold", "low"].map((k) => btn("filter:" + k, `<b>${data.counts[k]}</b>${label(k)}`, params.filter === k ? "focus" : "")).join("")}</div>
+${root.dataset.imports==="true"&&!inv?link("/manage/imports",t("✦ Quick AI creation · Telegram","✦ AI ဖြင့်တင်ရန် · Telegram"),"primary"):""}<div class="stats">${["total", "published", "draft", "sold", "low"].map((k) => btn("filter:" + k, `<b>${data.counts[k]}</b>${label(k)}`, params.filter === k ? "focus" : "")).join("")}</div>
 ${filters()}<div class="line" id="bulk"></div>
 ${
   rows
@@ -596,11 +596,14 @@ ${section(t("Where to show", "ပြသမည့်နေရာ"), tick("web", t
         )
           return;
         const publish = a === "publish-save";
+        const imported = cur.source?.type === "import";
+        if(publish && imported && !confirm(t("I checked the name, price, media, variants, stock and sales channels. Publish now?", "အမည်၊ ဈေး၊ ပုံ၊ ရွေးချယ်စရာ၊ လက်ကျန်နဲ့ ပြသမည့်နေရာများ စစ်ပြီးပါပြီ။ တင်မလား။"))) return;
         const body = {
           action: "save",
           id: cur.id,
           revision: cur.revision,
           publish,
+          reviewed: imported && publish,
           product: {
             ...p,
             media: files.map((m) => m.id),

@@ -1,3 +1,4 @@
+import { gate } from "../imports/schema";
 import { escape as h, headers } from "../commerce/view";
 import { type Store, resolve, transaction } from "../commerce/stores";
 import { enabled } from "./model";
@@ -6,7 +7,7 @@ import { list } from "./read";
 import { currentUser } from "../auth";
 import type { NextRequest } from "next/server";
 export function panel(s: Store, view: string, lang: string, user = "") {
-  return `<link rel="stylesheet" href="/catalogue.css"><div id="catalogue" data-scope="${s.id}:${user}" data-shop="${h(s.display_name)}" data-view="${h(view)}" lang="${lang}" style="--brand:${s.accent}"></div><script src="/catalogue.js" defer></script>`;
+  return `<link rel="stylesheet" href="/catalogue.css"><div id="catalogue" data-imports="${gate()}" data-scope="${s.id}:${user}" data-shop="${h(s.display_name)}" data-view="${h(view)}" lang="${lang}" style="--brand:${s.accent}"></div><script src="${view === "/manage/imports" ? "/imports.js" : "/catalogue.js"}" defer></script>`;
 }
 export async function cataloguePage(req: NextRequest) {
   const deny = () => new Response("Unavailable", { status: 404, headers });
@@ -15,6 +16,7 @@ export async function cataloguePage(req: NextRequest) {
   if (!store) return deny();
   const path = req.nextUrl.pathname,
     privateView = path.startsWith("/manage/");
+  if (path === "/manage/imports" && !gate()) return deny();
   let title = store.display_name,
     meta = "",
     actor = "";

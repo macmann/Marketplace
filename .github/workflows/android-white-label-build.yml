@@ -2,7 +2,7 @@ name: Android development builder
 run-name: android-${{ inputs.request || 'ae94c166-4f18-4d1d-8476-54b1d03f10ec' }}
 on:
   push:
-    branches: [wl-06, wl-07, wl-07.1, wl-08]
+    branches: [wl-06, wl-07, wl-07.1, wl-08, wl-08.1]
     paths:
       - ".github/workflows/android-white-label-build.yml"
       - "lib/builds/**"
@@ -41,6 +41,8 @@ jobs:
       DATABASE_URL: postgres://postgres@127.0.0.1:5432/wl_test
       PLATFORM_ROOT_DOMAIN: localhost
       WHITE_LABEL_ENABLED: "true"
+      PRODUCT_IMPORTS_ENABLED: ${{ github.event_name == 'push' && github.ref == 'refs/heads/wl-08.1' && 'true' || 'false' }}
+      IMPORT_SIMULATION: "true"
       CATALOGUE_ENABLED: "true"
       UPLOAD_DIR: /tmp/catalogue-media
       MOBILE_API_ENABLED: "true"

@@ -39,13 +39,60 @@ try {
     return p;
   };
   if (process.argv.includes("--live")) {
-    await create();
+    if (process.env.PRODUCT_IMPORTS_ENABLED === "true") {
+      const { configure } = await import("../lib/imports/settings");
+      const { command, asset, history } = await import("../lib/imports/jobs");
+      const { processOne } = await import("../lib/imports/worker");
+      await configure(actor, { enabled: true, provider: "simulation" }, {});
+      const media = [(await asset(a, actor, await art(2))).id];
+      const { id } = await command(a, actor, {
+        action: "submit",
+        caption: "Rose Linen\n32,000 MMK",
+        media,
+        reference: "",
+        consent: true,
+      });
+      await processOne();
+      const { job } = await history(a, actor, id);
+      const suggestion = job.suggestions.items[0];
+      assert.equal(suggestion.price, 32000);
+      assert.equal(suggestion.name, "Rose Linen");
+      const { product } = await command(a, actor, {
+        action: "draft",
+        id,
+        slot: 0,
+        media,
+      });
+      const [draft] = (await list(a.id, "manage", { id: product })).products;
+      assert.equal(draft.status, "draft");
+      const publish = {
+        action: "save",
+        id: product,
+        revision: draft.revision,
+        publish: true,
+        product: {
+          name: suggestion.name,
+          price: suggestion.price,
+          media,
+          featured: true,
+          variants: [{ id: draft.variants[0].id, availability: "available" }],
+        },
+      };
+      await assert.rejects(call(publish));
+      await call({ ...publish, reviewed: true });
+      assert.equal(
+        (await list(a.id, "web", { id: product })).products[0].price,
+        32000,
+      );
+      console.log("Verified assisted draft and explicit review");
+    } else await create();
     console.log("Published Rose Linen");
   } else if (process.argv.includes("--change")) {
     const p = (await list(a.id, "manage", { q: "Rose Linen" })).products[0];
     await call({
       action: "save",
       id: p.id,
+      reviewed: true,
       revision: p.revision,
       publish: true,
       product: {
