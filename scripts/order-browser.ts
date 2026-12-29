@@ -72,7 +72,7 @@ try {
   await input("proof").setInputFiles("scripts/order-receipt.png");
   await input("note").fill("Demo receipt 001");
   await click("op:submitEvidence");
-  await p.getByText("submitEvidence", { exact: true }).waitFor();
+  await p.getByText("Evidence uploaded", { exact: true }).waitFor();
   await shot("09-evidence");
   await click("list");
   await p.locator('[data-act^="detail:"]').first().waitFor();

@@ -55,6 +55,57 @@
     reject: "Reject order",
     cancel: "Cancel order",
   };
+  if (my)
+    Object.assign(actionNames, {
+      accept: "အော်ဒါလက်ခံရန်",
+      approve: "ငွေရရှိကြောင်း အတည်ပြုရန်",
+      decline: "အထောက်အထား ငြင်းပယ်ရန်",
+      submitEvidence: "ငွေလွှဲပုံတင်ရန်",
+      prepare: "ပြင်ဆင်ရန်",
+      ready: "ယူရန်အသင့်",
+      dispatch: "ပို့ရန်",
+      deliver: "ပို့ပြီး",
+      collect: "ယူပြီး",
+      cash: "ငွေလက်ခံပြီး",
+      complete: "ပြီးစီးရန်",
+      fail: "ပို့မရပါ",
+      note: "ကိုယ်ပိုင်မှတ်ချက်",
+      request: "ပယ်ရန်တောင်းဆိုပါ",
+      return: "ပြန်လက်ခံရန်",
+      refund: "ငွေပြန်အမ်းပြီး",
+      reject: "အော်ဒါငြင်းရန်",
+      cancel: "အော်ဒါပယ်ရန်",
+    });
+  const labels = {
+    pending: t("Pending", "စောင့်ဆိုင်းဆဲ"),
+    confirmed: t("Confirmed", "အတည်ပြုပြီး"),
+    completed: t("Completed", "ပြီးစီးပြီ"),
+    cancelled: t("Cancelled", "ပယ်ဖျက်ပြီး"),
+    rejected: t("Rejected", "ငြင်းပယ်ပြီး"),
+    expired: t("Expired", "သက်တမ်းကုန်"),
+    unpaid: t("Unpaid", "မပေးရသေး"),
+    awaiting: t("Awaiting transfer", "ငွေလွှဲရန်"),
+    paid: t("Paid", "ငွေရပြီး"),
+    submitted: t("Evidence submitted", "ငွေလွှဲပုံတင်ပြီး"),
+    declined: t("Evidence declined", "ငွေလွှဲပုံငြင်းပယ်ပြီး"),
+    refundPending: t("Refund due", "ငွေပြန်အမ်းရန်"),
+    refunded: t("Refunded", "ငွေပြန်အမ်းပြီး"),
+    unfulfilled: t("Not started", "မစသေး"),
+    preparing: t("Preparing", "ပြင်ဆင်ဆဲ"),
+    dispatched: t("Dispatched", "ပို့ပြီး"),
+    delivered: t("Delivered", "ရောက်ရှိပြီး"),
+    ready: t("Ready for pickup", "ယူရန်အသင့်"),
+    collected: t("Collected", "ယူပြီး"),
+    failed: t("Failed delivery", "ပို့မရပါ"),
+    returned: t("Returned", "ပြန်ရောက်ပြီး"),
+    web: t("Website", "ဝဘ်ဆိုက်"),
+    app: "Android",
+    submit: t("Order placed", "အော်ဒါတင်ပြီး"),
+    submitEvidence: t("Evidence uploaded", "ငွေလွှဲပုံတင်ပြီး"),
+    approve: t("Payment verified", "ငွေရပြီး"),
+    request: t("Cancellation requested", "ပယ်ဖျက်ရန် တောင်းထားသည်"),
+  };
+  const label = (k) => labels[k] || actionNames[k] || k;
   async function api(command, key = uid(), image) {
     const r = await fetch("/api/v1/orders", {
       method: "POST",
@@ -273,7 +324,7 @@
                 "KBZPay",
                 "cod",
                 "pickup",
-              ].map((id) => ({ id, name: id || "All" })),
+              ].map((id) => ({ id, name: label(id) || t("All", "အားလုံး") })),
               filters.filter,
             ) +
             button("search", t("Find", "ရှာရန်")),
@@ -293,7 +344,7 @@
             box(
               row(button("detail:" + o.id, o.ref, true) + h(o.name)) +
                 line(
-                  o.state + " · " + o.payment + " · " + o.fulfilment,
+                  [o.state, o.payment, o.fulfilment].map(label).join(" · "),
                   money(o.total),
                 ) +
                 `<small>${h(new Date(o.created).toLocaleString())} · ${h(o.source)}</small>`,
@@ -327,8 +378,8 @@
     draw(
       o.ref,
       box(
-        line(o.state, o.payment + " · " + o.fulfilment) +
-          line(o.source, new Date(o.created).toLocaleString()) +
+        line(label(o.state), label(o.payment) + " · " + label(o.fulfilment)) +
+          line(label(o.source), new Date(o.created).toLocaleString()) +
           (o.deadline
             ? h(
                 t("Due ", "နောက်ဆုံးရက် ") +
@@ -341,7 +392,7 @@
           `<h2>${h(p.name)}</h2>${h([p.bank, p.holder, p.account, p.instructions].filter(Boolean).join(" · "))}` +
             (p.qr ? `<img width=205 data-img="${p.qr}" alt="Payment QR">` : ""),
         ) +
-        `<div id=private>${box("<h2>" + t("Timeline", "မှတ်တမ်း") + "</h2>" + o.timeline.map((e) => line(e.action, new Date(e.created).toLocaleString()) + h(e.note) + (e.asset ? `<img style="max-width:100%" data-img="${e.asset}" alt="Evidence">` : "")).join(""))}</div><div id=controls>${box((o.actions.includes("submitEvidence") ? upload("proof") : "") + (o.actions.length ? field("note", merchant ? "Reason, tracking or note" : t("Transfer reference, time or note", "ငွေလွှဲမှတ်ချက်")) : "") + row(o.actions.map((a) => button("op:" + a, actionNames[a], !["reject", "cancel", "decline", "note", "return"].includes(a))).join("")) + row(button("detail:" + id, t("Refresh", "ပြန်ယူရန်")) + (merchant ? button("print", "Packing slip") : button("reorder", t("Order again", "ထပ်ဝယ်ရန်")))))}</div>`,
+        `<div id=private>${box("<h2>" + t("Timeline", "မှတ်တမ်း") + "</h2>" + o.timeline.map((e) => line(label(e.action), new Date(e.created).toLocaleString()) + h(e.note) + (e.asset ? `<img style="max-width:100%" data-img="${e.asset}" alt="Evidence">` : "")).join(""))}</div><div id=controls>${box((o.actions.includes("submitEvidence") ? upload("proof") : "") + (o.actions.length ? field("note", merchant ? t("Reason, tracking or note", "အကြောင်းပြချက် သို့ မှတ်ချက်") : o.actions.includes("submitEvidence") ? t("Transfer reference, time or note", "ငွေလွှဲမှတ်ချက်") : t("Cancellation reason", "ပယ်ဖျက်ရန် အကြောင်းပြချက်")) : "") + row(o.actions.map((a) => button("op:" + a, actionNames[a], !["reject", "cancel", "decline", "note", "return"].includes(a))).join("")) + row(button("detail:" + id, t("Refresh", "ပြန်ယူရန်")) + (merchant ? button("print", "Packing slip") : button("reorder", t("Order again", "ထပ်ဝယ်ရန်")))))}</div>`,
     );
     for (const img of root.querySelectorAll("[data-img]"))
       img.src =
@@ -362,7 +413,20 @@
             render = (key) =>
               field(
                 prefix + key,
-                key,
+                {
+                  name: "Display name",
+                  holder: "Account holder",
+                  account: "Account ID",
+                  bank: "Bank",
+                  instructions: "Customer instructions",
+                  minutes: "Payment deadline in minutes",
+                  methods: "Delivery IDs, separated by commas · blank for all",
+                  fee: "Flat fee · MMK",
+                  free: "Free from · MMK (0 disables)",
+                  regions: "Regions, separated by commas",
+                  towns: "Townships, separated by commas",
+                  rates: 'Township fees · e.g. {"Hlaing":2000}',
+                }[key] || key,
                 Array.isArray(p[key])
                   ? p[key].join(",")
                   : key === "rates"
@@ -387,6 +451,7 @@
                   p.type,
                 ) +
                 tick(prefix + "evidence", "Request evidence", p.evidence) +
+                "<strong>Payment QR</strong>" +
                 upload(prefix + "qr")
               : tick(prefix + "pickup", "Pickup", p.pickup)
           }${fields.map(render).join("")}${i ? button("up:" + prefix, "↑ Move up") : ""}</details>`;
@@ -680,11 +745,14 @@
             "ဈေးပြောင်းထားသည်။ ပြန်စစ်ပါ။",
           ),
           unavailable: t("Check stock and quantity", "လက်ကျန်စစ်ပါ"),
-          login: "Sign in required",
-          location: "Check region, township and address",
+          login: t("Sign in required", "အကောင့်ဝင်ပါ"),
+          location: t("Check region, township and address", "နေရပ်လိပ်စာစစ်ပါ"),
           method: "Choose another payment or delivery method",
           pair: "Pair your Telegram chat first",
-          consent: "Please acknowledge sharing",
+          consent: t(
+            "Please acknowledge sharing",
+            "သဘောတူပါကြောင်း အမှန်ခြစ်ပေးပါ",
+          ),
           conflict: "Refresh to see the latest changes",
           denied: "Check sign-in and permissions",
         }[e.message] ||
