@@ -91,3 +91,12 @@ Automated evidence is separate in [WL-07.1 validation](wl-07.1/validation.md). T
 - Test a real private Telegram bot, multi-store switching, expired pairing, grouped photos, late messages, unavailable downloads, oversized files and reply correlation with test accounts. Revoke access while a job is pending.
 - Verify a proposed update after another editor changes the product. Confirm no automatic overwrite, stock activation, central consent or publication. Check small phones, continuity across network interruptions, physical video playback and a signed app upgrade.
 - Confirm retention sweeps preserve product and order assets. Review [the automation record](wl-08.1/validation.md) and [the cumulative configuration list](production-setup.md). These are later release checks, outside development acceptance.
+
+## WL-09 · Future staging and production checks
+
+Development evidence is in [validation](wl-09/validation.md) and the [gallery](wl-09/visual-gallery.md). The following release work does not require owner testing for this development branch.
+
+- Confirm merchant destinations, customer-facing Burmese terminology, policies, township pricing and delivery expectations with authorized staging data. Review receipts and tax language separately.
+- Exercise installed signed builds on small physical devices, large text, light and dark themes, backgrounding, image selection and upgrades. Verify private guest credentials survive compatible upgrades and remain isolated across applications.
+- Test the actual approved Telegram bot only with opted-in test recipients. Verify link authentication, worker restart, membership revocation and duplicate delivery handling.
+- Rehearse expiry, late transfers, manual refunds, retention, private backups, disaster recovery and feature shutdown while orders are active. Never infer payment from a screenshot.
