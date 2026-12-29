@@ -75,3 +75,11 @@ Use consented test assets and disposable customer accounts. Record environment, 
 - [ ] Review long Burmese text with a native speaker and check TalkBack, large text, narrow screens and real launcher/splash behavior across Android versions.
 
 Automated evidence is separate in [WL-07.1 validation](wl-07.1/validation.md). These items remain for the later acceptance cycle.
+
+## WL-08 deferred checks
+
+- Exercise camera, gallery, interruption, orientation, video seek and poster quality on physical low-memory Android phones. Check both locales, font scaling, screen readers, dark mode and constrained networks across all templates.
+- Time a familiar merchant adding a single product separately from upload time. Review Burmese names, availability wording, stock corrections, consent and conflict messages with an editor.
+- Test stable signed upgrades and private artwork over trusted HTTPS. Verify R2 denial of source objects and replay disablement, suspension and reactivation against staging ingress.
+- Check external previews on Facebook, TikTok, Messenger, Telegram and Viber. Third-party caches can retain previously shared previews.
+- Reconcile receipts, sales, damage and expiry against the ledger under representative store load. Review [automated evidence](wl-08/validation.md) before rollout. These checks are deferred beyond WL-08 development.

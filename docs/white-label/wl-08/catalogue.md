@@ -1,0 +1,9 @@
+# Product lifecycle and visibility
+
+The minimum published record has a name, positive integer MMK price and at least one processed asset. One available untracked option is implicit. Each option has its own UUID. Optional fields include private cost and SKU, original price, translated names, description, attributes, tags, category, ordered media, collections, featured position and source. Options carry structured values, label, price override, image, availability, low threshold and tracking mode. A product accepts 12 media references, 20 collections and 40 variants by default, with a hard variant ceiling of 100.
+
+Incomplete drafts remain private. Publish validates the record. Saving an already live item as a draft withdraws it as unpublished. There is one current version. Archive removes the item from customer queries and blocks editing until restored. Duplicate creates a separate draft. Use an existing ID and current revision for updates. A conflicting revision requires a reload before editing again.
+
+Web and app require an eligible active store, an approved published product and both corresponding channel switches. A sold item can remain visible. Central eligibility additionally requires store marketplace visibility, explicit owner consent, product opt-in and an enabled category. The internal market query evaluates these conditions on the same product ID. No central discovery UI or public cross-store endpoint is enabled. Approval defaults true in 019. A separate moderation workflow remains a rollout decision.
+
+Search and pagination happen on the server. Display order, recent, new and base price ordering are available. Option prices appear after selection. The detail route resolves the tenant and slug before generating sharing metadata. A dedicated app-only product can lack a usable public web link.
