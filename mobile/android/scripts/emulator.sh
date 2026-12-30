@@ -70,3 +70,8 @@ assert_screen "Try again"
 adb reverse tcp:3030 tcp:3030
 tap "Try again"
 assert_screen "Our collection is coming soon"
+if [[ "${CHECK_ABC_MARKET:-}" == true ]]; then
+  adb reverse tcp:3030 tcp:3031
+  launch abc
+  assert_screen "Orbit Phone"
+fi

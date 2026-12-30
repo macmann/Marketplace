@@ -126,6 +126,14 @@ jobs:
           path: mobile/android/build/artifacts/
           if-no-files-found: error
           retention-days: 14
+      - name: Prepare cross-channel product for the ABC emulator
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          export CATALOGUE_ENABLED=true MARKETPLACE_ENABLED=true UPLOAD_DIR=/tmp/abc-media
+          node --import tsx scripts/market-android.ts
+          HOSTNAME=127.0.0.1 PORT=3031 node .next/standalone/server.js >/tmp/mobile-market.log 2>&1 &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS -H "Host: localhost:3030" "http://127.0.0.1:3031/api/v1/catalogue?app=00000003-0000-4000-8000-000000000002&build=10" | grep -q "Orbit Phone"
+          echo "CHECK_ABC_MARKET=true" >> "$GITHUB_ENV"
       - name: Enable emulator acceleration
         if: github.event_name == 'workflow_dispatch'
         run: |
