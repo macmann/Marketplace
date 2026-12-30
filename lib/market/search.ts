@@ -1,3 +1,4 @@
+import {eligibleStore} from "../commerce/stores"
 import { query } from "../db";
 import { audience } from "../catalogue/read";
 import { flag } from "../orders/model";
@@ -18,29 +19,31 @@ export async function search(
   mode: "shops" | "products" = "products",
   ids?: string[],
   take = 20,
-) {
+):Promise<import("pg").QueryResultRow[]>{
   if (!flag("MARKETPLACE")) return [];
   const args: unknown[] = [];
   const bind = (a: unknown) => "$" + args.push(a);
-  const where = [eligible];
+  await query("select market_refresh(id) from market_index where due<=statement_timestamp() order by id limit 200")
+  const where = [`b.store_id in(select s.id ${eligibleStore} and d.is_primary and s.marketplace_visible and s.catalogue_opt_in is not null)`, "b.category in(select id from categories where enabled)","(b.due is null or b.due>statement_timestamp())"];
+  if(f.featured==="yes")where.push(mode==="shops"?"s.market_feature":"b.featured")
   const shops = mode === "shops";
   if (ids)
-    where.push((shops ? "s.id" : "p.id") + "=ANY(" + bind(ids) + "::uuid[])");
-  if (f.shop) where.push("s.slug=" + bind(f.shop));
+    where.push((shops ? "s.id" : "b.id") + "=ANY(" + bind(ids) + "::uuid[])");
+  if (f.shop) where.push("b.store_id=(select id from stores where slug=" + bind(f.shop)+")");
   if (f.category) {
     const cat = bind(f.category);
-    where.push("(p.category=" + cat + " OR c.parent_id=" + cat + ")");
+    where.push("(b.category=" + cat + " OR b.category in (select id from categories where parent_id=" + cat + "))");
   }
   if (f.region) where.push("l.id=" + bind(f.region));
   if (f.type) where.push("s.public_info->>'category'=" + bind(f.type));
   if (f.collection && z.uuid().safeParse(f.collection).success)
     where.push(
-      "exists(select from shop_collections sc where sc.store_id=s.id and sc.visible and sc.id=any(p.collections) and sc.id=" +
+      "exists(select from shop_collections sc where sc.store_id=b.store_id and sc.visible and exists(select from shop_products p where p.id=b.id and sc.id=any(p.collections)) and sc.id=" +
         bind(f.collection) +
         ")",
     );
   if (f.omit && z.uuid().safeParse(f.omit).success)
-    where.push("p.id<>" + bind(f.omit));
+    where.push("b.id<>" + bind(f.omit));
   if (f.method === "pickup" || f.method === "delivery")
     where.push(
       "exists(select from jsonb_array_elements(o.config->'delivery') d where d->>'enabled'='true' and d->>'pickup'=" +
@@ -48,7 +51,7 @@ export async function search(
         ")",
     );
   const q = normalize(String(f.q || "").slice(0, 80));
-  const label = shops ? "s.display_name" : "p.data->>'name'";
+  const label = shops ? "s.display_name" : "b.name";
   let rank = "";
   if (q) {
     for (const w of q.split(" ").slice(0, 10)) {
@@ -60,12 +63,12 @@ export async function search(
         continue;
       }
       const price = /^\d{3,12}$/.test(w)
-        ? " OR " + bind(w) + "::text=ANY(b.prices)"
+        ? " OR " + bind(w) + "::bigint=ANY(b.prices)"
         : "";
-      where.push(`(market_text(p.data)${match}
-       OR p.id IN (SELECT product FROM shop_variants WHERE active AND data->>'enabled'='true' AND market_text(data)${match})
-       OR p.store_id IN (SELECT id FROM stores WHERE translate(lower(normalize(display_name)),'၀၁၂၃၄၅၆၇၈၉','0123456789')${match})
-       OR p.category IN (SELECT id FROM categories WHERE lower(normalize(name_en||' '||name_my))${match})${price})`);
+      const fuzzy=f.fuzzy==="yes"&&w.length>=4?" OR lower(b.name) % "+bind(w):""
+      where.push(`(b.words${match}
+       OR b.store_id IN (SELECT id FROM stores WHERE translate(lower(normalize(display_name)),'၀၁၂၃၄၅၆၇၈၉','0123456789')${match})
+       OR b.category IN (SELECT id FROM categories WHERE lower(normalize(name_en||' '||name_my))${match})${price}${fuzzy})`);
     }
     if (
       !(shops
@@ -85,18 +88,18 @@ export async function search(
         "||'%') DESC,";
     }
   }
-  const base = `from shop_products p join stores s on s.id=p.store_id join categories c on c.id=p.category
+  const base = `from market_index b join stores s on s.id=b.store_id
  left join locations l on l.id=s.public_info->>'region' left join order_settings o on o.store_id=s.id`;
   const page = Math.min(5000, Math.max(0, parseInt(f.page || "0") || 0));
   const limit = " LIMIT " + (take + 1) + " OFFSET " + page * take;
   const common = `s.slug,s.display_name seller,s.id store,l.name_en region,l.name_my region_my,s.public_info->>'category' kind`;
   if (shops)
     return query(
-      `select ${common},s.description,s.logo IS NOT NULL has_logo,s.public_info->>'phone' phone,s.public_info->>'email' email,count(*)::int products ${base} where ${where.join(" AND ")} GROUP BY s.id,l.id ORDER BY ${f.sort === "alpha" ? "s.display_name" : rank + "s.catalogue_opt_in DESC"},s.id${limit}`,
+      `select ${common},s.description,s.logo IS NOT NULL has_logo,s.public_info->>'phone' phone,s.public_info->>'email' email,count(*)::int products ${base} where ${where.join(" AND ")} GROUP BY s.id,l.id ORDER BY ${f.sort === "alpha" ? "s.display_name" : rank + "s.market_feature DESC,s.catalogue_opt_in DESC"},s.id${limit}`,
       args,
     );
   if (f.offers === "yes")
-    where.push("(p.data->>'original')::bigint>b.high AND b.live");
+    where.push("exists(select from shop_products p where p.id=b.id and (p.data->>'original')::bigint>b.high) AND b.live");
   if (f.stock === "yes") where.push("b.live");
   if (f.stock === "sold") where.push("NOT b.live");
   const range = [
@@ -119,59 +122,20 @@ export async function search(
       : f.sort === "high"
         ? "b.low DESC"
         : f.sort === "recent"
-          ? "p.updated DESC"
+          ? "b.updated DESC"
           : f.sort === "popular"
-            ? "saves DESC,p.published DESC"
-            : (f.sort === "new" ? "" : rank) + "p.published DESC";
-  // Ordinary browsing only needs balances for the visible page. When price or
-  // stock determines membership we aggregate before pagination instead.
-  const aggregate =
-    f.sort === "low" ||
-    f.sort === "high" ||
-    f.stock === "yes" ||
-    f.stock === "sold" ||
-    f.offers === "yes" ||
-    range.length > 0 ||
-    q.split(" ").some((w) => /^\d{3,12}$/.test(w));
-  const saves =
-    "(select count(*) from market_marks mm where mm.kind='product' and mm.target=p.id and mm.principal like 'market:u:%')";
-  const matches = where.join(" AND ");
-  const options = `v.active and v.data->>'enabled'='true'`;
-  const values = (balance: string) =>
-    `v.id variant,coalesce(v.data->>'price',p.data->>'price')::bigint price,v.data->>'availability'<>'sold' and (v.data->>'tracked'='false' or ${balance}>0) ok`;
-  const balances = `select ${values("v.available")} from shop_balance v where v.product=p.id and ${options}`;
-  const summary = `select bool_or(ok) live,coalesce(min(price) filter(where ok),min(price)) low,coalesce(max(price) filter(where ok),max(price)) high,array_agg(price::text) filter(where ok) prices, array_agg(variant) filter(where ok) available_ids`;
-  // With no open reservation, available equals stock. Resolve every possible
-  // outstanding hold through the catalogue ledger in this same statement.
-  const globalSort = aggregate && !f.shop && !ids;
-  const stocks = globalSort
-    ? `join (
-  ${summary},product from (
-   select v.product,${values("coalesce(h.available,v.stock)")}
-   from shop_variants v join shop_products p on p.id=v.product
-   left join (
-     select active.variant,live.available from
-       (select distinct variant from shop_movements where expires>statement_timestamp()) active
-       join shop_balance live on live.id=active.variant
-   ) h on h.variant=v.id
-   where ${options} and p.status='published' and p.approved and (p.data->'channels'->>'market')::boolean
-  ) opts group by product
-  ) b on b.product=p.id`
-    : `join lateral (${summary} from (${balances}) opts) b on b.low is not null`;
-  const prefix = aggregate
-    ? ""
-    : `with page_ids as materialized (
-    select p.id,${f.sort === "popular" ? saves : "0"} saves ${base}
-    where ${matches} and exists(select from shop_variants v where v.product=p.id and ${options})
-    order by ${order},p.id${limit}
-  )`;
-  const scope = aggregate ? "" : " join page_ids pg on pg.id=p.id ";
-  return query(
-    `${prefix} select ${common},p.id,p.category,p.data->>'name' name,p.data->'translations' translations,p.media[1] asset,p.data->>'original' original,b.live,b.low,b.high,case when cardinality(b.available_ids)=1 then b.available_ids[1] end variant,
- ${aggregate ? saves : "pg.saves"} saves,
- ARRAY(select distinct case when dm->>'pickup'='true' then 'pickup' else 'delivery' end from jsonb_array_elements(o.config->'delivery') dm where dm->>'enabled'='true') methods
- ${base} ${scope} ${stocks}
- ${aggregate ? "where " + matches : ""} ORDER BY ${order},p.id${aggregate ? limit : ""}`,
-    args,
-  );
+            ? "saves DESC,b.published DESC"
+            : (f.sort === "new" ? "" : rank) + "b.published DESC";
+  const saves=f.sort==="popular"?"(select count(*) from market_marks mm where mm.kind='product' and mm.target=b.id and mm.principal like 'market:u:%')":"0"
+  const rows=await query(`with hits as materialized (
+    select b.id,${saves} saves ${f.region||f.method||f.type?base:"from market_index b"}
+    where ${where.join(" AND ")} order by ${order},b.id${limit})
+    select ${common},p.id,p.category,p.data->>'name' name,p.data->'translations' translations,p.media[1] asset,p.data->>'original' original,b.live,b.low,b.high,case when cardinality(b.available_ids)=1 then b.available_ids[1] end variant,hits.saves,
+    ARRAY(select distinct case when dm->>'pickup'='true' then 'pickup' else 'delivery' end from jsonb_array_elements(o.config->'delivery') dm where dm->>'enabled'='true') methods
+    ${base} join hits on hits.id=b.id join shop_products p on p.id=b.id and p.store_id=b.store_id
+    where ${eligible} order by ${order},b.id`,args)
+  if(!rows.length&&q.length>=4&&!page&&!f.fuzzy&&!ids&&!f.shop&&!/^\d+$/.test(q)){
+    return (await search({...f,fuzzy:"yes"},mode,ids,take)).map(r=>({...r,suggested:true}))
+  }
+  return rows
 }

@@ -8,7 +8,7 @@ export const audience = (channel: Channel) => {
   if (channel === "manage") return "TRUE";
   const published = `p.status='published' AND p.approved AND (p.data->'channels'->>'${channel}')::boolean`;
   if (channel === "market")
-    return `${published} AND p.store_id IN (SELECT s.id ${eligibleStore} AND d.is_primary AND s.marketplace_visible AND s.catalogue_opt_in IS NOT NULL)
+    return `${published} AND NOT p.market_hold AND p.store_id IN (SELECT s.id ${eligibleStore} AND d.is_primary AND s.marketplace_visible AND s.catalogue_opt_in IS NOT NULL)
  AND p.category IN (SELECT id FROM categories WHERE enabled)
  AND (p.store_id,p.media[1]) IN (SELECT store_id,id FROM shop_media)`;
   return `${published} AND EXISTS(SELECT 1 ${eligibleStore} AND s.id=p.store_id AND ${channel === "app" ? "s.catalogue_app" : "s.catalogue_web"})`;
