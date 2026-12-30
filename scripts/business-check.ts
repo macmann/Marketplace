@@ -75,7 +75,12 @@ try {
       .available;
   const sale = { action: "sale", method: "cash", confirmed: true };
   const line = { variant: m.variant, quantity: 2, expected: 35000 };
-  const manual = { name: "Handmade scarf", price: 180000, quantity: 1 };
+  const manual = {
+    notes: "For staff only",
+    name: "Handmade scarf",
+    price: 180000,
+    quantity: 1,
+  };
   const key = uid(),
     payload = { ...sale, lines: [line], tender: 100000 };
   const a = await call(payload, staff, key);
@@ -101,6 +106,16 @@ try {
     2,
   );
   const b = await call({ ...sale, lines: [manual] });
+  assert.equal(
+    (await call({ action: "history", id: b.id }))[0].annotations[0].note,
+    manual.notes,
+  );
+  assert(
+    !JSON.stringify(await call({ action: "receipt", id: b.id })).includes(
+      manual.notes,
+    ),
+  );
+  await assert.rejects(call({ action: "history", id: b.id }, staff), /denied/);
   const person = await call({
     action: "contact",
     name: "May Demo",
@@ -231,6 +246,11 @@ try {
   await assert.rejects(
     call({ action: "receipt", id: fb.id }, staff),
     /missing/,
+  );
+  assert.equal(
+    (await call({ action: "report", from: day, to: day, export: true }))
+      .expenseEntries[0].category,
+    "Packaging",
   );
   await grant("none", 1);
   await assert.rejects(call(payload, staff, key), /denied/);
@@ -372,6 +392,23 @@ try {
         )
       )[0].total,
     ),
+  );
+  await grant("cashier", 2);
+  await query("update store_memberships set status='SUSPENDED' where id=$1", [
+    v.id,
+  ]);
+  await query("update store_memberships set status='ACTIVE' where id=$1", [
+    v.id,
+  ]);
+  await assert.rejects(call(payload, staff), /denied/);
+  assert.equal(
+    (
+      await query(
+        "select count(*) from business_drafts where actor=$1 and store_id=$2",
+        [staff, s],
+      )
+    )[0].count,
+    "0",
   );
   process.env.POS_LITE_ENABLED = "false";
   await assert.rejects(call(payload), /disabled/);

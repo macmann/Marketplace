@@ -85,9 +85,34 @@ try {
   await field("tender").fill("100000");
   assert((await p.locator("#balance").innerText()).includes("30,000"));
   await shot("change");
+  // Commit on the server and drop the response before the browser sees it.
+  let committed = "";
+  await p.route("**/api/v1/business", async (route) => {
+    if (
+      route.request().method() !== "POST" ||
+      route.request().postDataJSON().action !== "sale"
+    )
+      return route.continue();
+    const result = await route.fetch();
+    assert(result.ok());
+    committed = (await result.json()).data.id;
+    await route.abort();
+  });
+  const failed = p.waitForEvent(
+    "requestfailed",
+    (req) => req.method() === "POST" && req.postDataJSON().action === "sale",
+  );
   await click("commit");
+  await failed;
+  await p.unroute("**/api/v1/business");
+  await p.reload();
+  await p.locator(".ticket").waitFor();
+  assert.equal(new URL(p.url()).searchParams.get("id"), committed);
   await p.locator(".ticket").waitFor();
   await shot("receipt");
+  await click("privateLog");
+  await p.locator("dialog[open]").waitFor();
+  await p.keyboard.press("Escape");
   await click("return");
   await shot("return");
   await field("exchange").check();

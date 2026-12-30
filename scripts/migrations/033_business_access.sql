@@ -5,8 +5,12 @@ CREATE OR REPLACE VIEW business_collections AS
  WHERE a.after_state->>'payment' IN ('paid','refunded') AND a.before_state->>'payment' IS DISTINCT FROM a.after_state->>'payment'
  AND a.action<>'lineReturn';
 
+-- Reclassify only the legacy digital label during this locked migration.
+ALTER TABLE business_payments DISABLE TRIGGER immutable_collection;
 UPDATE business_payments p SET method=c.method FROM business_collections c
 WHERE c.order_id=p.order_id AND c.revision=p.revision AND p.method IS DISTINCT FROM c.method;
+
+ALTER TABLE business_payments ENABLE TRIGGER immutable_collection;
 
 CREATE FUNCTION revoke_business_preset() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

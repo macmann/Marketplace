@@ -191,8 +191,8 @@ export async function business(
         ...person,
         ...stats,
         orders: await rows(
-          "select o.id,ref,state,created,snapshot->>'total' total from shop_orders o join business_sales b on o.id=b.order_id where b.store_id=$1 and b.contact=$2 order by created desc limit 21 offset $3",
-          [s, c.id, page],
+          "select o.id,ref,state,created,source,b.detail,b.actor=$4 owned,snapshot->>'total' total from shop_orders o join business_sales b on o.id=b.order_id where b.store_id=$1 and b.contact=$2 order by created desc limit 21 offset $3",
+          [s, c.id, page, user],
         ),
       };
     }
@@ -226,7 +226,13 @@ export async function business(
         check(can("export"), "denied");
         await audit(s, "business.export", key, { from: c.from, to: c.to });
       }
-      return report(ctx, c.from, c.to);
+      const summary = await report(ctx, c.from, c.to);
+      if (!c.export || !can("expenses")) return summary;
+      const expenseEntries = await rows(
+        "select e.day::text as day,e.category,e.description,e.amount,e.method,e.void,u.name as operator from business_expenses e join users u on u.id=e.actor where e.store_id=$1 and e.day between $2 and $3 order by e.day,e.id",
+        [s, c.from, c.to],
+      );
+      return { ...summary, expenseEntries };
     }
     if (c.action === "cash") return cashBook(ctx, c.day);
     if (c.action === "expenses") {
@@ -238,7 +244,12 @@ export async function business(
     }
     if (c.action === "history")
       return rows(
-        "select kind,previous,current_value,created,reason,actor from business_history where store_id=$1 and target=$2 order by created desc limit 50",
+        `select h.kind,h.previous,h.current_value,h.created,h.reason,h.actor,b.notes,
+ case when b.order_id is not null then (select jsonb_agg(jsonb_build_object('line',line,'note',private_note,'photo',photo)) from business_lines where order_id=b.order_id and (private_note is not null or photo is not null)) end as annotations,
+ r.quantity,r.restock,r.refund,r.line
+ from business_history h left join business_sales b on h.store_id=b.store_id and h.target=b.order_id and h.kind in ('sale','order')
+ left join business_returns r on h.store_id=r.store_id and h.operation=r.operation
+ where h.store_id=$1 and h.target=$2 order by h.created desc limit 50`,
         [s, c.id],
       );
     let before: unknown = null;
