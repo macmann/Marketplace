@@ -1,0 +1,80 @@
+name: Marketplace checkout
+on:
+  push:
+    branches: [wl-10, main]
+    paths:
+      - "app/shop/**"
+      - "app/shops/**"
+      - "app/api/market/**"
+      - "lib/market/**"
+      - "lib/orders/**"
+      - "lib/catalogue/**"
+      - "scripts/market-*.ts"
+      - "scripts/migrations/**"
+      - ".github/workflows/market.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  checkout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        ports: ["5432:5432"]
+        env:
+          POSTGRES_DB: wl_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    env:
+      DATABASE_URL: postgres://postgres@127.0.0.1:5432/wl_test
+      REDIS_URL: redis://127.0.0.1:6379
+      PLATFORM_ROOT_DOMAIN: localhost
+      WHITE_LABEL_ENABLED: "true"
+      MARKETPLACE_ENABLED: "true"
+      MARKETPLACE_CHECKOUT_ENABLED: "true"
+      PRODUCT_IMPORTS_ENABLED: "true"
+      IMPORT_SIMULATION: "true"
+      CATALOGUE_ENABLED: "true"
+      CHECKOUT_ENABLED: "true"
+      ORDER_MANAGEMENT_ENABLED: "true"
+      PAYMENT_EVIDENCE_ENABLED: "true"
+      GUEST_CHECKOUT_ENABLED: "true"
+      UPLOAD_DIR: /tmp/catalogue-media
+      MOBILE_API_ENABLED: "true"
+      APP_URL: http://localhost:3030
+      MOBILE_API_ORIGIN: http://localhost:3030
+      PORT: "3030"
+      COOKIE_SECURE: "false"
+      BUILD_COMMIT: ${{ github.sha }}
+      BUILD_DIRECTORY: /tmp/market-builds
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Exercise recovery on two disposable shops
+        run: |
+          export FIXTURE_PASSWORD="$(openssl rand -hex 18)"
+          export IMPORT_SECRET_KEY="$(openssl rand -base64 32)"
+          npm run db:migrate
+          npm run db:migrate
+          npm run db:seed
+          node --import tsx scripts/store-fixtures.ts
+          node --import tsx scripts/android-demo.ts
+          node --import tsx scripts/order-fixtures.ts
+          node --import tsx scripts/order-check.ts --setup
+          node --import tsx scripts/market-check.ts
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Place and recover two orders in Chromium
+        run: |
+          npm start >/tmp/market-web.log 2>&1 &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://localhost:3030/api/ready
+          CHROMIUM_PATH="$(node --input-type=module -e "import {chromium} from '@playwright/test';console.log(chromium.executablePath())")" node --import tsx scripts/market-browser.ts

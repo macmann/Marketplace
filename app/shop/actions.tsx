@@ -189,3 +189,33 @@ export function Buy({
     </div>
   );
 }
+export function QuickAdd({
+  id,
+  variant,
+  my,
+}: {
+  id: string;
+  variant: string;
+  my: boolean;
+}) {
+  const [state, set] = useState(""),
+    t = translate(my);
+  return (
+    <button
+      disabled={state === "busy"}
+      onClick={async () => {
+        set("busy");
+        try {
+          await api({ action: "add", product: id, variant, quantity: 1 });
+          location.assign("/shop/cart");
+        } catch {
+          set("failed");
+        }
+      }}
+    >
+      {state === "failed"
+        ? t("Check availability", "လက်ကျန်စစ်ပါ")
+        : t("Add to cart", "ဈေးခြင်းထဲထည့်ရန်")}
+    </button>
+  );
+}

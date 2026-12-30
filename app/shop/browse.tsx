@@ -8,7 +8,7 @@ import { recordMetric } from "@/lib/metrics";
 import { eligible, image, search, type Filter } from "@/lib/market/search";
 import { principals } from "@/lib/market/session";
 import { labels } from "@/lib/market/checkout";
-import { Buy, Clear, Save } from "./actions";
+import { QuickAdd, Buy, Clear, Save } from "./actions";
 import Checkout from "./checkout";
 type Rows = Awaited<ReturnType<typeof search>>;
 type Row = Rows[number];
@@ -73,7 +73,8 @@ function Grid({
               {!p.live ? (
                 <span>{t("Sold out", "ကုန်ပြီ")}</span>
               ) : (
-                Number(p.original) > Number(p.high) && (
+                Number(p.original) > Number(p.high) &&
+                Math.floor(100 * (1 - p.high / p.original)) > 0 && (
                   <span>−{Math.floor(100 * (1 - p.high / p.original))}%</span>
                 )
               )}
@@ -174,6 +175,16 @@ async function Saved({ my }: { my: boolean }) {
                     ) : (
                       t("Unavailable", "မရနိုင်ပါ")
                     )}{" "}
+                    {!shops &&
+                      checkout() &&
+                      r?.live &&
+                      (r.variant ? (
+                        <QuickAdd id={id} variant={r.variant} my={my} />
+                      ) : (
+                        <a className="mz-tag" href={"/shop/" + id}>
+                          {t("Choose options", "ရွေးရန်")}
+                        </a>
+                      ))}
                     <Save kind={kind} target={id} saved my={my} removeOnly />
                   </div>
                 );
@@ -218,13 +229,15 @@ function Find({
     </div>
   );
 }
+import { homeSections } from "@/lib/market/home";
 export async function MarketHome({ my }: { my: boolean }) {
   if (!flag("MARKETPLACE")) return null;
   const t = copy(my);
-  const [rows, stores, cats] = await Promise.all([
+  const [rows, stores, cats, sections] = await Promise.all([
     search({ sort: "new" }, "products", undefined, 4),
     search({}, "shops", undefined, 3),
     categories(),
+    homeSections(),
   ]);
   return (
     <section className="mz wrap">
@@ -261,23 +274,54 @@ export async function MarketHome({ my }: { my: boolean }) {
         ))}
         <a href="/shop">{t("Browse all", "အားလုံးကြည့်ရန်")} →</a>
       </div>
-      {!!rows.length && (
-        <>
-          <div className="mz-row">
-            <h2>{t("New arrivals", "အသစ်ရောက်သည်")}</h2>
-            <a href="/shop?sort=new">{t("View all", "အားလုံးကြည့်ရန်")} →</a>
-          </div>
-          <Grid my={my} rows={rows.slice(0, 4)} />
-        </>
-      )}
-      {!!stores.length && (
-        <>
-          <div className="mz-row">
-            <h2>{t("Meet the shops", "ဆိုင်များ")}</h2>
-            <a href="/shops">{t("All shops", "ဆိုင်အားလုံး")} →</a>
-          </div>
-          <Grid my={my} rows={stores.slice(0, 3)} shops />
-        </>
+      {await Promise.all(
+        sections.map(async (key) => {
+          if (key === "recent") return <Recent key={key} my={my} />;
+          if (key === "shops")
+            return stores.length ? (
+              <div key={key}>
+                <div className="mz-row">
+                  <h2>{t("Meet the shops", "ဆိုင်များ")}</h2>
+                  <a href="/shops">{t("All shops", "ဆိုင်အားလုံး")} →</a>
+                </div>
+                <Grid my={my} rows={stores.slice(0, 3)} shops />
+              </div>
+            ) : null;
+          const [title, sort] = (
+            {
+              arrivals: [t("New arrivals", "အသစ်ရောက်သည်"), "new"],
+              affordable: [t("Lowest prices", "ဈေးသက်သာ"), "low"],
+              popular: [t("Most saved", "အသိမ်းအများဆုံး"), "popular"],
+              updated: [t("Recently updated", "ပြင်ဆင်ထားသည်"), "recent"],
+              offers: [t("Special offers", "အထူးလျှော့ဈေး"), "offers"],
+            } as Record<string, string[]>
+          )[key];
+          const f =
+            sort === "offers" ? { offers: "yes" } : { sort, stock: "yes" };
+          const cards =
+            key === "arrivals"
+              ? rows
+              : (await search(f, "products", undefined, 4)).filter(
+                  (r) => key !== "popular" || Number(r.saves) > 0,
+                );
+          return cards.length ? (
+            <div key={key}>
+              <div className="mz-row">
+                <h2>{title}</h2>
+                <a
+                  href={
+                    sort === "offers"
+                      ? "/shop?offers=yes"
+                      : "/shop?sort=" + sort
+                  }
+                >
+                  {t("View all", "အားလုံးကြည့်ရန်")} →
+                </a>
+              </div>
+              <Grid rows={cards.slice(0, 4)} my={my} />
+            </div>
+          ) : null;
+        }),
       )}
       {!rows.length && (
         <p>
@@ -285,14 +329,13 @@ export async function MarketHome({ my }: { my: boolean }) {
           <a href="/open-store">{t("Open a store", "ဆိုင်ဖွင့်ရန်")} ↗</a>
         </p>
       )}
-      <Recent my={my} />
       <h2>{t("Buy & sell with neighbours", "အနီးအနားမှ အရောင်းအဝယ်")}</h2>
     </section>
   );
 }
 const categories = () =>
   query(
-    "select c.id,c.name_en,c.name_my from categories c where c.enabled and exists(select from shop_products p where p.category=c.id and " +
+    "select c.id,c.name_en,c.name_my from categories c where c.enabled and exists(select from shop_products p where (p.category=c.id or p.category in(select id from categories where parent_id=c.id)) and " +
       eligible +
       ") order by c.position",
   );
@@ -472,6 +515,12 @@ async function Directory({
         </div>
       )}
       <form action={path} className="mz-filter">
+        {f.offers === "yes" && (
+          <label>
+            <input defaultChecked type="checkbox" name="offers" value="yes" />
+            {t("Special offers", "အထူးလျှော့ဈေး")}
+          </label>
+        )}
         <Find action={path} f={f} my={my} shops={shops} />
         <div className="mz-fields">
           <select

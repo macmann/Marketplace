@@ -1,6 +1,10 @@
 import { developmentOnly } from "../lib/commerce/development";
 import { pool, query } from "../lib/db";
 import { execute, owner } from "../lib/market/checkout";
+import { list } from "../lib/catalogue/read";
+import { media } from "../lib/catalogue/media";
+import { run } from "../lib/orders/service";
+import { liveStore } from "../lib/mobile/configuration";
 import { search } from "../lib/market/search";
 import { randomUUID as uid } from "node:crypto";
 import assert from "node:assert/strict";
@@ -20,6 +24,13 @@ try {
   for (const q of ["အင်္ကျီ", "Golden Rose", "၄၂၀၀၀", "black-dress", "Samsung"])
     assert((await search({ q })).length, q);
   assert.equal((await search({}, "shops")).length, 2);
+  for (const sort of ["low", "high", "popular", "new", "recent"])
+    assert.equal((await search({ sort, q: "Samsung" })).length, 2);
+  assert.equal((await search({ sort: "alpha", q: "Nova" }, "shops")).length, 1);
+  assert.equal(
+    (await search({ q: "Blue", method: "pickup", stock: "yes" })).length,
+    1,
+  );
   const groups = [],
     items = [];
   for (const p of products) {
@@ -55,11 +66,51 @@ try {
   assert.equal(quote[0].fee, 2000);
   assert.equal(quote[1].fee, 0);
   const store = groups[1].store;
+  const direct = {
+    guest: buyer.guest,
+    channel: "web" as const,
+    merchant: false,
+    store: await liveStore(pool, store),
+  };
+  assert.equal((await run(direct, uid(), { action: "cart" })).items.length, 0);
+  assert(!JSON.stringify(quote).includes("DEMO-ONLY"));
+  assert(!JSON.stringify(await call({ action: "cart" })).includes("DEMO-ONLY"));
+  await assert.rejects(
+    call({ ...payload, groups: [payload.groups[0], payload.groups[0]] }),
+  );
+  await query(
+    "update order_settings set revision=revision+1 where store_id=$1",
+    [store],
+  );
+  await assert.rejects(call(payload), /changed/);
+  const fresh = await call({ action: "quote", ...data });
+  payload.groups[1].quote = fresh[1].quote;
+  await call({ action: "mark", kind: "product", target: items[1].product });
+  await call({ action: "mark", kind: "product", target: items[1].product });
+  assert.equal(
+    (
+      await query("select target from market_marks where principal=$1", [
+        owner(buyer),
+      ])
+    ).length,
+    1,
+  );
+
   await query("update stores set marketplace_visible=false where id=$1", [
     store,
   ]);
   try {
     assert.equal((await search()).length, 1);
+    assert.equal((await search({}, "products", [items[1].product])).length, 0);
+    await assert.rejects(media(store, products[1].asset, "market", "card"));
+    assert.equal(
+      (await list(store, "web", { id: items[1].product })).products.length,
+      1,
+    );
+    await assert.rejects(call({ action: "add", ...items[1] }));
+    assert(
+      !JSON.stringify(await call({ action: "cart" })).includes("Nova Phone"),
+    );
     await assert.rejects(call(payload));
     assert.equal((await call({ action: "cart" })).length, 2);
   } finally {
@@ -85,6 +136,38 @@ try {
     call(payload, key),
   ]);
   assert.equal(result.status, "success");
+  const [actor] = await query(
+    "select id from users where email='operator@wl.invalid'",
+  );
+  const inbox = await run(
+    { ...direct, merchant: true, user: actor.id },
+    uid(),
+    { action: "inbox", filter: "market" },
+  );
+  assert(
+    inbox.orders.some((o: { id: string }) =>
+      result.children.some((c: { id: string }) => c.id === o.id),
+    ),
+  );
+  const account = { user: actor.id, guest: uid() };
+  await execute(account, { action: "add", ...items[0] }, uid());
+  assert.equal(
+    (
+      await run(
+        {
+          ...direct,
+          store: await liveStore(pool, groups[0].store),
+          user: actor.id,
+        },
+        uid(),
+        { action: "cart" },
+      )
+    ).items.length,
+    0,
+  );
+  await execute(account, { action: "clear", store: groups[0].store }, uid());
+  await assert.rejects(execute(account, { action: "recover" }, key));
+
   assert.equal((await call({ action: "recover" }, key)).children.length, 2);
   assert.equal((await call({ action: "cart" })).length, 0);
   await assert.rejects(

@@ -1,3 +1,4 @@
+import { flag } from "@/lib/orders/model";
 import { MarketNav } from "./shop/browse";
 import "./shop/market.css";
 import type { Metadata, Viewport } from "next";
@@ -151,7 +152,9 @@ export default async function Layout({
             <Link href="/">
               ⌂<span>{t.home}</span>
             </Link>
-            <Link href="/account/favorites">
+            <Link
+              href={flag("MARKETPLACE") ? "/shop/saved" : "/account/favorites"}
+            >
               ♡<span>{t.saved}</span>
             </Link>
             <Link href="/sell">

@@ -52,6 +52,7 @@ type Quote = {
   contact: string;
 };
 type Child = {
+  seller?: string;
   id: string;
   ref: string;
   payment: string;
@@ -152,7 +153,7 @@ export default function Checkout({ my, buy, orders, operation }: Options) {
       wait(false);
     }
   }
-  async function load() {
+  async function load(preserve = false) {
     const rows: Group[] = await api({ action: "cart", buy });
     cart(rows);
     review([]);
@@ -171,6 +172,18 @@ export default function Checkout({ my, buy, orders, operation }: Options) {
           (g.guest && !g.config.guest)
         )
           return [];
+        if (preserve && groups.some((old) => old.store === g.store)) {
+          const existing = choices.find((c) => c.store === g.store);
+          if (!existing) return [];
+          const method = g.config.delivery.find(
+            (d) => d.id === existing.delivery,
+          );
+          if (
+            method &&
+            allowed(g, method).some((p) => p.id === existing.payment)
+          )
+            return [existing];
+        }
         const d = g.config.delivery.find((d) => allowed(g, d).length);
         return d
           ? [{ store: g.store, delivery: d.id, payment: allowed(g, d)[0].id }]
@@ -179,7 +192,15 @@ export default function Checkout({ my, buy, orders, operation }: Options) {
     );
   }
   async function recover(key: string, resume = false) {
-    const r = await api({ action: resume ? "resume" : "recover" }, key);
+    const r = await api({ action: resume ? "resume" : "recover" }, key).catch(
+      (e) => {
+        if (e.message === "missing" && key === lost) {
+          localStorage.removeItem(pending);
+          retry("");
+        }
+        throw e;
+      },
+    );
     report(r);
     detail(undefined);
     retry("");
@@ -193,7 +214,7 @@ export default function Checkout({ my, buy, orders, operation }: Options) {
         return;
       }
       retry(localStorage.getItem(pending) || "");
-      await load();
+      await load(true);
     });
   }, [page, operation, orders]);
   async function open(id: string) {
@@ -202,6 +223,10 @@ export default function Checkout({ my, buy, orders, operation }: Options) {
     detail(o);
     if (o.snapshot.payment.qr) image((await api({ action: "qr", id })).image);
   }
+  useEffect(() => {
+    if (result || quotes.length || error)
+      window.scrollTo({ top: 0, behavior: "instant" });
+  }, [result, quotes, focus, error]);
   const delivery = choices.some(
     (c) =>
       !groups
@@ -215,11 +240,12 @@ export default function Checkout({ my, buy, orders, operation }: Options) {
     groups: choices,
     buy,
   };
-  const heading = orders
-    ? t("My orders", "အော်ဒါများ")
-    : buy
-      ? t("Buy now", "ဝယ်မည်")
-      : t("Your cart", "ဈေးခြင်း");
+  const heading =
+    orders || result
+      ? t("My orders", "အော်ဒါများ")
+      : buy
+        ? t("Buy now", "ဝယ်မည်")
+        : t("Your cart", "ဈေးခြင်း");
   const summary = (q: Quote) => (
     <>
       <h2>{q.seller}</h2>
@@ -378,7 +404,7 @@ export default function Checkout({ my, buy, orders, operation }: Options) {
                 order(o)
               ) : (
                 <p key={i}>
-                  {t("Order not placed", "အော်ဒါမတင်ရသေးပါ")} ·{" "}
+                  {o.seller} · {t("Order not placed", "အော်ဒါမတင်ရသေးပါ")} ·{" "}
                   {o.error || "pending"}
                 </p>
               ),
@@ -439,6 +465,20 @@ export default function Checkout({ my, buy, orders, operation }: Options) {
                   localStorage.removeItem(pending);
                   retry("");
                 } catch (e) {
+                  if (
+                    e instanceof Error &&
+                    [
+                      "changed",
+                      "location",
+                      "unavailable",
+                      "method",
+                      "login",
+                    ].includes(e.message)
+                  ) {
+                    localStorage.removeItem(pending);
+                    retry("");
+                    await load(true);
+                  }
                   review([]);
                   throw e;
                 }
@@ -471,7 +511,7 @@ export default function Checkout({ my, buy, orders, operation }: Options) {
               <button type="button" onClick={() => review([])}>
                 {t("Edit", "ပြင်ရန်")}
               </button>
-              <button className="mz-cta">
+              <button disabled={!!lost} className="mz-cta">
                 {t("Confirm orders", "အော်ဒါတင်ရန်")}
               </button>
             </div>
@@ -535,7 +575,7 @@ export default function Checkout({ my, buy, orders, operation }: Options) {
                         onClick={() =>
                           task(async () => {
                             await api({ action: "clear", store: g.store });
-                            await load();
+                            await load(true);
                           })
                         }
                       >
@@ -557,6 +597,7 @@ export default function Checkout({ my, buy, orders, operation }: Options) {
                         <span>× {i.quantity}</span>
                       ) : (
                         <>
+                          <b>× {i.quantity}</b>
                           {[-1, 1, 0].map((n) => (
                             <button
                               type="button"
@@ -573,14 +614,14 @@ export default function Checkout({ my, buy, orders, operation }: Options) {
                                     store: g.store,
                                     quantity: n ? i.quantity + n : 0,
                                   });
-                                  await load();
+                                  await load(true);
                                 })
                               }
                             >
                               {n === 1
                                 ? "+"
                                 : n === -1
-                                  ? "− " + i.quantity
+                                  ? "−"
                                   : t("Remove", "ဖယ်ရန်")}
                             </button>
                           ))}

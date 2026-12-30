@@ -340,3 +340,35 @@ html[lang="my"] .mz :is(h1, h2) {
     object-fit: contain;
   }
 }
+@media (max-width: 700px) {
+  .mz-nav.wrap {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    white-space: normal;
+    text-align: center;
+    overflow: visible;
+    font-size: 13px;
+    border-bottom: 1px solid var(--line);
+    padding-block: 5px;
+  }
+  .mz-nav a {
+    padding: 9px 2px;
+    overflow-wrap: anywhere;
+    line-height: 1.55;
+  }
+  .mz-nav a:nth-child(5) {
+    margin-left: 0;
+  }
+  .mz-nav a:nth-child(6) {
+    background: var(--green);
+    color: white;
+    border-radius: 20px;
+  }
+  .mz-nav a:last-child {
+    grid-column: span 2;
+  }
+  .mz-fields select {
+    font-size: 14px;
+  }
+}

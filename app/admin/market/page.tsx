@@ -4,6 +4,20 @@ import { transaction } from "@/lib/commerce/stores";
 import { flag } from "@/lib/orders/model";
 import { notFound } from "next/navigation";
 import { revalidatePath } from "next/cache";
+import { homeSections, sections } from "@/lib/market/home";
+async function arrange(form: FormData) {
+  "use server";
+  const actor = await requireAdmin();
+  if (!flag("MARKETPLACE")) notFound();
+  const order = sections
+    .filter((k) => form.get(k))
+    .sort((a, b) => Number(form.get(a)) - Number(form.get(b)));
+  await transaction(actor.id, async (db, audit) => {
+    await db.query("update market_home set sections=$1,updated=now()", [order]);
+    await audit(null, "market.home", "sections", { order });
+  });
+  revalidatePath("/");
+}
 async function decide(form: FormData) {
   "use server";
   const actor = await requireAdmin();
@@ -26,6 +40,7 @@ export default async function Admin({
 }) {
   await requireAdmin();
   if (!flag("MARKETPLACE")) notFound();
+  const active = await homeSections();
   const q = String((await searchParams).q || "").slice(0, 100);
   const rows = await query(
     `select s.id,s.display_name,s.slug,s.marketplace_visible,s.catalogue_opt_in,s.status,
@@ -39,6 +54,32 @@ export default async function Admin({
         Owner consent and channel approval are both required. Orders include all
         states for the last 30 days.
       </p>
+      <details className="mz-panel">
+        <summary>Homepage sections</summary>
+        <form action={arrange}>
+          <p>
+            Choose positions from first to last. Popularity uses saves by
+            signed-in customers.
+          </p>
+          <div className="mz-fields">
+            {sections.map((k) => (
+              <label key={k}>
+                {k}
+                <select
+                  name={k}
+                  defaultValue={active.includes(k) ? active.indexOf(k) + 1 : ""}
+                >
+                  <option value="">Hidden</option>
+                  {sections.map((_, i) => (
+                    <option key={i}>{i + 1}</option>
+                  ))}
+                </select>
+              </label>
+            ))}
+          </div>
+          <button>Update homepage</button>
+        </form>
+      </details>
       <form>
         <input name="q" defaultValue={q} placeholder="Shop name or slug" />
         <button>Search</button>

@@ -7,14 +7,14 @@ developmentOnly();
 const dir = "docs/white-label/wl-10/images";
 await mkdir(dir, { recursive: true });
 const browser = await chromium.launch({
-  executablePath: "/usr/bin/chromium",
+  executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium",
   args: ["--no-sandbox"],
 });
 const p = await browser.newPage({
   viewport: { width: 390, height: 844 },
   baseURL: "http://localhost:3030",
 });
-p.setDefaultTimeout(7500);
+p.setDefaultTimeout(15000);
 const errors: string[] = [];
 p.on("pageerror", (e) => errors.push(e.message));
 p.on("response", (r) => {
@@ -87,9 +87,17 @@ try {
   await click("Confirm orders");
   await p.getByText(/Orders placed/).waitFor();
   await shot("receipts");
-  await click("Order details");
+  await nova.getByRole("button", { name: "Order details" }).click();
   await p.getByText("Refresh", { exact: true }).first().waitFor();
   await shot("detail");
+  await p
+    .locator("main input[type=file]")
+    .setInputFiles("scripts/order-demo.png");
+  await p
+    .getByText(/submitted/)
+    .first()
+    .waitFor();
+  await shot("evidence");
   await p.goto("/shop/orders");
   await p.locator(".mz-panel").first().click();
   await p.getByText(/Orders placed/).waitFor();

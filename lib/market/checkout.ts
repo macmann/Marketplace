@@ -3,7 +3,13 @@ import { z } from "zod";
 import { pool, query } from "../db";
 import { liveStore } from "../mobile/configuration";
 import { requireValue as check } from "../catalogue/model";
-import { command, flag, groupBaskets, type Config } from "../orders/model";
+import {
+  command,
+  customer,
+  flag,
+  groupBaskets,
+  type Config,
+} from "../orders/model";
 import { run, hash } from "../orders/service";
 import { eligible } from "./search";
 
@@ -13,12 +19,12 @@ export const owner = (b: Buyer) =>
 const id = z.uuid();
 const choice = z.strictObject({
   store: id,
-  delivery: z.string(),
-  payment: z.string(),
+  delivery: z.string().trim().min(1).max(500),
+  payment: z.string().trim().min(1).max(500),
   quote: z.string().optional(),
 });
 const request = z.object({
-  customer: z.unknown(),
+  customer,
   groups: z.array(choice).min(1).max(20),
   buy: z
     .strictObject({
@@ -31,6 +37,7 @@ const request = z.object({
 type Part = {
   store: string;
   key: string;
+  seller: string;
   input: Extract<z.infer<typeof command>, { action: "submit" }>;
 };
 const cleanError = (e: unknown) =>
@@ -105,8 +112,8 @@ async function carts(b: Buyer, buy?: z.infer<typeof request>["buy"]) {
     const cart = await run(ctx, randomUUID(), { action: "cart" });
     if (buy) {
       const [row] = await query(
-        `select p.data->>'name' name,v.data->>'label' label,coalesce(v.data->>'price',p.data->>'price')::bigint price from shop_products p join shop_balance v on v.product=p.id where p.id=$1 and v.id=$2 and ${eligible}`,
-        [buy.product, buy.variant],
+        `select p.data->>'name' name,v.data->>'label' label,v.data->>'availability'<>'sold' and (v.data->>'tracked'='false' or v.available>=$3) available,coalesce(v.data->>'price',p.data->>'price')::bigint price from shop_products p join shop_balance v on v.product=p.id where p.id=$1 and v.id=$2 and v.active and v.data->>'enabled'='true' and ${eligible}`,
+        [buy.product, buy.variant, buy.quantity],
       );
       check(row, "unavailable");
       cart.items = [
@@ -114,7 +121,7 @@ async function carts(b: Buyer, buy?: z.infer<typeof request>["buy"]) {
           ...buy,
           ...row,
           total: buy.quantity * Number(row.price),
-          available: true,
+          available: row.available,
         },
       ];
       cart.subtotal = cart.items[0].total;
@@ -181,6 +188,7 @@ async function review(b: Buyer, body: unknown, submit: boolean) {
     plan.push({
       store: g.store,
       key: randomUUID(),
+      seller: snapshot.seller,
       input: { ...input, action: "submit", quote, consent: true },
     });
   }
@@ -188,12 +196,12 @@ async function review(b: Buyer, body: unknown, submit: boolean) {
 }
 async function report(b: Buyer, operation: string) {
   const [parent] = await query(
-    "select id,plan from market_checkouts where principal=$1 and operation=$2",
+    "select id from market_checkouts where principal=$1 and operation=$2",
     [owner(b), operation],
   );
   check(parent, "missing");
   const children = await query(
-    `select o.id,o.ref,o.store_id store,o.state,o.payment,o.fulfilment,o.snapshot,a.error from market_checkouts c cross join lateral jsonb_array_elements(c.plan) x left join shop_orders o on o.group_id=c.id and o.store_id=(x->>'store')::uuid and o.principal=c.principal left join market_attempts a on a.checkout=c.id and a.store_id=(x->>'store')::uuid where c.id=$1`,
+    `select o.id,o.ref,x->>'seller' seller,x->>'store' store,o.state,o.payment,o.fulfilment,o.snapshot,case when o.id is null then a.error end error from market_checkouts c cross join lateral jsonb_array_elements(c.plan) x left join shop_orders o on o.group_id=c.id and o.store_id=(x->>'store')::uuid and o.principal=c.principal left join market_attempts a on a.checkout=c.id and a.store_id=(x->>'store')::uuid where c.id=$1`,
     [parent.id],
   );
   const done = children.filter((c) => c.id).length;
@@ -227,9 +235,17 @@ async function coordinate(
   let parent = await load();
   if (!resume) {
     check(body.consent === true);
-    const digest = hash(JSON.stringify(request.parse(body)));
+    const normalized = request.parse(body);
+    const digest = hash(
+      JSON.stringify({
+        ...normalized,
+        groups: [...normalized.groups].sort((a, b) =>
+          a.store.localeCompare(b.store),
+        ),
+      }),
+    );
     if (!parent) {
-      const { plan } = await review(b, body, true);
+      const { plan } = await review(b, normalized, true);
       await query(
         "insert into market_checkouts(principal,operation,digest,plan) values($1,$2,$3,$4) on conflict(principal,operation) do nothing",
         [principal, operation, digest, JSON.stringify(plan)],

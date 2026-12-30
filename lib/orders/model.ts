@@ -72,7 +72,7 @@ export const phone = (value: string) =>
     .replace(/[ ()-]/g, "")
     .replace(/^(?:\+?95|0095)0?/, "0");
 const number = text.transform(phone).pipe(z.string().regex(/^0[1-9]\d{5,11}$/));
-const customer = z.strictObject({
+export const customer = z.strictObject({
   name,
   phone: number,
   region: text,

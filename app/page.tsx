@@ -1,3 +1,4 @@
+import { flag } from "@/lib/orders/model";
 import { MarketHome } from "./shop/browse";
 import { uiCopy } from "@/lib/ui-i18n";
 import { recordMetric } from "@/lib/metrics";
@@ -40,70 +41,74 @@ export default async function Home({
   return (
     <>
       {!Object.keys(f).length && <MarketHome my={lang === "my"} />}
-      <section className="hero">
-        <div className="wrap hero-inner">
-          <div className="hero-copy">
-            <span className="eyebrow">
-              <span className="live-dot" />{" "}
-              {lang === "my"
-                ? "သင့်အနီးအနားမှ ဈေးကွက်"
-                : ui("YOUR NEIGHBOURHOOD MARKETPLACE")}
-            </span>
-            <h1>
-              {lang === "my" ? (
-                <>
-                  အနီးအနားမှာ
-                  <br />
-                  <em>ကောင်းတာလေးတွေ ရှိတယ်။</em>
-                </>
-              ) : (
-                <>
-                  {ui("Good things.")}
-                  <br />
-                  <em>{ui("Closer to home.")}</em>
-                </>
-              )}
-            </h1>
-            <p>{t.subtitle}</p>
-            <div className="hero-links">
-              <a className="button primary" href="#discover">
-                {t.browse} ↗
-              </a>
-              <Link className="quiet-link" href="/sell">
-                {t.sell} →
-              </Link>
+      {(!flag("MARKETPLACE") || Object.keys(f).length > 0) && (
+        <section className="hero">
+          <div className="wrap hero-inner">
+            <div className="hero-copy">
+              <span className="eyebrow">
+                <span className="live-dot" />{" "}
+                {lang === "my"
+                  ? "သင့်အနီးအနားမှ ဈေးကွက်"
+                  : ui("YOUR NEIGHBOURHOOD MARKETPLACE")}
+              </span>
+              <h1>
+                {lang === "my" ? (
+                  <>
+                    အနီးအနားမှာ
+                    <br />
+                    <em>ကောင်းတာလေးတွေ ရှိတယ်။</em>
+                  </>
+                ) : (
+                  <>
+                    {ui("Good things.")}
+                    <br />
+                    <em>{ui("Closer to home.")}</em>
+                  </>
+                )}
+              </h1>
+              <p>{t.subtitle}</p>
+              <div className="hero-links">
+                <a className="button primary" href="#discover">
+                  {t.browse} ↗
+                </a>
+                <Link className="quiet-link" href="/sell">
+                  {t.sell} →
+                </Link>
+              </div>
+              <div className="hero-note">
+                <span>↻</span> {t.tagline}
+              </div>
             </div>
-            <div className="hero-note">
-              <span>↻</span> {t.tagline}
+            <div className="hero-art" aria-hidden="true">
+              <div className="art-circle" />
+              <div className="art-caption">
+                {ui("A SECOND LIFE")}
+                <br />
+                <strong>{ui("A new favourite.")}</strong>
+              </div>
+              <div className="chair">
+                <div className="chair-back" />
+                <div className="chair-seat" />
+                <div className="chair-leg left" />
+                <div className="chair-leg right" />
+              </div>
+              <div className="plant">
+                <div className="leaf one" />
+                <div className="leaf two" />
+                <div className="leaf three" />
+                <div className="pot" />
+              </div>
+              <div className="art-tag">
+                <span>♡</span>{" "}
+                {lang === "my"
+                  ? "လက်ဆင့်ကမ်းမယ်"
+                  : ui("Pass something good on.")}
+              </div>
+              <span className="sparkle">✳</span>
             </div>
           </div>
-          <div className="hero-art" aria-hidden="true">
-            <div className="art-circle" />
-            <div className="art-caption">
-              {ui("A SECOND LIFE")}
-              <br />
-              <strong>{ui("A new favourite.")}</strong>
-            </div>
-            <div className="chair">
-              <div className="chair-back" />
-              <div className="chair-seat" />
-              <div className="chair-leg left" />
-              <div className="chair-leg right" />
-            </div>
-            <div className="plant">
-              <div className="leaf one" />
-              <div className="leaf two" />
-              <div className="leaf three" />
-              <div className="pot" />
-            </div>
-            <div className="art-tag">
-              <span>♡</span>{" "}
-              {lang === "my" ? "လက်ဆင့်ကမ်းမယ်" : ui("Pass something good on.")}
-            </div>
-            <span className="sparkle">✳</span>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
       <section className="wrap discovery" id="discover">
         <Filters filters={f} />
         <div className="section-heading">
