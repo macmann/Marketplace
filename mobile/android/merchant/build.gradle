@@ -1,0 +1,54 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
+    id 'org.jetbrains.kotlin.plugin.serialization'
+}
+def code = providers.gradleProperty('merchantCode').getOrElse('10').toInteger()
+def appUuid = providers.gradleProperty('merchantUuid').getOrElse('00000003-0000-4000-8000-000000000003')
+def origin = providers.gradleProperty('merchantOrigin').getOrElse('http://localhost:3030')
+if (!(origin ==~ /http:\/\/localhost:3030|https:\/\/[a-z0-9.-]+/)) throw new GradleException('Use localhost or a trusted HTTPS pilot API')
+if (!(appUuid ==~ /[0-9a-f-]{36}/)) throw new GradleException('Invalid application UUID')
+android {
+    namespace 'online.zaysine.merchant'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'online.zaysine.merchant'
+        minSdk 26
+        targetSdk 35
+        versionCode code
+        versionName '1.0.' + (code-10) + '-dev'
+        buildConfigField 'String','ORIGIN','"'+origin+'"'
+        buildConfigField 'String','APP_UUID','"'+appUuid+'"'
+    }
+    buildTypes { debug { applicationIdSuffix '.debug' } }
+    sourceSets.main.java.srcDir '../shared/secure'
+    buildFeatures { compose true; buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    testOptions.unitTests.includeAndroidResources = true
+    lint { abortOnError true }
+}
+androidComponents { beforeVariants(selector().withBuildType("release")) { it.enable = false } }
+dependencies {
+    implementation platform('androidx.compose:compose-bom:2025.04.01')
+    implementation 'androidx.activity:activity-compose:1.10.1'
+    implementation 'androidx.compose.material3:material3'
+    implementation 'androidx.compose.material:material-icons-core'
+    implementation 'androidx.lifecycle:lifecycle-runtime-compose:2.8.7'
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7'
+    implementation 'androidx.core:core-splashscreen:1.0.1'
+    implementation 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+    testImplementation 'androidx.compose.ui:ui-test-junit4'
+    debugImplementation 'androidx.compose.ui:ui-test-manifest'
+}
+
+tasks.withType(Test).configureEach {
+    maxHeapSize = '2g'
+    testLogging { events 'passed','failed','skipped'; exceptionFormat 'full' }
+    if (System.getenv('MERCHANT_LIVE') == 'true') outputs.upToDateWhen { false }
+}

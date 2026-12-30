@@ -7,3 +7,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = 'ZaySineCustomer'
 include ':app'
+include ':merchant'

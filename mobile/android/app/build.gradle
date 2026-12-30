@@ -73,6 +73,7 @@ android {
     testOptions.unitTests.includeAndroidResources = true
     testOptions.unitTests.all { systemProperty "robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2" }
     if (merchant) sourceSets.custom.res.srcDir generated + '/res'
+    sourceSets.main.java.srcDir '../shared/secure'
     sourceSets.test.resources.srcDir '../../../contracts/commerce/examples'
     lint { abortOnError true }
 }
