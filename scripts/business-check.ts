@@ -12,7 +12,7 @@ import { adjust } from "../lib/catalogue/inventory";
 import { execute as market } from "../lib/market/checkout";
 import { run } from "../lib/orders/service";
 import { report } from "../lib/market/analytics";
-import { command } from "../lib/orders/model";
+import { command, response } from "../lib/orders/model";
 developmentOnly();
 try {
   const store = (await resolve("xyz.localhost"))!,
@@ -148,13 +148,24 @@ try {
       .orders[0].id,
     fb.id,
   );
-  await call({
+  const inspected = response.parse(
+    await run(merchant, uid(), { action: "inspect", id: b.id }),
+  );
+  assert.partialDeepStrictEqual(inspected, {
+    snapshot: { items: [{ name: manual.name }] },
+  });
+  assert(!JSON.stringify(inspected).includes(manual.notes));
+  const prepaid = await call({
     ...order,
     method: "KBZPay",
     detail: "TikTok",
     confirmed: true,
     lines: [{ ...manual, price: 140000 }],
   });
+  const socialOrder = response.parse(
+    await run(merchant, uid(), { action: "inspect", id: prepaid.id }),
+  );
+  assert("payment" in socialOrder && socialOrder.payment === "paid");
   await call({
     action: "expense",
     day,

@@ -287,10 +287,27 @@ const snapshot = z
     seller: name,
   })
   .loose();
+// Staff-entered order details can include unlisted lines and bulk quantities.
+// Keep checkout inputs, cart responses and customer quotes catalogue-only.
+const inspectedSnapshot = snapshot.extend({
+  items: z.array(
+    z.union([
+      item.extend({ quantity: z.int().min(1).max(9999) }).loose(),
+      z
+        .object({
+          name,
+          price: z.int().positive(),
+          quantity: z.int().min(1).max(9999),
+          tracked: z.literal(false),
+        })
+        .loose(),
+    ]),
+  ),
+});
 export const response = z.union([
   orderRow
     .extend({
-      snapshot,
+      snapshot: inspectedSnapshot,
       revision: rev,
       actions: z.array(name),
       timeline: z.array(z.object({ action: name }).loose()),
