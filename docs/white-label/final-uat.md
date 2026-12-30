@@ -115,3 +115,11 @@ The automated [WL-10 suite](wl-10/validation.md) covers disposable merchant chec
 [Scenario matrix](wl-10.1/validation.md) · [Screenshots](wl-10.1/visual-gallery.md) · [Report reconciliation](wl-10.1/analytics.md)
 
 The automated pilot covers independent shop fulfilment, partial replay, isolated evidence, the final-unit race, mobile browsing and reporting. No product-owner test run is required. Production operators retain responsibility for actual domains, secret injection, legal retention windows, backup recovery and load sizing.
+
+## WL-11 · Automated acceptance and optional field checks
+
+See [A–U evidence](wl-11/validation.md), [operator guide](wl-11/merchant-guide.md) and [screenshots](wl-11/visual-gallery.md). The automated path uses disposable stores with test identities and simulated transports. No product-owner testing is required.
+
+- [ ] For staging rollout, verify grants, host isolation and language selection on representative devices. Check the lost-response scenario before retrying and keep transaction references for reconciliation.
+- [ ] Compare the two-unit receipt against a 70,000 MMK collection and 30,000 change. Check mixed baskets, prepaid and COD orders, expenses, partial returns, a damaged exchange and the 300,000 drawer example against independent fixtures.
+- [ ] Optional field evaluation covers Burmese terminology, local network conditions and the actual printer's margins. Keep production credentials and live payments outside the automated suite.

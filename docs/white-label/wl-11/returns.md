@@ -1,0 +1,7 @@
+# Discounts, returns and exchanges
+
+Owners and managers may override a unit price or apply a fixed MMK or integer percentage reduction with a reason. Item discounts precede order discounts. Percentages round down in MMK. Cumulative proportional allocation distributes the exact basket discount across lines in order. A discount cannot exceed its base and the final amount must be positive. Original unit price, applied price, allocated discount and total remain in the snapshot.
+
+Use Orders for ordinary cancellations and full returns. For a completed purchase use Return or exchange on the receipt. Select a line and quantity, enter the actual refund and method, give a reason and select restock only for saleable units. Use zero quantity for a money-only correction. Stock and money can be recorded separately. Line refunds are capped at the discounted merchandise amount. The ordinary full return is disabled once a line operation exists to avoid double restoration. Use the full-order path from the outset for a full refund including delivery.
+
+The service locks and checks the order revision, cumulative quantities and refunds. Only tracked items marked for restock create a return movement. Its operation key permits separate partial returns and makes retries safe. An exchange atomically links the return to a new paid sale. The size-change test credited 31,500 and charged 39,000, a 7,500 difference. The replacement reduced its own stock by one. The damaged original did not increase stock.
