@@ -1,0 +1,159 @@
+name: Android merchant
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "mobile/android/merchant/**"
+      - "mobile/android/shared/**"
+      - "mobile/android/scripts/*merchant*"
+      - "lib/mobile/merchant.ts"
+      - "app/api/v1/merchant/**"
+      - "scripts/merchant*.ts"
+      - ".github/workflows/merchant.yml"
+permissions:
+  contents: read
+concurrency:
+  group: merchant-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  merchant:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        ports: ["5432:5432"]
+        env:
+          POSTGRES_DB: wl_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    env:
+      DATABASE_URL: postgres://postgres@127.0.0.1:5432/wl_test
+      REDIS_URL: redis://127.0.0.1:6379
+      PLATFORM_ROOT_DOMAIN: localhost
+      WHITE_LABEL_ENABLED: "true"
+      MARKETPLACE_ENABLED: "true"
+      MARKET_ANALYTICS_ENABLED: "true"
+      POS_LITE_ENABLED: "true"
+      MARKETPLACE_CHECKOUT_ENABLED: "true"
+      PRODUCT_IMPORTS_ENABLED: "true"
+      IMPORT_SIMULATION: "true"
+      CATALOGUE_ENABLED: "true"
+      CHECKOUT_ENABLED: "true"
+      ORDER_MANAGEMENT_ENABLED: "true"
+      PAYMENT_EVIDENCE_ENABLED: "true"
+      GUEST_CHECKOUT_ENABLED: "true"
+      UPLOAD_DIR: /tmp/catalogue-media
+      MOBILE_API_ENABLED: "true"
+      APP_URL: http://localhost:3030
+      MOBILE_API_ORIGIN: http://localhost:3030
+      PORT: "3030"
+      COOKIE_SECURE: "false"
+      BUILD_COMMIT: ${{ github.sha }}
+      BUILD_DIRECTORY: /tmp/market-builds
+      MERCHANT_APP_ENABLED: "true"
+      MERCHANT_LIVE: "true"
+      TELEGRAM_INGEST_ENABLED: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools"
+      - uses: gradle/actions/wrapper-validation@v4
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Verify JDK, SDK and wrapper
+        run: |
+          java -version
+          test "$(javac -version | cut -d' ' -f2 | cut -d. -f1)" = 17
+          sdkmanager --version
+          sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+          mobile/android/gradlew --version
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci && npm run mobile:contracts
+      - name: Exercise recovery on two disposable shops
+        run: |
+          export FIXTURE_PASSWORD="$(openssl rand -hex 18)"
+          export IMPORT_SECRET_KEY="$(openssl rand -base64 32)"
+          echo "FIXTURE_PASSWORD=$FIXTURE_PASSWORD" >> "$GITHUB_ENV"
+          echo "IMPORT_SECRET_KEY=$IMPORT_SECRET_KEY" >> "$GITHUB_ENV"
+          npm run db:migrate
+          npm run db:migrate
+          npm run db:seed
+          node --import tsx scripts/store-fixtures.ts
+          node --import tsx scripts/mobile-fixtures.ts
+          node --import tsx scripts/android-demo.ts
+          node --import tsx scripts/order-fixtures.ts
+          node --import tsx scripts/order-check.ts --setup
+          ORDER_TELEGRAM_ENABLED=true node --import tsx scripts/market-check.ts
+          ORDER_TELEGRAM_ENABLED=true node --import tsx scripts/market-completion.ts
+          node --import tsx scripts/business-check.ts
+          node --import tsx scripts/business-switch.ts
+      - run: npm run build
+      - name: Live merchant contracts
+        run: |
+          HOSTNAME=127.0.0.1 node .next/standalone/server.js > "$RUNNER_TEMP/merchant.log" 2>&1 &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://localhost:3030/api/v1/health
+          node --import tsx scripts/merchant-check.ts
+      - name: Preload verified Robolectric API 35 runtime
+        run: |
+          set -euo pipefail
+          version=15-robolectric-12650502-i7
+          path="org/robolectric/android-all-instrumented/$version"
+          mkdir -p "$HOME/.m2/repository/$path"
+          cd "$HOME/.m2/repository/$path"
+          download_runtime() {
+            local file="android-all-instrumented-$version.$1" checksum="$2"
+            for repo in https://maven-central.storage-download.googleapis.com/maven2 https://repo.maven.apache.org/maven2; do
+              if curl --retry 2 -fsSL "$repo/$path/$file" -o "$file.part" &&
+                echo "$checksum  $file.part" | sha512sum -c -; then
+                mv "$file.part" "$file"
+                printf '%s' "$checksum" > "$file.sha512"
+                return 0
+              fi
+            done
+            return 1
+          }
+          download_runtime pom 2fd37e590a1cc4e661975041a53a307f27e01aa56a4f391325d6644a435d46ce194f1ee9f8acaf8dfd164f8a9fe9b86fe2a0045b515964a3e8d7f02042732c3c
+          download_runtime jar 87bdd0341838f5f630e1ff412ab29cb2f06e0f8cb7751f14679d11b4ee6084873001f8f6a8581ae6e139fa7c9a654b632412827430f984ebecc3c2588674f7e7
+      - name: Native tests, lint and signed development artifacts
+        working-directory: mobile/android
+        run: |
+          ./gradlew :merchant:testDebugUnitTest :merchant:assembleDebug :merchant:bundleDebug :merchant:lintDebug --continue
+          bash scripts/verify-merchant.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: merchant-dev-${{ github.sha }}
+          path: |
+            mobile/android/merchant/build/artifacts/
+            mobile/android/merchant/build/screens/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Build companion apps and upgrade
+        working-directory: mobile/android
+        run: ./gradlew :app:assembleXyzDebug :app:assembleAbcDebug :merchant:assembleDebug -PmerchantCode=11
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          disable-animations: true
+          script: bash mobile/android/scripts/merchant-emulator.sh
