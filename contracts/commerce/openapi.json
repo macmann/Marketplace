@@ -3279,6 +3279,30 @@
                     "properties": {
                       "action": {
                         "type": "string",
+                        "const": "transactions"
+                      },
+                      "page": {
+                        "default": 0,
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 5000
+                      },
+                      "q": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "action"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
                         "const": "receipt"
                       },
                       "id": {

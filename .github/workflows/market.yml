@@ -93,3 +93,4 @@ jobs:
           node --import tsx scripts/market-visibility.ts
           node --import tsx scripts/market-insights-browser.ts
           node --import tsx scripts/business-check.ts
+          node --import tsx scripts/business-browser.ts

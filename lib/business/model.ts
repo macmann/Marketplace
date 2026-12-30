@@ -100,6 +100,7 @@ export const command = z.discriminatedUnion("action", [
     revision,
     archived: z.boolean().default(false),
   }),
+  z.strictObject({ action: z.literal("transactions"), ...pagination }),
   z.strictObject({ action: z.literal("receipt"), id }),
   z.strictObject({
     action: z.literal("cost"),
@@ -190,6 +191,7 @@ export const rights: Record<string, string[]> = {
     "order",
     "search",
     "receipt",
+    "transactions",
     "draft",
     "contacts",
     "customer",

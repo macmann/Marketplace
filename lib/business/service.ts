@@ -74,7 +74,13 @@ export async function business(
         : [];
       return {
         store: s,
-        seller: store.display_name,
+        seller: current.display_name,
+        logo: (
+          await rows(
+            "select brand_revision from stores where id=$1 and logo is not null",
+            [s],
+          )
+        )[0]?.brand_revision,
         role,
         capabilities,
         stores,
@@ -122,6 +128,11 @@ export async function business(
         [s, c.category || "", q, page],
       );
     }
+    if (c.action === "transactions")
+      return rows(
+        `select o.id,o.ref,o.state,o.source,b.detail,o.snapshot->>'total' total from shop_orders o left join business_sales b on o.id=b.order_id where o.store_id=$1 and ($2 or b.actor=$3) and o.ref ilike $4 escape '!' order by o.created desc,o.id limit 21 offset $5`,
+        [s, can("return"), user, q, page],
+      );
     if (c.action === "receipt") {
       const [o] = await rows(
         `select o.id,ref,created,state,payment,fulfilment,revision,source,snapshot,b.tender,b.change_due,b.exchange from shop_orders o left join business_sales b on o.id=b.order_id where o.store_id=$1 and o.id=$2 and ($3 or b.actor=$4)`,
@@ -195,7 +206,7 @@ export async function business(
         if (c.body)
           await rows(
             "insert into business_drafts values($1,$2,$3,$4,now()) on conflict(store_id,actor,mode) do update set body=excluded.body,updated=now()",
-            [s, user, c.mode, JSON.stringify(c.body)],
+            [s, user, c.mode, JSON.stringify({ role, data: c.body })],
           );
         else
           await rows(
@@ -208,7 +219,7 @@ export async function business(
         "select body from business_drafts where store_id=$1 and actor=$2 and mode=$3 and updated>now()-interval '24 hours'",
         [s, user, c.mode],
       );
-      return { body: r?.body || "" };
+      return { body: r?.body?.role === role ? r.body.data : "" };
     }
     if (c.action === "report") {
       if (c.export) {
@@ -221,7 +232,7 @@ export async function business(
     if (c.action === "expenses") {
       dates(c.from, c.to);
       return rows(
-        "select *,day::text day from business_expenses where store_id=$1 and day between $2 and $3 order by day desc,id limit 21 offset $4",
+        "select *,day::text as day from business_expenses where store_id=$1 and day between $2 and $3 order by business_expenses.day desc,id limit 21 offset $4",
         [s, c.from, c.to, page],
       );
     }

@@ -213,12 +213,32 @@
         ),
       )
       .join("") || empty;
+  async function lookup() {
+    const rs = await api("transactions", {
+      page: searchPage,
+      q: value("reference"),
+    });
+    $("#matches").innerHTML =
+      recent(rs.slice(0, 20)) + pager(searchPage, rs.length);
+  }
   async function dashboard() {
     const full = path === "reports";
     const actions = can("sale")
       ? `<section class="hero row"><div id="headline"><small>${h(ctx.seller)}</small><h1>${t("Ready to sell", "အရောင်းစတင်ပါ")}</h1></div><div class="flex">${link("sales", "＋ " + labels.sales, "btn warm")}${link("new-order", labels["new-order"])}</div></section>`
       : "";
     main.innerHTML = `<div class=row><h1>${full ? labels.reports : t("Your business", "သင့်လုပ်ငန်း")}</h1>${can("report") ? range() : ""}</div>${actions}<div class=flex>${can("products") ? link("products/new", t("＋ Add product", "ပစ္စည်းထည့်ရန်")) + link("inventory", labels.inventory) + link("imports", t("Assisted import", "ပစ္စည်းတင်ရန်")) : ""}${can("fulfil") ? link("orders", labels.orders) : ""}${full && can("export") ? b("csv", "↓ CSV", "primary") : ""}${full && can("cost") ? link("insights", t("Channel analytics", "အရောင်းလမ်းကြောင်း")) : ""}</div><br><div id="stats"></div>`;
+    if (can("transactions") && !full) {
+      main.insertAdjacentHTML(
+        "beforeend",
+        box(
+          t("Find receipt", "ပြေစာရှာရန်"),
+          input("reference", t("Receipt reference", "ပြေစာနံပါတ်")) +
+            b("lookup", t("Search", "ရှာရန်")) +
+            "<div id=matches></div>",
+        ),
+      );
+      if (!can("report")) await lookup();
+    }
     if (!can("report")) return;
     const r = await api("report", span()),
       d = r.totals,
@@ -679,8 +699,8 @@
   async function receiptPage(id) {
     const r = (receipt = await api("receipt", { id })),
       s = r.snapshot;
-    main.innerHTML = `<section class=ticket><img alt="" src="/brand/logo"><h1>${h(s.seller)}</h1><b>${h(r.ref)}</b><small>${h(new Date(r.created).toLocaleString("en-GB", { timeZone: ctx.zone }))} · ${h(s.detail || r.source)}</small>${s.items.map((i, j) => row(h(i.name) + "<small>" + h(i.label) + " · " + i.quantity + " × " + money(i.price) + "</small>" + (!i.product && can("products") ? link("products/new?item=" + encodeURIComponent(i.name) + "&price=" + i.price, t("Create catalogue product", "ပစ္စည်းစာရင်းသွင်းရန်"), "plain") : ""), money(i.total))).join("")}${row(t("Discount", "လျှော့ငွေ"), money(s.discount))}${row(t("Delivery", "ပို့ခ"), money(s.fee))}${row(t("Total", "စုစုပေါင်း"), "<b class=big>" + money(s.total) + "</b>")}${row(h(s.method), money(r.collected))}${r.tender != null ? row(t("Cash received", "လက်ခံငွေ"), money(r.tender)) + row(t("Change", "ပြန်အမ်းရန်"), money(r.change_due)) : ""}${row(t("Outstanding", "ရရန်ရှိ"), money(["pending", "confirmed"].includes(r.state) ? Math.max(0, s.total - r.collected) : 0))}${+r.refunded ? row(t("Refunded", "အမ်းပြီးငွေ"), money(r.refunded)) : ""}<p>${h(s.message)}</p><small>${h(r.state)} · ${h(r.payment)} · ${h(r.fulfilment)}</small>
- <div class=no-print>${b("print", t("Print / Save PDF", "ပြေစာထုတ်ရန်"), "full")}${b("share", t("Share receipt", "မျှဝေရန်"), "full")}${link("sales", t("Next sale", "နောက်တစ်ခု"), "btn primary full")}${can("fulfil") ? link("orders/" + id, t("Open order", "အော်ဒါဖွင့်"), "btn full") : ""}${can("return") && r.state === "completed" && r.payment === "paid" ? b("return", t("Return or exchange", "ပြန်အပ် သို့ လဲရန်"), "full") : ""}${r.exchange ? link("receipt?id=" + r.exchange, t("Original receipt", "မူရင်းပြေစာ")) : ""}</div></section>`;
+    main.innerHTML = `<section class=ticket>${brand()}<h1>${h(s.seller)}</h1><b>${h(r.ref)}</b><small>${h(new Date(r.created).toLocaleString("en-GB", { timeZone: ctx.zone }))} · ${h(s.detail || r.source)}</small>${s.items.map((i, j) => row(h(i.name) + "<small>" + h(i.label) + " · " + i.quantity + " × " + money(i.price) + "</small>" + (!i.product && can("products") ? link("products/new?item=" + encodeURIComponent(i.name) + "&price=" + i.price, t("Create catalogue product", "ပစ္စည်းစာရင်းသွင်းရန်"), "plain") : ""), money(i.total))).join("")}${row(t("Discount", "လျှော့ငွေ"), money(s.discount))}${row(t("Delivery", "ပို့ခ"), money(s.fee))}${row(t("Total", "စုစုပေါင်း"), "<b class=big>" + money(s.total) + "</b>")}${row(h(s.method), money(r.collected))}${r.tender != null ? row(t("Cash received", "လက်ခံငွေ"), money(r.tender)) + row(t("Change", "ပြန်အမ်းရန်"), money(r.change_due)) : ""}${row(t("Outstanding", "ရရန်ရှိ"), money(["pending", "confirmed"].includes(r.state) ? Math.max(0, s.total - r.collected) : 0))}${+r.refunded ? row(t("Refunded", "အမ်းပြီးငွေ"), money(r.refunded)) : ""}<p>${h(s.message)}</p><small>${h(r.state)} · ${h(r.payment)} · ${h(r.fulfilment)}</small>
+ <div class=no-print>${b("print", t("Print / Save PDF", "ပြေစာထုတ်ရန်"), "full")}${b("share", t("Share receipt", "မျှဝေရန်"), "full")}${link("sales", t("Next sale", "နောက်တစ်ခု"), "btn primary full")}${can("fulfil") ? link("orders/" + id, t("Open order", "အော်ဒါဖွင့်"), "btn full") : ""}${can("return") && r.state === "completed" && ["paid", "refunded"].includes(r.payment) ? b("return", t("Return or exchange", "ပြန်အပ် သို့ လဲရန်"), "full") : ""}${r.exchange ? link("receipt?id=" + r.exchange, t("Original receipt", "မူရင်းပြေစာ")) : ""}</div></section>`;
   }
   async function returnForm() {
     const r = receipt;
@@ -793,9 +813,14 @@
       return;
     }
     if (a === "range") return dates("custom");
+    if (a === "lookup") {
+      searchPage = 0;
+      return lookup();
+    }
     if (a === "csv") return api("report", { ...span(), export: true });
     if (["next", "prev"].includes(a)) {
       searchPage += a === "next" ? 1 : -1;
+      if ($("#matches")) return lookup();
       return $("#people")
         ? contacts(!!editor())
         : editor()
@@ -886,6 +911,7 @@
       editor().scrollIntoView();
       return;
     } else if (a === "keep") {
+      if (!navigator.onLine) throw Error("offline");
       await persist();
       tell(t("Draft saved", "သိမ်းပြီး"));
       return;
@@ -1151,6 +1177,10 @@
   window.addEventListener("online", () => {
     if (editor() && !pending) schedule();
   });
+  const brand = () =>
+    ctx.logo
+      ? '<img src="/brand/logo?v=' + h(ctx.logo) + '" alt="">'
+      : '<span class="monogram">' + h(ctx.seller.slice(0, 1)) + "</span>";
   async function start() {
     ctx = await api("context");
     period = { kind: "today", from: ctx.today, to: ctx.today };
@@ -1167,7 +1197,7 @@
       ["staff", "staff"],
     ].filter(([, cap]) => !cap || can(cap));
     $("header").innerHTML =
-      `<div class=flex><img src="/brand/logo" alt=""><strong class=grow>${h(ctx.seller)}</strong>${b("lang", my ? "EN" : "မြန်မာ")}<a href="/manage?tab=home">${t("Settings", "ဆက်တင်")}</a></div><nav>${nav.map(([page]) => link(page, labels[page], page === path ? "current" : "")).join("")}</nav>`;
+      `<div class=flex>${brand()}<strong class=grow>${h(ctx.seller)}</strong>${b("lang", my ? "EN" : "မြန်မာ")}<a href="/manage?tab=home">${t("Settings", "ဆက်တင်")}</a></div><nav>${nav.map(([page]) => link(page, labels[page], page === path ? "current" : "")).join("")}</nav>`;
     $("nav .current")?.scrollIntoView({ block: "nearest", inline: "center" });
     await render();
     main.removeAttribute("aria-busy");

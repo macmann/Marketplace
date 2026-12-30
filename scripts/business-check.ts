@@ -224,6 +224,14 @@ try {
     "draft",
   );
   assert.equal((await call({ action: "draft", mode: "order" })).body, "");
+  assert.deepEqual(
+    (await call({ action: "transactions" }, staff)).map((r: any) => r.id),
+    [a.id],
+  );
+  await assert.rejects(
+    call({ action: "receipt", id: fb.id }, staff),
+    /missing/,
+  );
   await grant("none", 1);
   await assert.rejects(call(payload, staff, key), /denied/);
   const x = await call({

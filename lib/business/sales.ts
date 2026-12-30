@@ -281,7 +281,11 @@ export async function reverse(
     [s.id, c.id],
   );
   check(o && o.revision === c.revision, "conflict");
-  check(o.state === "completed" && o.payment === "paid", "transition");
+  check(
+    o.state === "completed" &&
+      (o.payment === "paid" || (o.payment === "refunded" && !c.refund)),
+    "transition",
+  );
   const i = o.snapshot.items[c.line];
   check(
     i &&
