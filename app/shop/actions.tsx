@@ -4,7 +4,17 @@ export const money = (n: number | string) =>
   Number(n).toLocaleString("en-US") + " MMK";
 export const translate = (my: boolean) => (en: string, bur: string) =>
   my ? bur : en;
-export async function api(body: object, key: string = crypto.randomUUID()) {
+// Serialize first visits so simultaneous saves and cart actions use one guest cookie.
+let queue = Promise.resolve();
+export function api(body: object, key: string = crypto.randomUUID()) {
+  const request = queue.then(() => send(body, key));
+  queue = request.then(
+    () => {},
+    () => {},
+  );
+  return request;
+}
+async function send(body: object, key: string) {
   const r = await fetch("/api/market", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

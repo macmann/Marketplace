@@ -92,19 +92,27 @@ export async function search(
   const common = `s.slug,s.display_name seller,s.id store,l.name_en region,l.name_my region_my,s.public_info->>'category' kind`;
   if (shops)
     return query(
-      `select ${common},s.description,count(*)::int products ${base} where ${where.join(" AND ")} GROUP BY s.id,l.id ORDER BY ${f.sort === "alpha" ? "s.display_name" : rank + "s.catalogue_opt_in DESC"},s.id${limit}`,
+      `select ${common},s.description,s.logo IS NOT NULL has_logo,s.public_info->>'phone' phone,s.public_info->>'email' email,count(*)::int products ${base} where ${where.join(" AND ")} GROUP BY s.id,l.id ORDER BY ${f.sort === "alpha" ? "s.display_name" : rank + "s.catalogue_opt_in DESC"},s.id${limit}`,
       args,
     );
   if (f.offers === "yes")
     where.push("(p.data->>'original')::bigint>b.high AND b.live");
   if (f.stock === "yes") where.push("b.live");
   if (f.stock === "sold") where.push("NOT b.live");
-  for (const [key, op] of [
+  const range = [
     ["min", ">="],
     ["max", "<="],
-  ])
-    if (f[key] && /^\d{1,12}$/.test(f[key]!))
-      where.push("b.low" + op + bind(f[key]));
+  ].flatMap(([key, op]) =>
+    f[key] && /^\d{1,12}$/.test(f[key]!)
+      ? ["amount::bigint" + op + bind(f[key])]
+      : [],
+  );
+  if (range.length)
+    where.push(
+      "exists(select from unnest(b.prices) amount where " +
+        range.join(" AND ") +
+        ")",
+    );
   const order =
     f.sort === "low"
       ? "b.low"
@@ -117,15 +125,39 @@ export async function search(
             : (f.sort === "new" ? "" : rank) + "p.published DESC";
   // Ordinary browsing only needs balances for the visible page. When price or
   // stock determines membership we aggregate before pagination instead.
-  const aggregate = where.some((w) => w.includes("b.")) || order.includes("b.");
+  const aggregate =
+    f.sort === "low" ||
+    f.sort === "high" ||
+    f.stock === "yes" ||
+    f.stock === "sold" ||
+    f.offers === "yes" ||
+    range.length > 0 ||
+    q.split(" ").some((w) => /^\d{3,12}$/.test(w));
   const saves =
     "(select count(*) from market_marks mm where mm.kind='product' and mm.target=p.id and mm.principal like 'market:u:%')";
   const matches = where.join(" AND ");
   const options = `v.active and v.data->>'enabled'='true'`;
-  const values = `v.id variant,coalesce(v.data->>'price',p.data->>'price')::bigint price,v.data->>'availability'<>'sold' and (v.data->>'tracked'='false' or v.available>0) ok`;
-  const balances = `select ${values} from shop_balance v where v.product=p.id and ${options}`;
+  const values = (balance: string) =>
+    `v.id variant,coalesce(v.data->>'price',p.data->>'price')::bigint price,v.data->>'availability'<>'sold' and (v.data->>'tracked'='false' or ${balance}>0) ok`;
+  const balances = `select ${values("v.available")} from shop_balance v where v.product=p.id and ${options}`;
   const summary = `select bool_or(ok) live,coalesce(min(price) filter(where ok),min(price)) low,coalesce(max(price) filter(where ok),max(price)) high,array_agg(price::text) filter(where ok) prices, array_agg(variant) filter(where ok) available_ids`;
-  const stocks = `join lateral (${summary} from (${balances}) opts) b on b.low is not null`;
+  // With no open reservation, available equals stock. Resolve every possible
+  // outstanding hold through the catalogue ledger in this same statement.
+  const globalSort = aggregate && !f.shop && !ids;
+  const stocks = globalSort
+    ? `join (
+  ${summary},product from (
+   select v.product,${values("coalesce(h.available,v.stock)")}
+   from shop_variants v join shop_products p on p.id=v.product
+   left join (
+     select active.variant,live.available from
+       (select distinct variant from shop_movements where expires>statement_timestamp()) active
+       join shop_balance live on live.id=active.variant
+   ) h on h.variant=v.id
+   where ${options} and p.status='published' and p.approved and (p.data->'channels'->>'market')::boolean
+  ) opts group by product
+  ) b on b.product=p.id`
+    : `join lateral (${summary} from (${balances}) opts) b on b.low is not null`;
   const prefix = aggregate
     ? ""
     : `with page_ids as materialized (

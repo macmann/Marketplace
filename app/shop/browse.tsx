@@ -53,7 +53,17 @@ function Grid({
       {rows.map((p) =>
         shops ? (
           <a className="mz-brand" key={p.store} href={"/shops/" + p.slug}>
-            <b>{p.seller.slice(0, 1)}</b>
+            {p.has_logo ? (
+              <img
+                loading="lazy"
+                src={image(p.store, "", "logo")}
+                alt=""
+                width="62"
+                height="62"
+              />
+            ) : (
+              <b>{Array.from(String(p.seller))[0]}</b>
+            )}
             <span>
               <strong>{p.seller}</strong>
               <small>
@@ -213,6 +223,7 @@ function Find({
     <div className="mz-find">
       <input
         type="search"
+        list="mz-suggestions"
         maxLength={80}
         aria-label={t("Search", "ရှာရန်")}
         name="q"
@@ -250,6 +261,14 @@ export async function MarketHome({ my }: { my: boolean }) {
           </h1>
           <form action="/shop">
             <Find my={my} action="/shop" />
+            <datalist id="mz-suggestions">
+              {cats.map((c) => (
+                <option key={c.id}>{my ? c.name_my : c.name_en}</option>
+              ))}
+              {stores.map((s) => (
+                <option key={s.store}>{s.seller}</option>
+              ))}
+            </datalist>
           </form>
         </div>
         {rows.length > 0 && (
@@ -494,7 +513,15 @@ async function Directory({
       </h1>
       {merchant && (
         <div className="mz-panel">
+          {merchant.has_logo && (
+            <img src={image(merchant.store, "", "logo")} alt="" width="86" />
+          )}
           <p>{merchant.description}</p>
+          {(merchant.phone || merchant.email) && (
+            <p>
+              {[merchant.phone, merchant.email].filter(Boolean).join(" · ")}
+            </p>
+          )}
           <small>
             {[merchant.kind, my ? merchant.region_my : merchant.region]
               .filter(Boolean)
@@ -508,7 +535,16 @@ async function Directory({
               saved={(await marks("store")).includes(merchant.store)}
               kind="store"
             />
-            <a href={"https://" + merchant.hostname}>
+            <a
+              href={
+                merchant.hostname?.endsWith(".localhost")
+                  ? "http://" +
+                    merchant.hostname +
+                    ":" +
+                    new URL(process.env.APP_URL || "http://localhost:3000").port
+                  : "https://" + merchant.hostname
+              }
+            >
               {t("Visit dedicated store", "ဆိုင်သို့သွားရန်")} ↗
             </a>
           </div>
@@ -521,6 +557,16 @@ async function Directory({
             {t("Special offers", "အထူးလျှော့ဈေး")}
           </label>
         )}
+        <datalist id="mz-suggestions">
+          {!shops &&
+            cats.map((c) => (
+              <option key={c.id}>{my ? c.name_my : c.name_en}</option>
+            ))}
+          {!profile &&
+            stores
+              .slice(0, 40)
+              .map((s) => <option key={s.slug}>{s.display_name}</option>)}
+        </datalist>
         <Find action={path} f={f} my={my} shops={shops} />
         <div className="mz-fields">
           <select

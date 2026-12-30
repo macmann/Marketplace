@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import sharp from "sharp";
+import { eligible } from "@/lib/market/search";
 import { media } from "@/lib/catalogue/media";
 import { classify } from "@/lib/commerce/host";
 import { currentUser, rateLimit } from "@/lib/auth";
@@ -27,6 +28,22 @@ export async function GET(req: NextRequest) {
   try {
     gate(req);
     const { store, asset, size } = Object.fromEntries(req.nextUrl.searchParams);
+    if (size === "logo") {
+      const [shop] = await query(
+        "select logo from stores st where st.id=$1 and logo is not null and exists(select from shop_products p where p.store_id=st.id and " +
+          eligible +
+          ")",
+        [z.uuid().parse(store)],
+      );
+      check(shop, "missing");
+      const thumb = await sharp(shop.logo)
+        .resize(144, 144, { fit: "inside", withoutEnlargement: true })
+        .webp()
+        .toBuffer();
+      return new Response(new Uint8Array(thumb), {
+        headers: { ...headers, "Content-Type": "image/webp" },
+      });
+    }
     const data = await media(z.uuid().parse(store), asset, "market", size);
     return new Response(new Uint8Array(data), {
       headers: {

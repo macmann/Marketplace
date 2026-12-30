@@ -372,3 +372,9 @@ html[lang="my"] .mz :is(h1, h2) {
     font-size: 14px;
   }
 }
+
+.mz-brand img {
+  border-radius: 50%;
+  object-fit: contain;
+  background: white;
+}

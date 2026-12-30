@@ -1,6 +1,8 @@
 import { developmentOnly } from "../lib/commerce/development";
 import { pool, query } from "../lib/db";
 import { execute, owner } from "../lib/market/checkout";
+import { adjust } from "../lib/catalogue/inventory";
+import { transaction } from "../lib/commerce/stores";
 import { list } from "../lib/catalogue/read";
 import { media } from "../lib/catalogue/media";
 import { run } from "../lib/orders/service";
@@ -31,6 +33,44 @@ try {
     (await search({ q: "Blue", method: "pickup", stock: "yes" })).length,
     1,
   );
+  const [admin] = await query(
+    "select id from users where email='operator@wl.invalid'",
+  );
+  const [cheapest] = await query(
+    "select id,available from shop_balance where product=$1 and active order by (data->>'price')::bigint limit 1",
+    [products[1].id],
+  );
+  const lock = {
+    variant: cheapest.id,
+    quantity: cheapest.available,
+    reason: "test held variant",
+  };
+  const hold = await transaction(admin.id, (db) =>
+    adjust(db, products[1].store, admin.id, { ...lock, kind: "reserve" }),
+  );
+  try {
+    for (const f of [{ sort: "low" }, { stock: "yes" }, { shop: "novatech" }]) {
+      const product = (await search(f)).find((r) => r.id === products[1].id);
+      assert.equal(Number(product?.low), 570000);
+    }
+    assert.equal((await search({ q: "490000" })).length, 0);
+    const [basket] = await call({
+      action: "cart",
+      buy: { product: products[1].id, variant: cheapest.id, quantity: 1 },
+    });
+    assert.equal(basket.items[0].available, false);
+  } finally {
+    await transaction(admin.id, (db) =>
+      adjust(db, products[1].store, admin.id, {
+        ...lock,
+        kind: "release",
+        reservation: hold.id,
+      }),
+    );
+  }
+  assert.equal(Number((await search({ sort: "low" }))[1].low), 490000);
+  assert.equal((await search({ min: "540000", max: "570000" })).length, 1);
+  assert.equal((await search({ min: "500000", max: "550000" })).length, 0);
   const groups = [],
     items = [];
   for (const p of products) {
@@ -118,6 +158,14 @@ try {
       store,
     ]);
   }
+  const rose = await liveStore(pool, groups[0].store);
+  if (process.env.ORDER_TELEGRAM_ENABLED === "true") {
+    await run(
+      { ...direct, store: rose, merchant: true, user: admin.id },
+      uid(),
+      { action: "alerts", events: ["new"], lang: "en" },
+    );
+  }
   const key = uid();
   await query(
     `create function test_interrupt_market() returns trigger language plpgsql as $$begin if NEW.source='market' and NEW.principal='market:g:${buyer.guest}' and NEW.store_id='${store}' then raise exception 'test interruption';end if;return new;end$$;create trigger test_interrupt_market before insert on shop_orders for each row execute function test_interrupt_market()`,
@@ -136,6 +184,14 @@ try {
     call(payload, key),
   ]);
   assert.equal(result.status, "success");
+  if (process.env.ORDER_TELEGRAM_ENABLED === "true") {
+    const alerts = await query(
+      "select x.store_id from order_outbox x join shop_orders o on o.id=x.order_id where o.principal=$1 and x.event='new'",
+      [owner(buyer)],
+    );
+    assert.equal(alerts.length, 1);
+    assert.equal(alerts[0].store_id, rose.id);
+  }
   const [actor] = await query(
     "select id from users where email='operator@wl.invalid'",
   );
@@ -150,6 +206,25 @@ try {
     ),
   );
   const account = { user: actor.id, guest: uid() };
+  const groupOrder = result.children.find(
+    (c: { store: string }) => c.store === store,
+  );
+  await run({ ...direct, merchant: true, user: actor.id }, uid(), {
+    action: "change",
+    operation: "accept",
+    id: groupOrder.id,
+    revision: 1,
+  });
+  const recovered = await call({ action: "recover" }, key);
+  assert.equal(
+    recovered.children.find((c: { store: string }) => c.store === store).state,
+    "confirmed",
+  );
+  assert.equal(
+    recovered.children.find((c: { store: string }) => c.store === rose.id)
+      .state,
+    "pending",
+  );
   await execute(account, { action: "add", ...items[0] }, uid());
   assert.equal(
     (
