@@ -1,3 +1,9 @@
+import {
+  nativeRequests,
+  nativeResults,
+  nativeDomain,
+} from "../lib/mobile/merchant";
+import { generate } from "./merchant-models";
 import { command as business } from "../lib/business/model";
 import { request, response } from "../lib/orders/model";
 import { action, reply } from "../lib/imports/schema";
@@ -115,6 +121,71 @@ for (const [operationId, r] of Object.entries(routes)) {
     },
   };
 }
+generate(models);
+const resultMap = Object.fromEntries(
+  Object.entries(nativeResults).map(([k, v]) => {
+    const name = "Merchant." + k;
+    models[name] = json(v);
+    return [k, { $ref: "#/components/schemas/" + name }];
+  }),
+);
+paths["/merchant/command"] = {
+  post: {
+    operationId: "nativeMerchantCommand",
+    security: [{ bearerAuth: [] }],
+    description:
+      "Merchant Android bearer session only. The service header selects a command family. File uploads use raw media. Integer MMK. Response map by service.action.",
+    parameters: Object.entries({
+      "X-Application-Id": json(id),
+      "X-Native-Build": { type: "integer", minimum: 1 },
+      "X-Merchant-Store": json(id),
+      "X-Merchant-Account": json(id),
+      "Idempotency-Key": json(id),
+      "X-Merchant-Service": json(nativeDomain),
+    }).map(([name, schema]) => ({
+      name,
+      in: "header",
+      required: true,
+      schema,
+    })),
+    requestBody: {
+      required: true,
+      content: {
+        "application/json": {
+          schema: {
+            anyOf: Object.entries(nativeRequests).map(([title, v]) => ({
+              title,
+              ...json(v, "input"),
+            })),
+          },
+        },
+        "image/*": { schema: { type: "string", format: "binary" } },
+        "video/*": { schema: { type: "string", format: "binary" } },
+      },
+    },
+    responses: {
+      200: {
+        description: "Action-specific result",
+        "x-actions": resultMap,
+        content: {
+          "application/json": {
+            schema: {
+              type: "object",
+              required: ["data", "meta"],
+              properties: {
+                data: {
+                  anyOf: [...Object.values(resultMap), { type: "object" }],
+                },
+                meta: { type: "object" },
+              },
+            },
+          },
+        },
+      },
+      default: { description: "Merchant error.code, requestId and apiVersion" },
+    },
+  },
+};
 paths["/catalogue"] = cataloguePaths();
 paths["/business"] = {
   post: {
@@ -283,4 +354,4 @@ if (process.argv.includes("--write")) writeFileSync(file, serialized);
 if (readFileSync(file, "utf8") !== serialized)
   throw Error("Run npm run mobile:generate");
 await SwaggerParser.validate(file);
-console.log("Validated", Object.keys(routes).length + 6, "mobile operations");
+console.log("Validated", Object.keys(routes).length + 7, "mobile operations");

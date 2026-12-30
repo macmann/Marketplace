@@ -14,7 +14,7 @@ export const audience = (channel: Channel) => {
   return `${published} AND EXISTS(SELECT 1 ${eligibleStore} AND s.id=p.store_id AND ${channel === "app" ? "s.catalogue_app" : "s.catalogue_web"})`;
 };
 const live = `v.data->>'enabled'='true' AND v.data->>'availability'<>'sold' AND (v.data->>'tracked'='false' OR v.available>0)`;
-const filters = z.object({
+export const filters = z.object({
   id: z.uuid().optional(),
   slug: z.string().max(120).optional(),
   q: z.string().max(80).default(""),
