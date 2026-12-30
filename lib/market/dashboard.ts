@@ -238,6 +238,7 @@ export function render(d: Data, my: boolean, url: URL) {
      : `<div class="pair" id="activation"><article><h2>${t("Merchant acquisition", "ဆိုင်အသစ်များ")}</h2>${trend("merchants")}${metrics({ [t("Total shops", "ဆိုင်အားလုံး")]: d.shops.length, [t("Onboarded in range", "အသစ်")]: count("onboarded"), [t("Participating", "ဈေးကွက်ပါဝင်")]: count("participating"), [t("First order", "ပထမအော်ဒါ")]: count("new_buyer"), [t("First marketplace order", "ဈေးကွက်ပထမအော်ဒါ")]: count("new_market"), [t("Catalogue activity · 30d", "ပစ္စည်းပြင်ဆင်မှု")]: count("updated") })}</article>
  <article><h2>${t("Activation milestones", "ဆိုင်တိုးတက်မှု")}</h2>${bars([
    [t("Storefront enabled", "ဆိုင်ဖွင့်"), count("storefront")],
+   [t("First publication", "ပထမအကြိမ် တင်ပြီး"), count("first_publish")],
    [t("Published", "တင်ပြီး"), d.shops.filter((r) => +r.published > 0).length],
    [
      t("Five published", "ငါးခုတင်ပြီး"),

@@ -1,3 +1,4 @@
+import { categories } from "@/lib/market/home";
 import { signal } from "@/lib/market/analytics";
 import { notFound } from "next/navigation";
 import { z } from "zod";
@@ -373,12 +374,6 @@ export async function MarketHome({ my }: { my: boolean }) {
     </section>
   );
 }
-const categories = () =>
-  query(
-    "select c.id,c.name_en,c.name_my from categories c where c.enabled and exists(select from shop_products p where (p.category=c.id or p.category in(select id from categories where parent_id=c.id)) and " +
-      eligible +
-      ") order by c.position",
-  );
 async function Methods({ store, my }: { store: string; my: boolean }) {
   const [o] = await query(
     "select config from order_settings where store_id=$1",

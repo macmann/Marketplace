@@ -15,7 +15,10 @@ try {
   let capture = "";
   Object.assign(pool, {
     query: async (sql: string, args: unknown[]) => {
-      if (capture && sql.includes("shop_products")) {
+      if (
+        capture &&
+        (sql.includes("shop_products") || sql.includes("from market_index b"))
+      ) {
         const name = capture;
         capture = "";
         const plan = await real("EXPLAIN (ANALYZE,BUFFERS) " + sql, args);

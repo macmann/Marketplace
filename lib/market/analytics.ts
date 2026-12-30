@@ -17,7 +17,7 @@ export async function signal(kind: string, store?: string) {
   }
 }
 const active = `select s.id ${eligibleStore} and d.is_primary`;
-const catalog = `select p.store_id,count(*) products,count(*) filter(where p.status='published' and p.approved) published,
+const catalog = `select p.store_id,count(*) products,min(p.published) first_publish,count(*) filter(where p.status='published' and p.approved) published,
  count(*) filter(where p.status='published' and p.approved and exists(select from shop_balance v where v.product=p.id and v.active and v.data->>'enabled'='true' and v.data->>'availability'<>'sold' and (v.data->>'tracked'='false' or v.available>0))) available,
  count(*) filter(where ${eligible}) eligible from shop_products p`;
 export async function census() {
@@ -126,12 +126,12 @@ export async function report(
  count(*)filter(where state='pending' or payment in ('submitted','refundPending')) waiting
  from shop_orders o where ${tenant("o.store_id")} group by o.store_id),
  events as(select store_id,max(created) last_catalog from shop_events where ${tenant("store_id")} group by store_id),
- ops as(select o.store_id,max(a.created) last_order from order_activity a join shop_orders o on o.id=a.order_id where a.actor like 'm:%' and ${tenant("o.store_id")} group by o.store_id),
+ ops as(select o.store_id,max(a.created) last_order,min(a.created)filter(where a.action='complete') completed_at from order_activity a join shop_orders o on o.id=a.order_id where a.actor like 'm:%' and ${tenant("o.store_id")} group by o.store_id),
  milestones as(select store_id,bool_or(available>0) stocked,bool_or(published>=5) five,bool_or(participating) joined from market_census where ${tenant("store_id")} group by store_id)
  select st.display_name name,st.slug,st.status,st.created_at, to_char(st.created_at at time zone $4,'YYYY-MM') cohort,
  st.id in (${active}) enabled,st.catalogue_web and st.id in (${active}) storefront,st.marketplace_visible and st.catalogue_opt_in is not null and st.id in (${active}) participating,
  ${inRange("st.created_at")} onboarded,${inRange("o.first_order")} new_buyer,${inRange("o.first_market")} new_market,
- p.products,p.published,p.available,p.eligible,o.first_direct,o.first_market,o.first_complete,o.waiting,o.gross,o.orders,m.stocked,m.joined,m.five,
+ p.first_publish,p.products,p.published,p.available,p.eligible,o.first_direct,o.first_market,coalesce(x.completed_at,o.first_complete) first_complete,o.waiting,o.gross,o.orders,m.stocked,m.joined,m.five,
  e.last_catalog>now()-interval '30 days' updated, greatest(e.last_catalog,x.last_order)>now()-interval '7 days' active7,greatest(e.last_catalog,x.last_order)>now()-interval '30 days' active30
  from stores st left join products p on p.store_id=st.id left join orders o on o.store_id=st.id left join events e on e.store_id=st.id left join ops x on x.store_id=st.id left join milestones m on m.store_id=st.id where ${tenant("st.id")} order by o.gross desc nulls last,st.slug`),
     sql(
