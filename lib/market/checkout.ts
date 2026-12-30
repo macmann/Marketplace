@@ -1,3 +1,4 @@
+import { signal } from "./analytics";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { pool, query } from "../db";
@@ -335,13 +336,18 @@ export async function execute(
   );
   if (a === "cart")
     return carts(b, body.buy ? request.shape.buy.parse(body.buy) : undefined);
-  if (a === "quote") return (await review(b, body, false)).quotes;
+  if (a === "quote") {
+    const { quotes } = await review(b, body, false);
+    await signal("review");
+    await Promise.all(quotes.map((q) => signal("shop_review", q.store)));
+    return quotes;
+  }
   if (a === "submit" || a === "resume")
     return coordinate(b, key, body, a === "resume");
   if (a === "recover") return report(b, key);
   if (a === "history")
     return query(
-      "select operation,created from market_checkouts where principal=$1 order by created desc limit 21 offset $2",
+      "select c.operation,c.created,jsonb_array_length(c.plan) expected,count(o.id)::int placed,count(o.id) filter(where o.fulfilment in ('delivered','collected'))::int delivered,coalesce(sum((o.snapshot->>'total')::bigint),0) total,string_agg(o.snapshot->>'seller',', ' order by o.created) sellers from market_checkouts c left join shop_orders o on o.group_id=c.id and o.principal=c.principal where c.principal=$1 group by c.id order by c.created desc limit 21 offset $2",
       [
         principal,
         z
@@ -364,9 +370,14 @@ export async function execute(
       body.quantity === 0
         ? id.parse(store)
         : await productStore(id.parse(body.product), id.parse(body.variant));
-    return run(await context(b, s), key, input);
+    const result = await run(await context(b, s), key, input);
+    if (a === "add" && body.quantity) await signal("add", s);
+    return result;
   }
-  check(a === "change" || a === "detail" || a === "qr", "denied");
+  check(
+    a === "change" || a === "detail" || a === "reorder" || a === "qr",
+    "denied",
+  );
   const [o] = await query(
     "select store_id,snapshot#>>'{payment,qr}' qr from shop_orders where principal=$1 and id=$2 and source='market'",
     [principal, id.parse(body.id)],

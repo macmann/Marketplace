@@ -416,6 +416,16 @@ export async function run(
         if (a === "reorder") {
           for (const { variant, product, quantity } of snap.items)
             items = merge(items, { variant, product, quantity });
+          if (channel === "market") {
+            for (const line of items) {
+              const [v] = await rows(
+                "select 1 from shop_products p join shop_balance v on v.product=p.id where p.store_id=$1 and p.id=$2 and v.id=$3 and v.active and v.data->>'enabled'='true' and v.data->>'availability'<>'sold' and (v.data->>'tracked'='false' or v.available>=$4) and " +
+                  audience(channel),
+                [store, line.product, line.variant, line.quantity],
+              );
+              check(v, "unavailable");
+            }
+          }
           await save();
           return { ok: true };
         }

@@ -3,3 +3,7 @@ export const dynamic = "force-dynamic";
 export default function Page(props: Props) {
   return Browse(props, "shops".endsWith("s"));
 }
+
+import { discoveryMetadata } from "@/app/shop/browse";
+export const generateMetadata = (props: Props) =>
+  discoveryMetadata(props, true);

@@ -1,3 +1,4 @@
+import { signal } from "@/lib/market/analytics";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { query } from "@/lib/db";
@@ -307,6 +308,25 @@ export async function MarketHome({ my }: { my: boolean }) {
                 <Grid my={my} rows={stores.slice(0, 3)} shops />
               </div>
             ) : null;
+          if (key === "featured" || key === "featuredShops") {
+            const shops = key === "featuredShops";
+            const picks = await search(
+              { featured: "yes" },
+              shops ? "shops" : "products",
+              undefined,
+              4,
+            );
+            return picks.length ? (
+              <div key={key}>
+                <h2>
+                  {shops
+                    ? t("Featured shops", "ရွေးချယ်ထားသောဆိုင်များ")
+                    : t("Featured products", "ရွေးချယ်ထားသောပစ္စည်းများ")}
+                </h2>
+                <Grid my={my} rows={picks.slice(0, 4)} shops={shops} />
+              </div>
+            ) : null;
+          }
           const [title, sort] = (
             {
               arrivals: [t("New arrivals", "အသစ်ရောက်သည်"), "new"],
@@ -390,6 +410,7 @@ async function Detail({ id, my }: { id: string; my: boolean }) {
   if (!r) notFound();
   const p = (await list(r.store, "market", { id })).products[0];
   await recordMetric("VIEW");
+  await signal("product", r.store);
   const [more, similar] = await Promise.all([
     search({ shop: r.slug, omit: id }, "products", undefined, 4),
     search({ category: r.category, omit: id }, "products", undefined, 8),
@@ -397,6 +418,34 @@ async function Detail({ id, my }: { id: string; my: boolean }) {
   const others = similar.filter((o) => o.store !== r.store).slice(0, 4);
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Product",
+            name: p.name,
+            image:
+              (process.env.APP_URL || "") + image(r.store, r.asset, "detail"),
+            offers: {
+              "@type": "AggregateOffer",
+              priceCurrency: "MMK",
+              lowPrice: r.low,
+              highPrice: r.high,
+              availability:
+                "https://schema.org/" + (r.live ? "InStock" : "OutOfStock"),
+              seller: { "@type": "Organization", name: r.seller },
+            },
+          }).replaceAll("<", "\\u003c"),
+        }}
+      />
+      <nav className="mz-row">
+        <a href="/shop">{t("Shop", "ဈေးဝယ်ရန်")}</a> /{" "}
+        <a href={"/shop?category=" + encodeURIComponent(r.category)}>
+          {r.category}
+        </a>{" "}
+        / {p.name}
+      </nav>
       <div className="mz-detail">
         <div className="mz-gallery">
           {p.media.map((m: { id: string; video: boolean }) =>
@@ -484,6 +533,17 @@ async function Directory({
         eligible,
     ),
   ]);
+  if (f.q && !f.page) {
+    await signal("search");
+    if (!rows.length || rows[0].suggested)
+      await signal(
+        /[က-႟]/.test(f.q)
+          ? "empty_mm"
+          : /^[0-9 ]+$/.test(f.q)
+            ? "empty_price"
+            : "empty_other",
+      );
+  }
   let merchant: Row | undefined,
     collections: Rows = [];
   if (profile) {
@@ -494,6 +554,7 @@ async function Directory({
       [s.store],
     );
     merchant = { ...s, ...domain };
+    await signal("profile", s.store);
     collections = await query(
       "select id,name from shop_collections sc where sc.store_id=$1 and visible and exists(select from shop_products p where p.store_id=sc.store_id and sc.id=any(p.collections) and " +
         eligible +
@@ -692,6 +753,9 @@ async function Directory({
           </a>
         </p>
       )}
+      {rows[0]?.suggested && (
+        <p>{t("No exact matches. Similar names", "အမည်ဆင်တူပစ္စည်းများ")}</p>
+      )}
       <Grid rows={rows.slice(0, 20)} shops={shops} my={my} />
       <div className="mz-row">
         {page > 0 && <a href={href(page - 1)}>← {t("Back", "နောက်သို့")}</a>}
@@ -735,4 +799,48 @@ export async function Browse({ params, searchParams }: Props, shops = false) {
     );
   } else content = <Detail id={slug} my={my} />;
   return <div className="wrap mz">{content}</div>;
+}
+
+export async function discoveryMetadata(
+  { params, searchParams }: Props,
+  shops: boolean,
+) {
+  const [slug] = (await params).path || [];
+  const { category } = await searchParams;
+  const hidden = { robots: { index: false, follow: false } };
+  if (
+    !flag("MARKETPLACE") ||
+    (!shops && slug && !z.uuid().safeParse(slug).success)
+  )
+    return hidden;
+  const origin = process.env.APP_URL || "http://localhost:3000";
+  let url = origin + (shops ? "/shops" : "/shop"),
+    title = shops ? "Shops" : "Shop",
+    description = "",
+    images: string[] = [];
+  if (slug) {
+    const [row] = shops
+      ? await search({ shop: slug }, "shops")
+      : await search({}, "products", [slug]);
+    if (!row) return hidden;
+    url += "/" + encodeURIComponent(slug);
+    title = shops ? row.seller : row.name + " · " + row.seller;
+    description = shops
+      ? row.description || ""
+      : row.seller + " · " + money(row.low) + " MMK";
+    if (!shops) images = [origin + image(row.store, row.asset, "detail")];
+  } else if (typeof category === "string" && !shops) {
+    const [c] = await query(
+      "select name_en from categories where id=$1 and enabled",
+      [category],
+    );
+    if (!c) return hidden;
+    title = c.name_en;
+    url += "?category=" + encodeURIComponent(category);
+  }
+  return {
+    title,
+    alternates: { canonical: url },
+    openGraph: { url, title, description, images },
+  };
 }

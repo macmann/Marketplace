@@ -60,6 +60,7 @@ type Child = {
   state: string;
   snapshot: Quote;
   error: string;
+  timeline?: { created: string; action: string; note?: string }[];
   actions?: string[];
   revision: number;
 };
@@ -125,7 +126,17 @@ export default function Checkout({ my, buy, orders, operation }: Options) {
       notes: "",
     }),
     [result, report] = useState<Result>(),
-    [history, list] = useState<{ operation: string; created: string }[]>([]),
+    [history, list] = useState<
+      {
+        operation: string;
+        created: string;
+        expected: number;
+        placed: number;
+        delivered: number;
+        sellers: string;
+        total: string;
+      }[]
+    >([]),
     [page, turn] = useState(0),
     [busy, wait] = useState(true),
     [error, warn] = useState(""),
@@ -303,6 +314,27 @@ export default function Checkout({ my, buy, orders, operation }: Options) {
         <p>
           {q.delivery.instructions} {q.contact}
         </p>
+        {focus && o.timeline && (
+          <details open>
+            <summary>{t("Order timeline", "အော်ဒါမှတ်တမ်း")}</summary>
+            <ol>
+              {o.timeline.map((event, i) => (
+                <li key={i}>
+                  {new Date(event.created).toLocaleString()} · {event.action}{" "}
+                  {event.note}
+                </li>
+              ))}
+            </ol>
+          </details>
+        )}
+        {o.payment === "declined" && (
+          <p>
+            {t(
+              "Please replace your payment evidence.",
+              "ငွေလွှဲပြေစာ ပြန်တင်ပါ။",
+            )}
+          </p>
+        )}
         {["awaiting", "declined"].includes(o.payment) && (
           <>
             <h3>
@@ -322,6 +354,18 @@ export default function Checkout({ my, buy, orders, operation }: Options) {
               ? t("Refresh", "ပြန်စစ်ရန်")
               : t("Order details", "အော်ဒါအသေးစိတ်")}
           </button>
+          {focus && (
+            <button
+              onClick={() =>
+                task(async () => {
+                  await api({ action: "reorder", id: o.id });
+                  location.assign("/shop/cart");
+                })
+              }
+            >
+              {t("Reorder at current prices", "လက်ရှိဈေးဖြင့် ထပ်မှာရန်")}
+            </button>
+          )}
           {o.actions?.map((operation) =>
             operation === "submitEvidence" ? (
               <label key={operation}>
@@ -438,6 +482,15 @@ export default function Checkout({ my, buy, orders, operation }: Options) {
                 )}
               </strong>
             )}
+            <p>
+              {t("Delivered or collected", "ပို့ပြီး သို့မဟုတ် ယူပြီး")} ·{" "}
+              {
+                result.children.filter((o) =>
+                  ["delivered", "collected"].includes(o.fulfilment),
+                ).length
+              }{" "}
+              / {result.children.length}
+            </p>
             {result.children.map((o, i) =>
               o.id ? (
                 order(o)
@@ -471,7 +524,12 @@ export default function Checkout({ my, buy, orders, operation }: Options) {
                 href={"/shop/orders?receipt=" + h.operation}
               >
                 {new Date(h.created).toLocaleString()} ·{" "}
-                {h.operation.slice(0, 8)} →
+                {h.operation.slice(0, 8)} →{" "}
+                <h3>{h.sellers || t("Incomplete", "မပြီးဆုံးသေးပါ")}</h3>
+                {money(h.total)} · {t("Placed", "မှာပြီး")} {h.placed}/
+                {h.expected} ·{" "}
+                {t("Delivered or collected", "ပို့ပြီး သို့မဟုတ် ယူပြီး")}{" "}
+                {h.delivered}/{h.expected}
               </a>
             ))}
             {page > 0 && <button onClick={() => turn(page - 1)}>←</button>}

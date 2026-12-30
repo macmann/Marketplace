@@ -1,9 +1,12 @@
 name: Marketplace checkout
 on:
   push:
-    branches: [wl-10, main]
+    branches: [wl-10, wl-10.1, main]
     paths:
       - "app/shop/**"
+      - "app/admin/market/**"
+      - "app/admin/insights/**"
+      - "app/manage/insights/**"
       - "app/shops/**"
       - "app/api/market/**"
       - "lib/market/**"
@@ -36,6 +39,7 @@ jobs:
       PLATFORM_ROOT_DOMAIN: localhost
       WHITE_LABEL_ENABLED: "true"
       MARKETPLACE_ENABLED: "true"
+      MARKET_ANALYTICS_ENABLED: "true"
       MARKETPLACE_CHECKOUT_ENABLED: "true"
       PRODUCT_IMPORTS_ENABLED: "true"
       IMPORT_SIMULATION: "true"

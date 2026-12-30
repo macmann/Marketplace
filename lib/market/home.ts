@@ -7,6 +7,8 @@ export const sections = [
   "popular",
   "updated",
   "offers",
+  "featured",
+  "featuredShops",
 ];
 export async function homeSections() {
   const [r] = await query<{ sections: string[] }>(

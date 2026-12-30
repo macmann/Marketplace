@@ -1,3 +1,4 @@
+import { census } from "../lib/market/analytics";
 import { maintainOrders } from "../lib/orders/worker";
 import { gate } from "../lib/imports/schema";
 import { processOne, maintain as maintainImports } from "../lib/imports/worker";
@@ -70,6 +71,11 @@ try {
     );
   };
   await heartbeat();
+  const observe = () =>
+    census().catch(() => console.error("catalogue_snapshot_failed"));
+  void observe();
+  const analyticsTimer = setInterval(observe, 3600000);
+  analyticsTimer.unref();
   const heartbeatTimer = setInterval(() => {
     if (heartbeatBusy) return;
     heartbeatBusy = true;
@@ -133,6 +139,7 @@ try {
       clearInterval(mediaTimer);
       clearInterval(importsTimer);
       clearInterval(ordersTimer);
+      clearInterval(analyticsTimer);
       while (heartbeatBusy || mediaBusy || importsBusy)
         await new Promise((resolve) => setTimeout(resolve, 50));
       await worker.close();

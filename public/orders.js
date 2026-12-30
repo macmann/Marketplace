@@ -124,7 +124,7 @@
   }
   function draw(title, body) {
     root.style.maxWidth = "780px";
-    root.innerHTML = `<style>@media print{#catalogue button,#catalogue nav,#controls,#private{display:none!important}}#catalogue section{margin-bottom:14px}#catalogue input{max-width:100%}#catalogue .line{flex-wrap:wrap}</style><nav class=line><a class=grow href="${merchant ? "/manage" : "/products"}">← ${h(root.dataset.shop)}</a>${merchant ? button("settings", t("Settings", "ဆက်တင်")) : button("cart", cartLabel)}${button("list", orderLabel)}${button("lang", my ? "EN" : "မြန်မာ")}</nav><div role=status></div><h1>${h(title)}</h1>${body}`;
+    root.innerHTML = `<style>@media print{#catalogue button,#catalogue nav,#controls,#private{display:none!important}}#catalogue section{margin-bottom:14px}#catalogue input{max-width:100%}#catalogue .line{flex-wrap:wrap}</style><nav class=line><a class=grow href="${merchant ? "/manage" : "/products"}">← ${h(root.dataset.shop)}</a>${merchant ? button("settings", t("Settings", "ဆက်တင်")) : button("cart", cartLabel)}${merchant && root.dataset.market==="true" ? '<a href="/manage/insights">'+t("Analytics","စာရင်း")+'</a>':""}${button("list", orderLabel)}${button("lang", my ? "EN" : "မြန်မာ")}</nav><div role=status></div><h1>${h(title)}</h1>${body}`;
     scrollTo(0, 0);
   }
   const login = () =>

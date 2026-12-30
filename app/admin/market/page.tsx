@@ -25,6 +25,15 @@ async function decide(form: FormData) {
   const id = String(form.get("id")),
     allow = form.get("approve") === "yes";
   await transaction(actor.id, async (db, audit) => {
+    if (form.has("feature")) {
+      const feature = form.get("feature") === "yes";
+      const r = await db.query(
+        "update stores set market_feature=$2 where id=$1 and (not $2 or (marketplace_visible and catalogue_opt_in is not null and status='ACTIVE'))",
+        [id, feature],
+      );
+      if (r.rowCount) await audit(id, "market.feature-shop", id, { feature });
+      return;
+    }
     const r = await db.query(
       "update stores set marketplace_visible=$2,catalogue_revision=catalogue_revision+1 where id=$1 and (not $2 or (status='ACTIVE' and catalogue_opt_in is not null)) returning id",
       [id, allow],
@@ -43,13 +52,20 @@ export default async function Admin({
   const active = await homeSections();
   const q = String((await searchParams).q || "").slice(0, 100);
   const rows = await query(
-    `select s.id,s.display_name,s.slug,s.marketplace_visible,s.catalogue_opt_in,s.status,
+    `select s.id,s.market_feature,s.display_name,s.slug,s.marketplace_visible,s.catalogue_opt_in,s.status,
 (select sum(orders) from market_daily where store_id=s.id and day>=current_date-29) orders from stores s where (marketplace_visible or catalogue_opt_in is not null) and (slug ilike $1 or display_name ilike $1) order by display_name limit 100`,
     ["%" + q + "%"],
   );
   return (
     <section className="wrap mz">
       <h1>Marketplace participation</h1>
+      <div className="mz-row">
+        <a href="/admin/insights" className="mz-tag">
+          Business analytics · လုပ်ငန်းစာရင်း →
+        </a>
+        <a href="/admin/market/review">Product moderation</a>
+        <a href="/admin/market/retention">Retention</a>
+      </div>
       <p>
         Owner consent and channel approval are both required. Orders include all
         states for the last 30 days.
@@ -98,6 +114,13 @@ export default async function Admin({
             disabled={!s.marketplace_visible && s.status !== "ACTIVE"}
           >
             {s.marketplace_visible ? "Remove approval" : "Approve"}
+          </button>
+          <button
+            name="feature"
+            value={s.market_feature ? "no" : "yes"}
+            disabled={!s.market_feature && !s.marketplace_visible}
+          >
+            {s.market_feature ? "Unfeature" : "Feature shop"}
           </button>
         </form>
       ))}

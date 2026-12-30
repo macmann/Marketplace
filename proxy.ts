@@ -18,6 +18,7 @@ export function proxy(request: NextRequest) {
       "/cart",
       "/orders.js",
       "/manage/imports",
+      "/manage/insights",
       "/products",
     ].includes(path) ||
       path.startsWith("/products/") ||

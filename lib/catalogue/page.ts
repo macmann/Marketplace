@@ -8,7 +8,7 @@ import { list } from "./read";
 import { currentUser } from "../auth";
 import type { NextRequest } from "next/server";
 export function panel(s: Store, view: string, lang: string, user = "") {
-  return `<link rel="stylesheet" href="/catalogue.css"><div id="catalogue" data-orders="${flag(view.startsWith("/manage") ? "ORDER_MANAGEMENT" : "CHECKOUT")}" data-imports="${gate()}" data-scope="${s.id}:${user}" data-shop="${h(s.display_name)}" data-view="${h(view)}" lang="${lang}" style="--brand:${s.accent}"></div><script src="${view === "/cart" || view.startsWith("/manage/orders") ? "/orders.js" : view === "/manage/imports" ? "/imports.js" : "/catalogue.js"}" defer></script>`;
+  return `<link rel="stylesheet" href="/catalogue.css"><div id="catalogue" data-market="${flag("MARKETPLACE")}" data-orders="${flag(view.startsWith("/manage") ? "ORDER_MANAGEMENT" : "CHECKOUT")}" data-imports="${gate()}" data-scope="${s.id}:${user}" data-shop="${h(s.display_name)}" data-view="${h(view)}" lang="${lang}" style="--brand:${s.accent}"></div><script src="${view === "/cart" || view.startsWith("/manage/orders") ? "/orders.js" : view === "/manage/imports" ? "/imports.js" : "/catalogue.js"}" defer></script>`;
 }
 export async function cataloguePage(req: NextRequest) {
   const deny = () => new Response("Unavailable", { status: 404, headers });
