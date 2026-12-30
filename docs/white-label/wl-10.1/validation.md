@@ -41,7 +41,7 @@ Tests run on disposable loopback PostgreSQL, Redis and local assets. Android use
 | Dependency audit | PASSED | High severity gate passed. Three moderate findings in the existing dependency tree include cron-parser and semver. Track compatible upgrades. |
 | Production endpoints, actual funds, Telegram and external inference | DEFERRED TO PRODUCTION SETUP | Simulations only. No deployment. |
 
-An earlier CI run failed type checking on implicit benchmark array types. Explicit line and group types fixed the failure. The [extended browser workflow](https://github.com/macmann/Marketplace/actions/runs/52752621929) adds held product, selective checkout, reorder and reporting checks. The [extended Android run](https://github.com/macmann/Marketplace/actions/runs/52752133099) adds a product-screen assertion after the existing empty-store regression. The dispatch supersedes the simultaneous push job.
+An earlier CI run failed type checking on implicit benchmark array types. Explicit line and group types fixed the failure. An initial extended run lacked the screenshot output directory. Both capture scripts now create it. The [extended browser workflow](https://github.com/macmann/Marketplace/actions/workflows/market.yml?query=branch%3Awl-10.1) adds held product, selective checkout, reorder and reporting checks. The [extended Android run](https://github.com/macmann/Marketplace/actions/runs/52752133099) adds a product-screen assertion after the existing empty-store regression. The dispatch supersedes the simultaneous push job.
 
 ## Reproduction
 

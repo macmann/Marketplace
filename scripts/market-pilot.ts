@@ -1,3 +1,4 @@
+import { mkdir } from "node:fs/promises";
 import { developmentOnly } from "../lib/commerce/development";
 import { administer, resolve } from "../lib/commerce/stores";
 import { execute } from "../lib/catalogue/service";
@@ -11,6 +12,7 @@ import { census } from "../lib/market/analytics";
 import assert from "node:assert/strict";
 import sharp from "sharp";
 developmentOnly();
+await mkdir("docs/white-label/wl-10.1/images", { recursive: true });
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium",
   args: ["--no-sandbox"],
