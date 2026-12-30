@@ -131,6 +131,16 @@ export async function GET(req: NextRequest) {
   const { auth } = result,
     edit = auth.permissions.includes("store.settings.update"),
     members = auth.permissions.includes("store.members.read");
+  if (
+    flag("POS_LITE") &&
+    flag("ORDER_MANAGEMENT") &&
+    !req.nextUrl.searchParams.size &&
+    ["OWNER", "MANAGER"].includes(auth.role)
+  )
+    return new Response(null, {
+      status: 303,
+      headers: { ...headers, Location: "/manage/business" },
+    });
   const tab = req.nextUrl.searchParams.get("tab") || "home";
   const labels: Record<string, string> = {
     home: t("Home", "ပင်မ"),
@@ -179,10 +189,13 @@ export async function GET(req: NextRequest) {
   }
   return page(
     t,
-    (flag("ORDER_MANAGEMENT") &&
-    ["OWNER", "MANAGER", "FULFILMENT"].includes(auth.role)
-      ? `<section><a href="/manage/orders">${t("Orders", "အော်ဒါများ")}</a></section>`
+    (flag("POS_LITE") && flag("ORDER_MANAGEMENT")
+      ? `<section><a href="/manage/business">${t("Sales workspace", "အရောင်းစီမံရန်")}</a></section>`
       : "") +
+      (flag("ORDER_MANAGEMENT") &&
+      ["OWNER", "MANAGER", "FULFILMENT"].includes(auth.role)
+        ? `<section><a href="/manage/orders">${t("Orders", "အော်ဒါများ")}</a></section>`
+        : "") +
       (catalogue() && ["OWNER", "MANAGER"].includes(auth.role)
         ? `<section><a href="/manage/products">${t("Products & inventory", "ကုန်ပစ္စည်းများ")}</a></section>`
         : "") +

@@ -391,6 +391,7 @@
             : ""),
       ) +
         summary(s) +
+        (merchant&&root.dataset.business==="true"? `<a href="/manage/receipt?id=${h(id)}">${t("Receipt · Return","ပြေစာ · ပြန်အပ်")}</a>`:"") +
         box(
           `<h2>${h(p.name)}</h2>${h([p.bank, p.holder, p.account, p.instructions].filter(Boolean).join(" · "))}` +
             (p.qr ? `<img width=205 data-img="${p.qr}" alt="Payment QR">` : ""),

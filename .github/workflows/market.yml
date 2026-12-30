@@ -81,7 +81,6 @@ jobs:
           node --import tsx scripts/order-check.ts --setup
           ORDER_TELEGRAM_ENABLED=true node --import tsx scripts/market-check.ts
           ORDER_TELEGRAM_ENABLED=true node --import tsx scripts/market-completion.ts
-          node --import tsx scripts/business-check.ts
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Place and recover two orders in Chromium
@@ -93,3 +92,4 @@ jobs:
           node --import tsx scripts/market-browser.ts
           node --import tsx scripts/market-visibility.ts
           node --import tsx scripts/market-insights-browser.ts
+          node --import tsx scripts/business-check.ts

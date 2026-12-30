@@ -78,7 +78,11 @@ export const command = z.discriminatedUnion("action", [
     category: text.optional(),
     sort: z.enum(["recent", "frequent", "name"]).default("name"),
   }),
-  z.strictObject({ action: z.literal("sale"), ...sale }),
+  z.strictObject({
+    action: z.literal("sale"),
+    customer: z.strictObject(person).optional(),
+    ...sale,
+  }),
   z.strictObject({
     action: z.literal("order"),
     ...sale,

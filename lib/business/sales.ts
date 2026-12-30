@@ -63,7 +63,7 @@ export async function sell(ctx: Context, c: Sale, exchange?: string) {
   const pickup = pos || c.pickup,
     fee = pos ? 0 : c.fee;
   check(!pickup || !fee);
-  const u = (!pos && c.customer) || undefined;
+  const u = c.customer;
   check(!(u && c.contact));
   const [contact] = c.contact
     ? await rows(

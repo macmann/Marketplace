@@ -10,6 +10,17 @@ export function proxy(request: NextRequest) {
     host.kind === "STOREFRONT" &&
     ([
       "/merchant.js",
+      "/business.js",
+      "/business.css",
+      "/manage/business",
+      "/manage/sales",
+      "/manage/new-order",
+      "/manage/customers",
+      "/manage/cash",
+      "/manage/expenses",
+      "/manage/reports",
+      "/manage/staff",
+      "/manage/receipt",
       "/brand/favicon",
       "/brand/logo",
       "/catalogue.css",
