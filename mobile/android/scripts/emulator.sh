@@ -73,5 +73,9 @@ assert_screen "Our collection is coming soon"
 if [[ "${CHECK_ABC_MARKET:-}" == true ]]; then
   adb reverse tcp:3030 tcp:3031
   launch abc
+  assert_screen "ပစ္စည်းရှာရန်"
+  # The first product label falls below the fold on the small API 35 device.
+  read -r width height < <(adb shell wm size | tail -1 | tr -d "\r" | awk '{split($NF,d,"x"); print d[1],d[2]}')
+  adb shell input swipe "$((width / 2))" "$((height * 4 / 5))" "$((width / 2))" "$((height / 5))" 450
   assert_screen "Orbit Phone"
 fi
