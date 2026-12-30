@@ -49,28 +49,23 @@ export async function search(
     );
   const q = normalize(String(f.q || "").slice(0, 80));
   const label = shops ? "s.display_name" : "p.data->>'name'";
-  const content = shops
-    ? "s.display_name,s.public_info->>'category',l.name_en,l.name_my"
-    : "p.data->>'name',p.data->>'translations',p.data->>'attributes',p.data->>'tags',s.display_name,c.name_en,c.name_my,(select string_agg(concat_ws(' ',sv.data->>'label',sv.data->>'options'),' ') from shop_variants sv where sv.product=p.id and sv.active and sv.data->>'enabled'='true')";
-  const hay =
-    "translate(lower(normalize(concat_ws(' '," +
-    content +
-    "))),'၀၁၂၃၄၅၆၇၈၉','0123456789')";
   let rank = "";
   if (q) {
     for (const w of q.split(" ").slice(0, 10)) {
-      const word = bind(w);
-      where.push(
-        "(" +
-          hay +
-          " LIKE '%'||" +
-          word +
-          "::text||'%'" +
-          (!shops && /^\d{3,12}$/.test(w)
-            ? " OR " + word + "::text=ANY(b.prices)"
-            : "") +
-          ")",
-      );
+      const match = " LIKE " + bind("%" + w + "%");
+      const shopText =
+        "translate(lower(normalize(concat_ws(' ',s.display_name,s.public_info->>'category',l.name_en,l.name_my))),'၀၁၂၃၄၅၆၇၈၉','0123456789')";
+      if (shops) {
+        where.push(shopText + match);
+        continue;
+      }
+      const price = /^\d{3,12}$/.test(w)
+        ? " OR " + bind(w) + "::text=ANY(b.prices)"
+        : "";
+      where.push(`(market_text(p.data)${match}
+       OR p.id IN (SELECT product FROM shop_variants WHERE active AND data->>'enabled'='true' AND market_text(data)${match})
+       OR p.store_id IN (SELECT id FROM stores WHERE translate(lower(normalize(display_name)),'၀၁၂၃၄၅၆၇၈၉','0123456789')${match})
+       OR p.category IN (SELECT id FROM categories WHERE lower(normalize(name_en||' '||name_my))${match})${price})`);
     }
     if (
       !(shops
@@ -120,14 +115,31 @@ export async function search(
           : f.sort === "popular"
             ? "saves DESC,p.published DESC"
             : (f.sort === "new" ? "" : rank) + "p.published DESC";
+  // Ordinary browsing only needs balances for the visible page. When price or
+  // stock determines membership we aggregate before pagination instead.
+  const aggregate = where.some((w) => w.includes("b.")) || order.includes("b.");
+  const saves =
+    "(select count(*) from market_marks mm where mm.kind='product' and mm.target=p.id and mm.principal like 'market:u:%')";
+  const matches = where.join(" AND ");
+  const options = `v.active and v.data->>'enabled'='true'`;
+  const values = `v.id variant,coalesce(v.data->>'price',p.data->>'price')::bigint price,v.data->>'availability'<>'sold' and (v.data->>'tracked'='false' or v.available>0) ok`;
+  const balances = `select ${values} from shop_balance v where v.product=p.id and ${options}`;
+  const summary = `select bool_or(ok) live,coalesce(min(price) filter(where ok),min(price)) low,coalesce(max(price) filter(where ok),max(price)) high,array_agg(price::text) filter(where ok) prices, array_agg(variant) filter(where ok) available_ids`;
+  const stocks = `join lateral (${summary} from (${balances}) opts) b on b.low is not null`;
+  const prefix = aggregate
+    ? ""
+    : `with page_ids as materialized (
+    select p.id,${f.sort === "popular" ? saves : "0"} saves ${base}
+    where ${matches} and exists(select from shop_variants v where v.product=p.id and ${options})
+    order by ${order},p.id${limit}
+  )`;
+  const scope = aggregate ? "" : " join page_ids pg on pg.id=p.id ";
   return query(
-    `select ${common},p.id,p.category,p.data->>'name' name,p.data->'translations' translations,p.media[1] asset,p.data->>'original' original,b.live,b.low,b.high,case when cardinality(b.available_ids)=1 then b.available_ids[1] end variant,
- (select count(*) from market_marks mm where mm.kind='product' and mm.target=p.id and mm.principal like 'market:u:%') saves,
+    `${prefix} select ${common},p.id,p.category,p.data->>'name' name,p.data->'translations' translations,p.media[1] asset,p.data->>'original' original,b.live,b.low,b.high,case when cardinality(b.available_ids)=1 then b.available_ids[1] end variant,
+ ${aggregate ? saves : "pg.saves"} saves,
  ARRAY(select distinct case when dm->>'pickup'='true' then 'pickup' else 'delivery' end from jsonb_array_elements(o.config->'delivery') dm where dm->>'enabled'='true') methods
- ${base} join lateral (
- select bool_or(ok) live,coalesce(min(price) filter(where ok),min(price)) low,coalesce(max(price) filter(where ok),max(price)) high,array_agg(price::text) filter(where ok) prices, array_agg(variant) filter(where ok) available_ids from (
- select v.id variant,coalesce(v.data->>'price',p.data->>'price')::bigint price,v.data->>'availability'<>'sold' and (v.data->>'tracked'='false' or v.available>0) ok from shop_balance v where v.product=p.id and v.active and v.data->>'enabled'='true') opts
- ) b on b.low is not null where ${where.join(" AND ")} ORDER BY ${order},p.id${limit}`,
+ ${base} ${scope} ${stocks}
+ ${aggregate ? "where " + matches : ""} ORDER BY ${order},p.id${aggregate ? limit : ""}`,
     args,
   );
 }

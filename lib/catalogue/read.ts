@@ -4,10 +4,15 @@ import { eligibleStore } from "../commerce/stores";
 import { enabled, maxVariants, requireValue as check } from "./model";
 import { z } from "zod";
 export type Channel = "web" | "app" | "market" | "manage";
-export const audience = (channel: Channel) =>
-  channel === "manage"
-    ? "TRUE"
-    : `p.status='published' AND p.approved AND (p.data->'channels'->>'${channel}')::boolean AND EXISTS(SELECT 1 ${eligibleStore} AND s.id=p.store_id ${channel === "market" ? "AND d.is_primary AND cardinality(p.media)>0 AND EXISTS(SELECT FROM shop_media asset WHERE asset.store_id=p.store_id AND asset.id=p.media[1]) AND s.marketplace_visible AND s.catalogue_opt_in IS NOT NULL AND p.category IS NOT NULL AND EXISTS (SELECT FROM categories WHERE enabled AND id=p.category)" : channel === "app" ? "AND s.catalogue_app" : "AND s.catalogue_web"})`;
+export const audience = (channel: Channel) => {
+  if (channel === "manage") return "TRUE";
+  const published = `p.status='published' AND p.approved AND (p.data->'channels'->>'${channel}')::boolean`;
+  if (channel === "market")
+    return `${published} AND p.store_id IN (SELECT s.id ${eligibleStore} AND d.is_primary AND s.marketplace_visible AND s.catalogue_opt_in IS NOT NULL)
+ AND p.category IN (SELECT id FROM categories WHERE enabled)
+ AND (p.store_id,p.media[1]) IN (SELECT store_id,id FROM shop_media)`;
+  return `${published} AND EXISTS(SELECT 1 ${eligibleStore} AND s.id=p.store_id AND ${channel === "app" ? "s.catalogue_app" : "s.catalogue_web"})`;
+};
 const live = `v.data->>'enabled'='true' AND v.data->>'availability'<>'sold' AND (v.data->>'tracked'='false' OR v.available>0)`;
 const filters = z.object({
   id: z.uuid().optional(),
