@@ -72,7 +72,8 @@ function Grid({
                   .join(" · ")}
               </small>
               <small>
-                {p.products} {t("products", "ပစ္စည်းများ")} ↗
+                {p.products}{" "}
+                {t(p.products === 1 ? "product" : "products", "ပစ္စည်းများ")} →
               </small>
             </span>
           </a>
@@ -180,7 +181,7 @@ async function Saved({ my }: { my: boolean }) {
                           (r.live
                             ? money(r.low) + " MMK"
                             : t("Sold out", "ကုန်ပြီ"))}{" "}
-                        ↗
+                        →
                       </a>
                     ) : (
                       t("Unavailable", "မရနိုင်ပါ")
@@ -235,7 +236,7 @@ function Find({
         }
       />
       <button className="mz-cta" formAction={action}>
-        {t("Search", "ရှာရန်")} ↗
+        {t("Search", "ရှာရန်")} →
       </button>
     </div>
   );
@@ -277,7 +278,7 @@ export async function MarketHome({ my }: { my: boolean }) {
               alt={rows[0].name}
               src={image(rows[0].store, rows[0].asset, "detail")}
             />
-            <span>{rows[0].seller} ↗</span>
+            <span>{rows[0].seller} →</span>
           </a>
         )}
       </div>
@@ -345,7 +346,7 @@ export async function MarketHome({ my }: { my: boolean }) {
       {!rows.length && (
         <p>
           {t("Be among the first shops here.", "ဆိုင်စတင်ဖွင့်ရန်")}{" "}
-          <a href="/open-store">{t("Open a store", "ဆိုင်ဖွင့်ရန်")} ↗</a>
+          <a href="/open-store">{t("Open a store", "ဆိုင်ဖွင့်ရန်")} →</a>
         </p>
       )}
       <h2>{t("Buy & sell with neighbours", "အနီးအနားမှ အရောင်းအဝယ်")}</h2>
@@ -416,7 +417,7 @@ async function Detail({ id, my }: { id: string; my: boolean }) {
         </div>
         <div>
           <a href={"/shops/" + r.slug}>
-            {t("Sold by", "ရောင်းချသူ")} · {r.seller} ↗
+            {t("Sold by", "ရောင်းချသူ")} · {r.seller} →
           </a>
           <h1>{p.translations?.[my ? "my" : "en"] || p.name}</h1>
           {Number(r.original) > Number(r.high) && (
@@ -514,7 +515,12 @@ async function Directory({
       {merchant && (
         <div className="mz-panel">
           {merchant.has_logo && (
-            <img src={image(merchant.store, "", "logo")} alt="" width="86" />
+            <img
+              className="mz-logo"
+              src={image(merchant.store, "", "logo")}
+              alt=""
+              width="86"
+            />
           )}
           <p>{merchant.description}</p>
           {(merchant.phone || merchant.email) && (
@@ -545,7 +551,7 @@ async function Directory({
                   : "https://" + merchant.hostname
               }
             >
-              {t("Visit dedicated store", "ဆိုင်သို့သွားရန်")} ↗
+              {t("Visit dedicated store", "ဆိုင်သို့သွားရန်")} →
             </a>
           </div>
         </div>

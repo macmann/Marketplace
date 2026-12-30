@@ -192,7 +192,7 @@ export function Buy({
             }
           }}
         >
-          {t("Share", "မျှဝေရန်")} ↗
+          {t("Share", "မျှဝေရန်")} →
         </button>
         <span role="status">{message}</span>
       </div>

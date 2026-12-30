@@ -76,6 +76,31 @@ type Options = {
   orders?: boolean;
   operation?: string;
 };
+const states: Record<string, string> = {
+  success: "အောင်မြင်သည်",
+  partial: "တချို့သာ အောင်မြင်သည်",
+  failed: "မအောင်မြင်ပါ",
+  pending: "စောင့်ဆိုင်းနေသည်",
+  confirmed: "အတည်ပြုပြီး",
+  cancelled: "ပယ်ဖျက်ပြီး",
+  completed: "ပြီးဆုံးပြီ",
+  expired: "သက်တမ်းကုန်ပြီ",
+  rejected: "ငြင်းပယ်ထားသည်",
+  unpaid: "ငွေမချေရသေး",
+  awaiting: "ငွေလွှဲရန်",
+  submitted: "ပြေစာတင်ပြီး",
+  paid: "ငွေချေပြီး",
+  declined: "ပြေစာငြင်းပယ်ထားသည်",
+  refundPending: "ငွေပြန်အမ်းရန်",
+  refunded: "ငွေပြန်အမ်းပြီး",
+  unfulfilled: "မပို့ရသေး",
+  preparing: "ပြင်ဆင်နေသည်",
+  dispatched: "ပို့ဆောင်နေသည်",
+  ready: "ယူရန်အဆင်သင့်",
+  delivered: "ပို့ပြီး",
+  collected: "ယူပြီး",
+  returned: "ပြန်ပေးပြီး",
+};
 const pending = "zs-open-checkout";
 function allowed(group: Group, delivery: Method) {
   return group.config.payments.filter(
@@ -87,6 +112,7 @@ function allowed(group: Group, delivery: Method) {
 }
 export default function Checkout({ my, buy, orders, operation }: Options) {
   const t = translate(my);
+  const status = (s: string) => (my ? states[s] || s : s);
   const [groups, cart] = useState<Group[]>([]),
     [choices, select] = useState<Choice[]>([]),
     [quotes, review] = useState<Quote[]>([]),
@@ -221,7 +247,8 @@ export default function Checkout({ my, buy, orders, operation }: Options) {
     image("");
     const o = await api({ action: "detail", id });
     detail(o);
-    if (o.snapshot.payment.qr) image((await api({ action: "qr", id })).image);
+    if (o.snapshot.payment.qr && ["awaiting", "declined"].includes(o.payment))
+      image((await api({ action: "qr", id })).image);
   }
   useEffect(() => {
     if (result || quotes.length || error)
@@ -271,7 +298,7 @@ export default function Checkout({ my, buy, orders, operation }: Options) {
         <b>{o.ref}</b>
         {summary(q)}
         <p>
-          {o.state} · {o.payment} · {o.fulfilment}
+          {status(o.state)} · {status(o.payment)} · {status(o.fulfilment)}
         </p>
         <p>
           {q.delivery.instructions} {q.contact}
@@ -391,7 +418,7 @@ export default function Checkout({ my, buy, orders, operation }: Options) {
               {result.status === "success"
                 ? t("Orders placed", "အော်ဒါတင်ပြီးပါပြီ")
                 : t("Checkout incomplete", "မပြီးဆုံးသေးပါ")}{" "}
-              · {result.status}
+              · {status(result.status)}
             </h2>
             <p>
               {t(
@@ -399,6 +426,18 @@ export default function Checkout({ my, buy, orders, operation }: Options) {
                 "ဆိုင်တစ်ဆိုင်ချင်းစီမှ ငွေလက်ခံပြီး ပို့ဆောင်ပါမည်။",
               )}
             </p>
+            {result.children.some((o) => o.id) && (
+              <strong>
+                {t("Total for orders placed", "အောင်မြင်သောအော်ဒါ စုစုပေါင်း")}{" "}
+                ·{" "}
+                {money(
+                  result.children.reduce(
+                    (sum, o) => sum + (o.snapshot?.total || 0),
+                    0,
+                  ),
+                )}
+              </strong>
+            )}
             {result.children.map((o, i) =>
               o.id ? (
                 order(o)

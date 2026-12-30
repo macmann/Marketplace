@@ -373,8 +373,10 @@ html[lang="my"] .mz :is(h1, h2) {
   }
 }
 
-.mz-brand img {
+.mz-brand img,
+.mz-panel .mz-logo {
   border-radius: 50%;
   object-fit: contain;
-  background: white;
+  background: #326362;
+  padding: 6px;
 }
