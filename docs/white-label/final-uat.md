@@ -100,3 +100,12 @@ Development evidence is in [validation](wl-09/validation.md) and the [gallery](w
 - Exercise installed signed builds on small physical devices, large text, light and dark themes, backgrounding, image selection and upgrades. Verify private guest credentials survive compatible upgrades and remain isolated across applications.
 - Test the actual approved Telegram bot only with opted-in test recipients. Verify link authentication, worker restart, membership revocation and duplicate delivery handling.
 - Rehearse expiry, late transfers, manual refunds, retention, private backups, disaster recovery and feature shutdown while orders are active. Never infer payment from a screenshot.
+
+## WL-10 · Central marketplace release gates
+
+The automated [WL-10 suite](wl-10/validation.md) covers disposable merchant checkouts, recovery and browser receipts. These additional staging gates belong to release operations.
+
+- [ ] Verify approved production profile contacts, domain boundaries and private media handling. Check a withdrawn product across shared links, saved items, prior cart, media and checkout. Confirm dedicated channels retain their independent settings.
+- [ ] Exercise a real approved staging merchant with site-specific delivery and payment instructions. Check pending and partial orders, cancellation, merchant settlement records and approved test chat routing. Do not transfer funds to a demo account.
+- [ ] Verify backup restoration, abandoned-plan retention and switch rollback with active orders. Validate pricing query latency at the intended concurrency and measure on low-bandwidth devices.
+- [ ] Review Burmese copy, keyboard operation and screen-reader labels on the supported browser matrix.

@@ -1,5 +1,7 @@
 # Store foundation and operator tools
 
+See the [WL-10 central marketplace guide](wl-10/README.md) for shop participation, independent payments, customer recovery and validation.
+
 For the current onboarding, publication, email and branding workflows see the [WL-02 guide](wl-02/README.md) and [latest validation](wl-02/status.md).
 The [WL-04 native Android guide](wl-04/README.md) covers the customer APKs, cloud builds and [final UAT](final-uat.md).
 
