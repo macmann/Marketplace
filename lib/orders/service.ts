@@ -21,7 +21,8 @@ export type Context = {
   store: Store;
   user?: string;
   guest: string;
-  channel: "web" | "app";
+  channel: "web" | "app" | "market";
+  group?: string;
   merchant: boolean;
 };
 const status = ({ state, payment, fulfilment }: Status) => ({
@@ -140,7 +141,15 @@ export async function run(
     a = c.action,
     { user, guest, merchant, channel } = ctx,
     store = ctx.store.id;
-  const principal = user ? "u:" + user : "g:" + guest,
+  const prefix = channel === "market" ? "market:" : "";
+  if (prefix)
+    check(
+      flag("MARKETPLACE") &&
+        flag("MARKETPLACE_CHECKOUT") &&
+        (a !== "submit" || ctx.group),
+      "disabled",
+    );
+  const principal = prefix + (user ? "u:" + user : "g:" + guest),
     owner = merchant ? "m:" + user : principal;
   const write = ![
     "cart",
@@ -503,7 +512,7 @@ export async function run(
       if (a === "cart" && user) {
         const [other] = await rows(
           "SELECT items FROM shop_baskets WHERE store_id=$1 AND principal=$2",
-          [store, "g:" + guest],
+          [store, prefix + "g:" + guest],
         );
         if (other?.items.length) {
           const combined = new Map(items.map((i) => [i.variant, i.quantity]));
@@ -522,7 +531,7 @@ export async function run(
             await save();
             await rows(
               "DELETE FROM shop_baskets WHERE store_id=$1 AND principal=$2",
-              [store, "g:" + guest],
+              [store, prefix + "g:" + guest],
             );
           }
         }
@@ -668,7 +677,7 @@ export async function run(
         fulfilment: "unfulfilled",
       };
       await rows(
-        "INSERT INTO shop_orders(id,store_id,ref,principal,source,snapshot,payment,deadline) VALUES($1,$2,$3,$4,$5,$6,$7,now()+$8*interval '1 minute')",
+        "INSERT INTO shop_orders(id,store_id,ref,principal,source,snapshot,payment,group_id,deadline) VALUES($1,$2,$3,$4,$5,$6,$7,$9,now()+$8*interval '1 minute')",
         [
           id,
           store,
@@ -678,6 +687,7 @@ export async function run(
           snapshot,
           initial.payment,
           cash ? config.minutes : Math.min(config.minutes, p.minutes),
+          ctx.group || null,
         ],
       );
       await stock(db, store, user || null, id, lines, false);

@@ -209,7 +209,7 @@ export async function media(
   z.uuid().parse(id);
   z.enum(["card", "detail", "full", "video"]).parse(type);
   const [r] = await query(
-    `SELECT m.video FROM shop_media m WHERE m.store_id=$1 AND m.id=$2 AND (${channel === "manage" ? "true" : `EXISTS(SELECT FROM shop_products p WHERE p.store_id=$1 AND p.media @> ARRAY[m.id] AND ${audience(channel)}) OR (NOT $3 AND EXISTS(SELECT FROM shop_collections c JOIN stores s ON s.id=c.store_id WHERE c.store_id=$1 AND c.cover=m.id AND visible AND s.status='ACTIVE' AND ${channel === "web" ? "s.catalogue_web" : "s.catalogue_app"}))`})`,
+    `SELECT m.video FROM shop_media m WHERE m.store_id=$1 AND m.id=$2 AND (${channel === "manage" ? "true" : `EXISTS(SELECT FROM shop_products p WHERE p.store_id=$1 AND p.media @> ARRAY[m.id] AND ${audience(channel)}) OR (${channel === "market" ? "FALSE" : "TRUE"} AND NOT $3 AND EXISTS(SELECT FROM shop_collections c JOIN stores s ON s.id=c.store_id WHERE c.store_id=$1 AND c.cover=m.id AND visible AND s.status='ACTIVE' AND ${channel === "web" ? "s.catalogue_web" : "s.catalogue_app"}))`})`,
     channel === "manage" ? [store, id] : [store, id, type === "video"],
   );
   check(r && (type !== "video" || r.video), "missing");
