@@ -83,4 +83,7 @@ jobs:
           npm start >/tmp/market-web.log 2>&1 &
           npm run worker >/tmp/market-worker.log 2>&1 &
           curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://localhost:3030/api/ready
-          CHROMIUM_PATH="$(node --input-type=module -e "import {chromium} from '@playwright/test';console.log(chromium.executablePath())")" node --import tsx scripts/market-browser.ts
+          export CHROMIUM_PATH="$(node --input-type=module -e "import {chromium} from '@playwright/test';console.log(chromium.executablePath())")"
+          node --import tsx scripts/market-browser.ts
+          node --import tsx scripts/market-visibility.ts
+          node --import tsx scripts/market-insights-browser.ts
