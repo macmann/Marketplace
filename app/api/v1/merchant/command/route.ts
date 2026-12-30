@@ -84,6 +84,8 @@ export async function POST(req: Request) {
         "INVALID_REQUEST",
       );
       switch (domain) {
+        case "estimate":
+          return business(store, user, key, body, true);
         case "business":
           return business(store, user, key, body);
         case "orders":

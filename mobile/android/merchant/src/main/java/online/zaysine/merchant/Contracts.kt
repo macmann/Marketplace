@@ -31,6 +31,35 @@ typealias MobileStores = List<MobileStoresItem>
 @Serializable data class MobileRefresh(
     val `refreshToken`: String
 )
+@Serializable data class EstimateSaleRequest(
+    val `action`: String = "sale",
+    val `customer`: JsonObject? = null,
+    val `lines`: List<JsonElement>,
+    val `method`: String,
+    val `tender`: Long? = null,
+    val `confirmed`: Boolean,
+    val `reason`: String? = null,
+    val `discount`: JsonObject? = null,
+    val `contact`: String? = null,
+    val `notes`: String? = null,
+    val `message`: String? = null
+)
+@Serializable data class EstimateOrderRequest(
+    val `action`: String = "order",
+    val `lines`: List<JsonElement>,
+    val `method`: String,
+    val `tender`: Long? = null,
+    val `confirmed`: Boolean,
+    val `reason`: String? = null,
+    val `discount`: JsonObject? = null,
+    val `contact`: String? = null,
+    val `notes`: String? = null,
+    val `message`: String? = null,
+    val `detail`: String,
+    val `customer`: JsonObject? = null,
+    val `pickup`: Boolean,
+    val `fee`: Long
+)
 @Serializable data class BusinessContextRequest(
     val `action`: String = "context"
 )
@@ -374,6 +403,18 @@ typealias MobileStores = List<MobileStoresItem>
     val `live`: Boolean
 )
 typealias BusinessSearchResult = List<BusinessSearchResultItem>
+@Serializable data class EstimateSaleResult(
+    val `total`: Long,
+    val `change`: Long,
+    val `discount`: Long,
+    val `fee`: Long
+)
+@Serializable data class EstimateOrderResult(
+    val `total`: Long,
+    val `change`: Long,
+    val `discount`: Long,
+    val `fee`: Long
+)
 @Serializable data class BusinessSaleResult(
     val `id`: String,
     val `revision`: Long,

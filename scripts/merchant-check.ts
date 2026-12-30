@@ -37,7 +37,12 @@ async function http(
       body instanceof Buffer ? body : body ? JSON.stringify(body) : undefined,
   });
   const j = await r.json();
-  const action = (body as { action?: string })?.action || path;
+  const action =
+    headers["x-merchant-service"] === "estimate"
+      ? "estimate"
+      : body instanceof Buffer
+        ? "media"
+        : (body as { action?: string })?.action || path;
   assert.equal(r.status, status, action + " " + r.status + " " + j.error?.code);
   if (status === 200) (times[action] ??= []).push(performance.now() - start);
   return j.data;
@@ -144,6 +149,29 @@ try {
       member.id,
     ]);
     await call("business", sale, 403, other.id);
+    await query("update store_memberships set role='FULFILMENT' where id=$1", [
+      member.id,
+    ]);
+    assert.equal(
+      (await call("business", context, 200, other.id)).role,
+      "FULFILMENT",
+    );
+    await call("orders", { action: "inbox" }, 200, other.id);
+    await call("business", sale, 403, other.id);
+    await query("update store_memberships set role='VIEWER' where id=$1", [
+      member.id,
+    ]);
+    await query("update business_access set preset='report' where member=$1", [
+      member.id,
+    ]);
+    const summary = await call(
+      "business",
+      { action: "report", from: ctx.today, to: ctx.today },
+      200,
+      other.id,
+    );
+    assert(!summary.estimate);
+    await call("business", sale, 403, other.id);
     await query("update store_memberships set status='REVOKED' where id=$1", [
       member.id,
     ]);
@@ -156,6 +184,9 @@ try {
     "Auth, refresh reuse, customer rejection and tenant revocation passed",
   );
   const key = uid();
+  const preview = await call("estimate", sale);
+  assert.equal(preview.total, 70000);
+  assert.equal(preview.change, 30000);
   const paid = await call("business", sale, 200, s, key);
   assert.equal(paid.change, 30000);
   assert.deepEqual(
@@ -379,6 +410,8 @@ try {
     ),
     call("business", { ...sale, lines: [{ ...sale.lines[0], quantity: 1 }] }),
   ]);
+  if (race[3].status === "rejected")
+    assert.match(String(race[3].reason), /409 (STOCK|CONFLICT|CHANGED)/i);
   assert.equal(
     race.filter((v) => v.status === "fulfilled" && v.value.status !== "failed")
       .length,

@@ -9,7 +9,14 @@ import { requireValue as check } from "../catalogue/model";
 import { hash } from "../orders/service";
 import { zone } from "../market/analytics";
 import { command, enabled, rights, write } from "./model";
-import { sell, reverse, normalized, methods, type Context } from "./sales";
+import {
+  prepareSale,
+  sell,
+  reverse,
+  normalized,
+  methods,
+  type Context,
+} from "./sales";
 import { cashBook, dates, report } from "./reports";
 function canonical(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonical);
@@ -26,6 +33,7 @@ export async function business(
   user: string,
   key: string,
   input: unknown,
+  estimate = false,
 ) {
   check(enabled(), "disabled");
   z.uuid().parse(key);
@@ -52,6 +60,19 @@ export async function business(
     const can = (name: string) => capabilities.includes(name);
     const ctx = { db, s: current, user, key, rows, can };
     const digest = hash(JSON.stringify(canonical(c)));
+    if (estimate) {
+      check(
+        (c.action === "sale" || c.action === "order") && can(c.action),
+        "denied",
+      );
+      const { total, change, snapshot } = await prepareSale(ctx, c);
+      return {
+        total,
+        change,
+        discount: snapshot.adjustments,
+        fee: snapshot.fee,
+      };
+    }
     if (a === "context") {
       const [date] = await rows(
         "select (now() at time zone $1)::date::text today",

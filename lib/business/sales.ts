@@ -40,7 +40,7 @@ export const methods = [
   "AYA Pay",
   "Bank transfer",
 ];
-export async function sell(ctx: Context, c: Sale, exchange?: string) {
+export async function prepareSale(ctx: Context, c: Sale) {
   const { db, s, user, key, can, rows } = ctx;
   const pos = c.action === "sale",
     cash = c.method === "cash",
@@ -206,6 +206,35 @@ export async function sell(ctx: Context, c: Sale, exchange?: string) {
     adjustments: items.reduce((n, i) => n + i.discount, 0),
     detail: pos ? "Walk-in" : c.detail,
   };
+  return {
+    snapshot,
+    source,
+    pos,
+    cash,
+    u,
+    tender,
+    change,
+    id,
+    ref,
+    items,
+    total,
+  };
+}
+export async function sell(ctx: Context, c: Sale, exchange?: string) {
+  const { db, s, user, key, rows } = ctx;
+  const {
+    snapshot,
+    source,
+    pos,
+    cash,
+    u,
+    tender,
+    change,
+    id,
+    ref,
+    items,
+    total,
+  } = await prepareSale(ctx, c);
   const next = {
     state: pos ? "completed" : "pending",
     payment: c.confirmed ? "paid" : cash ? "unpaid" : "awaiting",

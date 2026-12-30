@@ -22,6 +22,11 @@ export const inbox = z.strictObject({
 const only = <T extends string>(action: T) =>
   z.strictObject({ action: z.literal(action) });
 export const nativeRequests = {
+  estimate: z.union(
+    business.options.filter((o) =>
+      ["sale", "order"].some((a) => o.shape.action.safeParse(a).success),
+    ),
+  ),
   business,
   catalogue,
   orders: z.union([
@@ -94,6 +99,18 @@ export const nativeResults: Record<string, z.ZodType> = {
       live: z.boolean(),
     }),
   ),
+  "estimate.sale": z.object({
+    total: num,
+    change: num,
+    discount: num,
+    fee: num,
+  }),
+  "estimate.order": z.object({
+    total: num,
+    change: num,
+    discount: num,
+    fee: num,
+  }),
   "business.sale": sale,
   "business.order": sale,
   "business.recover": obj,
