@@ -109,3 +109,9 @@ The automated [WL-10 suite](wl-10/validation.md) covers disposable merchant chec
 - [ ] Exercise a real approved staging merchant with site-specific delivery and payment instructions. Check pending and partial orders, cancellation, merchant settlement records and approved test chat routing. Do not transfer funds to a demo account.
 - [ ] Verify backup restoration, abandoned-plan retention and switch rollback with active orders. Validate pricing query latency at the intended concurrency and measure on low-bandwidth devices.
 - [ ] Review Burmese copy, keyboard operation and screen-reader labels on the supported browser matrix.
+
+## WL-10.1 automated coverage
+
+[Scenario matrix](wl-10.1/validation.md) · [Screenshots](wl-10.1/visual-gallery.md) · [Report reconciliation](wl-10.1/analytics.md)
+
+The automated pilot covers independent shop fulfilment, partial replay, isolated evidence, the final-unit race, mobile browsing and reporting. No product-owner test run is required. Production operators retain responsibility for actual domains, secret injection, legal retention windows, backup recovery and load sizing.

@@ -1,0 +1,158 @@
+Sort  (cost=289.70..289.70 rows=1 width=336) (actual time=121.053..121.066 rows=21 loops=1)
+  Sort Key: b.published DESC, p.id
+  Sort Method: quicksort  Memory: 28kB
+  Buffers: shared hit=106937 read=717 written=250
+  CTE hits
+    ->  Limit  (cost=100.59..100.64 rows=21 width=28) (actual time=120.165..120.176 rows=21 loops=1)
+          Buffers: shared hit=106423 read=717 written=250
+          ->  Sort  (cost=100.59..100.96 rows=150 width=28) (actual time=120.163..120.172 rows=21 loops=1)
+                Sort Key: b_1.published DESC, b_1.id
+                Sort Method: top-N heapsort  Memory: 26kB
+                Buffers: shared hit=106423 read=717 written=250
+                ->  Nested Loop  (cost=46.88..96.54 rows=150 width=28) (actual time=3.451..108.500 rows=100000 loops=1)
+                      Buffers: shared hit=106423 read=717 written=250
+                      ->  Nested Loop  (cost=46.73..88.76 rows=299 width=32) (actual time=3.420..82.623 rows=100000 loops=1)
+                            Buffers: shared hit=106421 read=717 written=250
+                            ->  HashAggregate  (cost=46.31..46.34 rows=3 width=48) (actual time=3.393..3.627 rows=1000 loops=1)
+                                  Group Key: s_2.id
+                                  Batches: 1  Memory Usage: 217kB
+                                  Buffers: shared hit=6065
+                                  ->  Nested Loop  (cost=43.86..46.30 rows=3 width=48) (actual time=0.687..3.125 rows=1000 loops=1)
+                                        Buffers: shared hit=6065
+                                        ->  Nested Loop  (cost=43.59..44.53 rows=3 width=32) (actual time=0.681..1.925 rows=1002 loops=1)
+                                              Buffers: shared hit=3059
+                                              ->  HashAggregate  (cost=43.31..43.34 rows=3 width=16) (actual time=0.674..0.774 rows=1002 loops=1)
+                                                    Group Key: owner_1.store_id
+                                                    Batches: 1  Memory Usage: 153kB
+                                                    Buffers: shared hit=53
+                                                    ->  Nested Loop  (cost=9.25..43.31 rows=3 width=16) (actual time=0.159..0.469 rows=1002 loops=1)
+                                                          Buffers: shared hit=53
+                                                          ->  Seq Scan on users account_1  (cost=0.00..13.60 rows=1 width=16) (actual time=0.014..0.017 rows=10 loops=1)
+                                                                Filter: ((NOT suspended) AND (deleted_at IS NULL))
+                                                                Buffers: shared hit=1
+                                                          ->  Bitmap Heap Scan on store_memberships owner_1  (cost=9.25..28.46 rows=125 width=32) (actual time=0.015..0.037 rows=100 loops=10)
+                                                                Recheck Cond: (user_id = account_1.id)
+                                                                Filter: ((status = 'ACTIVE'::text) AND (role = 'OWNER'::text))
+                                                                Rows Removed by Filter: 1
+                                                                Heap Blocks: exact=24
+                                                                Buffers: shared hit=52
+                                                                ->  Bitmap Index Scan on memberships_user  (cost=0.00..9.22 rows=126 width=0) (actual time=0.014..0.014 rows=101 loops=10)
+                                                                      Index Cond: (user_id = account_1.id)
+                                                                      Buffers: shared hit=28
+                                              ->  Index Scan using store_domains_store on store_domains d_1  (cost=0.28..0.38 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=1002)
+                                                    Index Cond: (store_id = owner_1.store_id)
+                                                    Filter: (active AND (verified_at IS NOT NULL) AND is_primary)
+                                                    Buffers: shared hit=3006
+                                        ->  Index Scan using stores_pkey on stores s_2  (cost=0.28..0.59 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=1002)
+                                              Index Cond: (id = d_1.store_id)
+                                              Filter: (marketplace_visible AND (catalogue_opt_in IS NOT NULL) AND (status = 'ACTIVE'::text))
+                                              Rows Removed by Filter: 0
+                                              Buffers: shared hit=3006
+                            ->  Index Scan using market_idx_store on market_index b_1  (cost=0.42..13.14 rows=100 width=48) (actual time=0.008..0.071 rows=100 loops=1000)
+                                  Index Cond: (store_id = s_2.id)
+                                  Filter: ((due IS NULL) OR (due > statement_timestamp()))
+                                  Buffers: shared hit=100356 read=717 written=250
+                      ->  Memoize  (cost=0.16..0.18 rows=1 width=32) (actual time=0.000..0.000 rows=1 loops=100000)
+                            Cache Key: b_1.category
+                            Cache Mode: logical
+                            Hits: 99999  Misses: 1  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                            Buffers: shared hit=2
+                            ->  Index Scan using categories_pkey on categories categories_1  (cost=0.15..0.17 rows=1 width=32) (actual time=0.023..0.023 rows=1 loops=1)
+                                  Index Cond: (id = b_1.category)
+                                  Filter: enabled
+                                  Buffers: shared hit=2
+  ->  Nested Loop Semi Join  (cost=2.96..189.04 rows=1 width=336) (actual time=120.454..121.020 rows=21 loops=1)
+        Join Filter: (s.id = s_1.id)
+        Buffers: shared hit=106934 read=717 written=250
+        ->  Nested Loop  (cost=1.98..186.34 rows=1 width=453) (actual time=120.355..120.777 rows=21 loops=1)
+              Join Filter: ((s.id = shop_media.store_id) AND (shop_media.id = p.media[1]))
+              Buffers: shared hit=106740 read=717 written=250
+              ->  Nested Loop  (cost=1.70..185.73 rows=2 width=437) (actual time=120.322..120.554 rows=21 loops=1)
+                    Buffers: shared hit=106677 read=717 written=250
+                    ->  Nested Loop Left Join  (cost=1.54..185.30 rows=5 width=437) (actual time=120.308..120.531 rows=21 loops=1)
+                          Buffers: shared hit=106675 read=717 written=250
+                          ->  Nested Loop Left Join  (cost=1.40..184.23 rows=5 width=405) (actual time=120.293..120.504 rows=21 loops=1)
+                                Buffers: shared hit=106654 read=717 written=250
+                                ->  Nested Loop  (cost=1.11..183.47 rows=5 width=368) (actual time=120.283..120.484 rows=21 loops=1)
+                                      Buffers: shared hit=106654 read=717 written=250
+                                      ->  Nested Loop  (cost=0.83..182.00 rows=5 width=325) (actual time=120.269..120.425 rows=21 loops=1)
+                                            Join Filter: (hits.id = b.id)
+                                            Buffers: shared hit=106591 read=717 written=250
+                                            ->  Nested Loop  (cost=0.42..177.82 rows=5 width=247) (actual time=120.225..120.350 rows=21 loops=1)
+                                                  Buffers: shared hit=106507 read=717 written=250
+                                                  ->  CTE Scan on hits  (cost=0.00..0.42 rows=21 width=20) (actual time=120.169..120.176 rows=21 loops=1)
+                                                        Buffers: shared hit=106423 read=717 written=250
+                                                  ->  Index Scan using shop_products_pkey on shop_products p  (cost=0.42..8.45 rows=1 width=227) (actual time=0.008..0.008 rows=1 loops=21)
+                                                        Index Cond: (id = hits.id)
+                                                        Filter: (approved AND (NOT market_hold) AND (status = 'published'::text) AND (((data -> 'channels'::text) ->> 'market'::text))::boolean)
+                                                        Buffers: shared hit=84
+                                            ->  Index Scan using market_index_pkey on market_index b  (cost=0.42..0.82 rows=1 width=94) (actual time=0.003..0.003 rows=1 loops=21)
+                                                  Index Cond: (id = p.id)
+                                                  Filter: (p.store_id = store_id)
+                                                  Buffers: shared hit=84
+                                      ->  Index Scan using stores_pkey on stores s  (cost=0.28..0.30 rows=1 width=43) (actual time=0.002..0.002 rows=1 loops=21)
+                                            Index Cond: (id = b.store_id)
+                                            Buffers: shared hit=63
+                                ->  Memoize  (cost=0.29..0.36 rows=1 width=47) (actual time=0.001..0.001 rows=0 loops=21)
+                                      Cache Key: (s.public_info ->> 'region'::text)
+                                      Cache Mode: logical
+                                      Hits: 20  Misses: 1  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                                      ->  Index Scan using locations_pkey on locations l  (cost=0.28..0.35 rows=1 width=47) (actual time=0.004..0.004 rows=0 loops=1)
+                                            Index Cond: (id = (s.public_info ->> 'region'::text))
+                          ->  Index Scan using order_settings_pkey on order_settings o  (cost=0.15..0.22 rows=1 width=48) (actual time=0.001..0.001 rows=0 loops=21)
+                                Index Cond: (store_id = s.id)
+                                Buffers: shared hit=21
+                    ->  Memoize  (cost=0.16..0.18 rows=1 width=32) (actual time=0.001..0.001 rows=1 loops=21)
+                          Cache Key: p.category
+                          Cache Mode: logical
+                          Hits: 20  Misses: 1  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                          Buffers: shared hit=2
+                          ->  Index Scan using categories_pkey on categories  (cost=0.15..0.17 rows=1 width=32) (actual time=0.010..0.010 rows=1 loops=1)
+                                Index Cond: (id = p.category)
+                                Filter: enabled
+                                Buffers: shared hit=2
+              ->  Index Scan using shop_owner_media on shop_media  (cost=0.28..0.29 rows=1 width=32) (actual time=0.010..0.010 rows=1 loops=21)
+                    Index Cond: (store_id = b.store_id)
+                    Buffers: shared hit=63
+        ->  Nested Loop  (cost=0.98..1.15 rows=1 width=48) (actual time=0.007..0.007 rows=1 loops=21)
+              Join Filter: (d.store_id = s_1.id)
+              Buffers: shared hit=191
+              ->  Nested Loop Semi Join  (cost=0.71..0.84 rows=1 width=32) (actual time=0.005..0.005 rows=1 loops=21)
+                    Join Filter: (s_1.id = owner.store_id)
+                    Buffers: shared hit=128
+                    ->  Index Scan using stores_pkey on stores s_1  (cost=0.28..0.30 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=21)
+                          Index Cond: (id = b.store_id)
+                          Filter: (marketplace_visible AND (catalogue_opt_in IS NOT NULL) AND (status = 'ACTIVE'::text))
+                          Buffers: shared hit=63
+                    ->  Nested Loop  (cost=0.43..0.53 rows=1 width=16) (actual time=0.003..0.003 rows=1 loops=21)
+                          Buffers: shared hit=65
+                          ->  Index Scan using store_memberships_store_id_id_key on store_memberships owner  (cost=0.28..0.30 rows=1 width=32) (actual time=0.002..0.002 rows=1 loops=21)
+                                Index Cond: (store_id = b.store_id)
+                                Filter: ((status = 'ACTIVE'::text) AND (role = 'OWNER'::text))
+                                Buffers: shared hit=63
+                          ->  Memoize  (cost=0.16..0.22 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=21)
+                                Cache Key: owner.user_id
+                                Cache Mode: logical
+                                Hits: 20  Misses: 1  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                                Buffers: shared hit=2
+                                ->  Index Scan using users_pkey on users account  (cost=0.15..0.21 rows=1 width=16) (actual time=0.009..0.009 rows=1 loops=1)
+                                      Index Cond: (id = owner.user_id)
+                                      Filter: ((NOT suspended) AND (deleted_at IS NULL))
+                                      Buffers: shared hit=2
+              ->  Index Scan using store_domains_store on store_domains d  (cost=0.28..0.29 rows=1 width=16) (actual time=0.002..0.002 rows=1 loops=21)
+                    Index Cond: (store_id = b.store_id)
+                    Filter: (active AND (verified_at IS NOT NULL) AND is_primary)
+                    Buffers: shared hit=63
+        SubPlan 2
+          ->  Unique  (cost=1.52..1.53 rows=1 width=32) (actual time=0.003..0.003 rows=0 loops=21)
+                Buffers: shared hit=3
+                ->  Sort  (cost=1.52..1.52 rows=1 width=32) (actual time=0.002..0.002 rows=0 loops=21)
+                      Sort Key: (CASE WHEN ((dm.value ->> 'pickup'::text) = 'true'::text) THEN 'pickup'::text ELSE 'delivery'::text END)
+                      Sort Method: quicksort  Memory: 25kB
+                      Buffers: shared hit=3
+                      ->  Function Scan on jsonb_array_elements dm  (cost=0.01..1.51 rows=1 width=32) (actual time=0.000..0.000 rows=0 loops=21)
+                            Filter: ((value ->> 'enabled'::text) = 'true'::text)
+Planning:
+  Buffers: shared hit=732 read=42
+Planning Time: 7.113 ms
+Execution Time: 121.400 ms
