@@ -1,3 +1,4 @@
+import { MarketHome } from "./shop/browse";
 import { uiCopy } from "@/lib/ui-i18n";
 import { recordMetric } from "@/lib/metrics";
 import Link from "next/link";
@@ -38,6 +39,7 @@ export default async function Home({
   ];
   return (
     <>
+      {!Object.keys(f).length && <MarketHome my={lang === "my"} />}
       <section className="hero">
         <div className="wrap hero-inner">
           <div className="hero-copy">

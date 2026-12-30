@@ -1,3 +1,5 @@
+import { MarketNav } from "./shop/browse";
+import "./shop/market.css";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import Image from "next/image";
@@ -98,6 +100,7 @@ export default async function Layout({
               </nav>
             </div>
           </header>
+          <MarketNav my={lang === "my"} />
           <main id="main">{children}</main>
           <footer className="wrap">
             <div>

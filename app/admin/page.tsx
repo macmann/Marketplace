@@ -109,6 +109,9 @@ export default async function Admin({
             App Studio
           </a>{" "}
           <a href="/admin/merchants">Merchants · ဆိုင်များ</a>
+          {process.env.MARKETPLACE_ENABLED === "true" && (
+            <a href="/admin/market">Marketplace participation</a>
+          )}
         </>
       )}
       <Notice error={f.error} />

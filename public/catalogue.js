@@ -207,7 +207,7 @@ ${r.status === "archived" ? btn("restore:" + i, label("restore")) : `${btn((r.av
     )
     .join("") ||
   `<div class="box center"><div class="empty">◇</div><h2>${+data.counts.total ? t("No matches", "မတွေ့ပါ") : t("Your first product starts here", "ပထမဆုံးပစ္စည်း ထည့်ပါ")}</h2><p>${t("All you need is a photo or video, a name and a price.", "ပုံ သို့ ဗီဒီယို၊ အမည်နှင့် စျေးသာလိုသည်။")}</p>${link(products + "/new", t("Add product", "ပစ္စည်းထည့်ရန်"), "primary")}</div>`
-}${pager()}${data.owner && !inv ? section(t("Store channels", "ဆိုင်ပြသမည့်နေရာများ"), tick("shopWeb", t("Website", "ဝက်ဘ်ဆိုက်"), data.settings.web) + tick("shopApp", t("Customer app", "ဝယ်သူအက်ပ်"), data.settings.app) + tick("optIn", t("I opt in to marketplace discovery when approved", "ခွင့်ပြုချက်ရလျှင် စျေးကွက်တွင် ပြလိုသည်"), data.settings.consent) + "<small>" + t("Separate approval and product opt-in are required. No central listing will be created.", "ခွင့်ပြုချက်နှင့် ပစ္စည်းရွေးချယ်မှု လိုအပ်သည်။") + "</small>" + btn("channels", t("Save channels", "သိမ်းရန်"))) : ""}`);
+}${pager()}${data.owner && !inv ? section(t("Store channels", "ဆိုင်ပြသမည့်နေရာများ"), tick("shopWeb", t("Website", "ဝက်ဘ်ဆိုက်"), data.settings.web) + tick("shopApp", t("Customer app", "ဝယ်သူအက်ပ်"), data.settings.app) + tick("optIn", t("I opt in to marketplace discovery when approved", "ခွင့်ပြုချက်ရလျှင် စျေးကွက်တွင် ပြလိုသည်"), data.settings.consent) + "<small>" + t("Eligible published products appear after approval and product opt-in.", "ခွင့်ပြုချက်နှင့် ပစ္စည်းရွေးချယ်မှု လိုအပ်သည်။") + "</small>" + btn("channels", t("Save channels", "သိမ်းရန်"))) : ""}`);
     bulk();
   }
   function bulk() {
