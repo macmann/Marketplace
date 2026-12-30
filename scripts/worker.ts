@@ -74,6 +74,15 @@ try {
   const observe = () =>
     census().catch(() => console.error("catalogue_snapshot_failed"));
   void observe();
+  const pruneDrafts = () =>
+    pool
+      .query(
+        "delete from business_drafts where updated<now()-interval '24 hours'",
+      )
+      .catch(() => console.error("draft_cleanup_failed"));
+  void pruneDrafts();
+  const draftTimer = setInterval(pruneDrafts, 3600000);
+  draftTimer.unref();
   const analyticsTimer = setInterval(observe, 3600000);
   analyticsTimer.unref();
   const heartbeatTimer = setInterval(() => {
@@ -140,6 +149,7 @@ try {
       clearInterval(importsTimer);
       clearInterval(ordersTimer);
       clearInterval(analyticsTimer);
+      clearInterval(draftTimer);
       while (heartbeatBusy || mediaBusy || importsBusy)
         await new Promise((resolve) => setTimeout(resolve, 50));
       await worker.close();

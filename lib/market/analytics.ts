@@ -103,13 +103,13 @@ export async function report(
     sql(
       orderBase +
         ` , counted as(select o.*,case when buyer like 'u:%' then not exists(select from shop_orders old where old.store_id=o.store_id and old.principal in(o.buyer,'market:'||o.buyer) and (old.created,old.id)<(o.created,o.id)) end first_seen from sales o)
- select source,count(*) orders,sum(amount) gross,round(avg(amount)) average,
+ select case when source='social' then 'social/'||coalesce(snapshot->>'detail','Other') else source end as source,count(*) orders,sum(amount) gross,round(avg(amount)) average,
  coalesce(sum(amount)filter(where payment in ('paid','refunded','refundPending')),0) paid,
  coalesce(sum(amount)filter(where fulfilment in ('delivered','collected')),0) fulfilled,
  count(*)filter(where state='cancelled') cancelled,coalesce(sum(amount)filter(where state='cancelled'),0) cancelled_value,
- coalesce(sum(amount)filter(where payment='refunded'),0) refunded,count(*)filter(where state='completed') completed,
+ coalesce(sum(case when payment='refunded' then amount else coalesce((select sum(br.refund) from business_returns br where br.order_id=counted.id),0) end),0) refunded,count(*)filter(where state='completed') completed,
  count(*)filter(where buyer like 'g:%') guest,count(*)filter(where buyer like 'u:%') identified,count(*)filter(where first_seen) first_purchase,
- count(distinct store_id) merchants from counted group by source order by gross desc`,
+ count(distinct store_id) merchants from counted group by 1 order by gross desc`,
     ),
     sql(
       orderBase +

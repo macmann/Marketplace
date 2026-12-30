@@ -30,7 +30,7 @@ const status = ({ state, payment, fulfilment }: Status) => ({
   payment,
   fulfilment,
 });
-async function stock(
+export async function stock(
   db: PoolClient,
   store: string,
   actor: string | null,
@@ -61,7 +61,7 @@ async function stock(
     }
   }
 }
-async function record(
+export async function record(
   db: PoolClient,
   store: string,
   id: string,
@@ -359,7 +359,7 @@ export async function run(
       if (c.action === "history" || c.action === "inbox") {
         const direction = c.sort === "old" ? "ASC" : "DESC";
         const orders = await rows(
-          `SELECT id,ref,state,payment,fulfilment,created,source,snapshot->'total' total,snapshot#>>'{customer,name}' name FROM shop_orders WHERE store_id=$1 AND ($2 OR principal=$3) AND ($4='' OR $4 IN (state,payment,fulfilment,source,snapshot#>>'{payment,type}')) AND ($5='' OR lower(ref||' '||(snapshot#>>'{customer,name}')||' '||(snapshot#>>'{customer,phone}')) LIKE '%'||lower($5)||'%' ESCAPE '!') AND ($6::date IS NULL OR created>=$6::date) AND ($7::date IS NULL OR created<$7::date+1) AND ($9='' OR snapshot#>>'{delivery,id}'=$9) AND ($10='' OR snapshot#>>'{payment,id}'=$10) ORDER BY created ${direction},id ${direction} LIMIT 21 OFFSET $8`,
+          `SELECT id,ref,state,payment,fulfilment,created,source,snapshot->>'detail' detail,snapshot->'total' total,snapshot#>>'{customer,name}' name FROM shop_orders WHERE store_id=$1 AND ($2 OR principal=$3) AND ($4='' OR $4 IN (state,payment,fulfilment,source,snapshot->>'detail',snapshot#>>'{payment,type}')) AND ($5='' OR lower(ref||' '||(snapshot#>>'{customer,name}')||' '||(snapshot#>>'{customer,phone}')) LIKE '%'||lower($5)||'%' ESCAPE '!') AND ($6::date IS NULL OR created>=$6::date) AND ($7::date IS NULL OR created<$7::date+1) AND ($9='' OR snapshot#>>'{delivery,id}'=$9) AND ($10='' OR snapshot#>>'{payment,id}'=$10) ORDER BY created ${direction},id ${direction} LIMIT 21 OFFSET $8`,
           [
             store,
             merchant,
@@ -436,6 +436,16 @@ export async function run(
           manager,
           !merchant,
         );
+        if (
+          available.return &&
+          (
+            await rows(
+              "select 1 from business_returns where order_id=$1 limit 1",
+              [o.id],
+            )
+          ).length
+        )
+          delete available.return;
         if (c.action !== "change") {
           const timeline = await rows(
             "SELECT action,after_state,created,note,CASE WHEN $3 THEN asset END asset FROM order_activity WHERE order_id=$1 AND ($2 OR action<>'note') ORDER BY revision",

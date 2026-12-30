@@ -1,3 +1,4 @@
+import { command as business } from "../lib/business/model";
 import { request, response } from "../lib/orders/model";
 import { action, reply } from "../lib/imports/schema";
 import { cataloguePaths } from "../lib/catalogue/contracts";
@@ -115,6 +116,56 @@ for (const [operationId, r] of Object.entries(routes)) {
   };
 }
 paths["/catalogue"] = cataloguePaths();
+paths["/business"] = {
+  post: {
+    operationId: "merchantBusiness",
+    security: [{ merchantCookie: [] }],
+    description:
+      "Storefront host plus same-origin authenticated merchant session. Online confirmation required. Integer MMK. UUID operation binds principal, tenant and payload.",
+    parameters: [
+      {
+        name: "Idempotency-Key",
+        in: "header",
+        required: true,
+        schema: json(z.uuid()),
+      },
+    ],
+    requestBody: {
+      required: true,
+      content: { "application/json": { schema: json(business, "input") } },
+    },
+    responses: {
+      200: {
+        description: "Merchant result or authorized aggregate CSV",
+        content: {
+          "application/json": {
+            schema: json(
+              z.object({
+                data: z.union([
+                  z.record(z.string(), z.unknown()),
+                  z.array(z.record(z.string(), z.unknown())),
+                ]),
+                meta: z.object({
+                  apiVersion: z.literal("v1"),
+                  requestId: z.uuid(),
+                }),
+              }),
+            ),
+          },
+          "text/csv": { schema: { type: "string" } },
+        },
+      },
+      ...Object.fromEntries(
+        [400, 403, 404, 409, 503].map((n) => [
+          n,
+          {
+            description: "Merchant error with error.code and request metadata",
+          },
+        ]),
+      ),
+    },
+  },
+};
 paths["/orders"] = {
   post: {
     operationId: "orderCommand",
@@ -232,4 +283,4 @@ if (process.argv.includes("--write")) writeFileSync(file, serialized);
 if (readFileSync(file, "utf8") !== serialized)
   throw Error("Run npm run mobile:generate");
 await SwaggerParser.validate(file);
-console.log("Validated", Object.keys(routes).length + 5, "mobile operations");
+console.log("Validated", Object.keys(routes).length + 6, "mobile operations");

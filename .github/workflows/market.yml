@@ -1,7 +1,7 @@
 name: Marketplace checkout
 on:
   push:
-    branches: [wl-10, wl-10.1, main]
+    branches: [wl-10, wl-10.1, wl-11, main]
     paths:
       - "app/shop/**"
       - "app/admin/market/**"
@@ -10,6 +10,10 @@ on:
       - "app/shops/**"
       - "app/api/market/**"
       - "lib/market/**"
+      - "lib/business/**"
+      - "app/api/v1/business/**"
+      - "public/business.*"
+      - "scripts/business-*.ts"
       - "lib/orders/**"
       - "lib/catalogue/**"
       - "scripts/market-*.ts"
@@ -40,6 +44,7 @@ jobs:
       WHITE_LABEL_ENABLED: "true"
       MARKETPLACE_ENABLED: "true"
       MARKET_ANALYTICS_ENABLED: "true"
+      POS_LITE_ENABLED: "true"
       MARKETPLACE_CHECKOUT_ENABLED: "true"
       PRODUCT_IMPORTS_ENABLED: "true"
       IMPORT_SIMULATION: "true"
@@ -76,6 +81,7 @@ jobs:
           node --import tsx scripts/order-check.ts --setup
           ORDER_TELEGRAM_ENABLED=true node --import tsx scripts/market-check.ts
           ORDER_TELEGRAM_ENABLED=true node --import tsx scripts/market-completion.ts
+          node --import tsx scripts/business-check.ts
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Place and recover two orders in Chromium

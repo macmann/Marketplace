@@ -712,7 +712,7 @@ ${section(t("Where to show", "ပြသမည့်နေရာ"), tick("web", t
         dashboard();
         return;
       }
-      cur = id ? (await request({ id })).products[0] : {};
+      cur = id ? (await request({ id })).products[0] : {name:params.item||"",price:Number(params.price)||0};
       editor(cur);
       if(id && params.proposal && root.dataset.imports==="true"){
         const response=await fetch("/api/v1/imports?id="+encodeURIComponent(params.proposal))

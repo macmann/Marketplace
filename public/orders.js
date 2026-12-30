@@ -34,7 +34,7 @@
     settings,
     locked = false,
     page = 0,
-    filters = {};
+    filters = {filter:new URLSearchParams(location.search).get("filter")||""};
   const actionNames = {
     accept: "Accept order",
     approve: "Confirm funds received",
@@ -323,6 +323,7 @@
                 "web",
                 "app",
                 "market",
+                "pos","social","Facebook","Messenger","TikTok","Telegram","Viber","WhatsApp","Telephone","Walk-in","Other",
                 "KBZPay",
                 "cod",
                 "pickup",
@@ -349,7 +350,7 @@
                   [o.state, o.payment, o.fulfilment].map(label).join(" · "),
                   money(o.total),
                 ) +
-                `<small>${h(new Date(o.created).toLocaleString())} · ${h(o.source)}</small>`,
+                `<small>${h(new Date(o.created).toLocaleString())} · ${h(o.detail || o.source)}</small>`,
             ),
           )
           .join("") +
@@ -381,7 +382,7 @@
       o.ref,
       box(
         line(label(o.state), label(o.payment) + " · " + label(o.fulfilment)) +
-          line(label(o.source), new Date(o.created).toLocaleString()) +
+          line(o.snapshot.detail || label(o.source), new Date(o.created).toLocaleString()) +
           (o.deadline
             ? h(
                 t("Due ", "နောက်ဆုံးရက် ") +
@@ -727,7 +728,7 @@
           .map((k) => [k, value(k)])
           .filter((x) => x[1]),
       );
-    if (a === "list") filters = {};
+    if (a === "list") filters = {filter:new URLSearchParams(location.search).get("filter")||""};
     page = a === "next" ? page + 1 : a === "prev" ? page - 1 : 0;
     return list();
   }

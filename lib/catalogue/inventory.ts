@@ -10,6 +10,7 @@ export async function adjust(
     | Movement
     | { variant: string; kind: "initial"; quantity: number; reason: string },
   order: string | null = null,
+  returnKey: string | null = null,
 ) {
   const { variant, kind, quantity, reason } = m;
   const {
@@ -55,9 +56,21 @@ export async function adjust(
     next,
   ]);
   await db.query(
-    `INSERT INTO shop_movements(id,store_id,variant,actor,kind,quantity,reason,balance,reservation,expires,order_id)
- VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,CASE WHEN $5='reserve' THEN clock_timestamp()+interval '15 minutes' END,$10)`,
-    [id, store, variant, actor, kind, quantity, reason, next, ref, order],
+    `INSERT INTO shop_movements(id,store_id,variant,actor,kind,quantity,reason,balance,reservation,expires,order_id,return_key)
+ VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,CASE WHEN $5='reserve' THEN clock_timestamp()+interval '15 minutes' END,$10,$11)`,
+    [
+      id,
+      store,
+      variant,
+      actor,
+      kind,
+      quantity,
+      reason,
+      next,
+      ref,
+      order,
+      returnKey,
+    ],
   );
   await db.query(
     "UPDATE shop_products SET revision=revision+1, updated=now() WHERE id=$1 AND $2::text<>'initial'",

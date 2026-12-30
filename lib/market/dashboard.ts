@@ -105,7 +105,14 @@ export function render(d: Data, my: boolean, url: URL) {
     web: t("Website", "ဝဘ်ဆိုက်"),
     app: "Android",
     ios: "iOS",
-    social: t("Manual social", "လူမှုကွန်ရက်"),
+    ...Object.fromEntries(
+      d.channels
+        .filter((c) => c.source.startsWith("social/"))
+        .map((c) => [
+          c.source,
+          t("Staff · ", "ဝန်ထမ်း · ") + c.source.slice(7),
+        ]),
+    ),
     pos: "POS Lite",
   };
   const labels: Record<string, string> = {
@@ -201,12 +208,7 @@ export function render(d: Data, my: boolean, url: URL) {
            r.guest,
            r.first_purchase,
          ]
-       : [
-           label,
-           ["ios", "social", "pos"].includes(k)
-             ? t("Future", "နောက်ပိုင်း")
-             : 0,
-         ];
+       : [label, ["ios"].includes(k) ? t("Future", "နောက်ပိုင်း") : 0];
    }),
  )}
  <small>${t("First purchases count authenticated order records only. Guests are orders, not unique people.", "ပထမဆုံးဝယ်ယူမှုမှာ အကောင့်ဖြင့် မှာယူမှုများသာ ဖြစ်ပါသည်။")}</small></section>
