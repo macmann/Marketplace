@@ -123,3 +123,7 @@ See [A–U evidence](wl-11/validation.md), [operator guide](wl-11/merchant-guide
 - [ ] For staging rollout, verify grants, host isolation and language selection on representative devices. Check the lost-response scenario before retrying and keep transaction references for reconciliation.
 - [ ] Compare the two-unit receipt against a 70,000 MMK collection and 30,000 change. Check mixed baskets, prepaid and COD orders, expenses, partial returns, a damaged exchange and the 300,000 drawer example against independent fixtures.
 - [ ] Optional field evaluation covers Burmese terminology, local network conditions and the actual printer's margins. Keep production credentials and live payments outside the automated suite.
+
+## WL-12 · Android engineering acceptance
+
+Use the [automated A–X matrix](wl-12/validation.md) and [coverage comparison](wl-12/status.md). Engineering QA owns outstanding installed checks. On an authorized disposable phone verify three separate app sessions, Burmese text and font scaling, photo and video grants, login recovery, role changes, verified order links, offline edits, interrupted payments, receipt reconciliation and a same-signer upgrade. Record package, build, OS and redacted results. No real merchant account or product-owner testing is required. Keep [Crown Myanmar](wl-12/wl-13-handoff.md) as a future checklist.
