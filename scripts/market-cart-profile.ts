@@ -16,8 +16,8 @@ try {
   const [{ id }] = await query(
     "select id from users where email='operator@wl.invalid'",
   );
-  const lines = [],
-    groups = [];
+  const lines: { product: string; variant: string; quantity: number }[] = [],
+    groups: { store: string; delivery: string; payment: string }[] = [];
   for (const [i, p] of products.entries()) {
     const [v] = await query(
       "select id from shop_balance where product=$1 and active order by available desc",

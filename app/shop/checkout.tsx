@@ -62,6 +62,7 @@ type Child = {
   error: string;
   timeline?: { created: string; action: string; note?: string }[];
   actions?: string[];
+  readOnly?: boolean;
   revision: number;
 };
 type Result = { status: string; operation: string; children: Child[] };
@@ -354,7 +355,7 @@ export default function Checkout({ my, buy, orders, operation }: Options) {
               ? t("Refresh", "ပြန်စစ်ရန်")
               : t("Order details", "အော်ဒါအသေးစိတ်")}
           </button>
-          {focus && (
+          {focus && !o.readOnly && (
             <button
               onClick={() =>
                 task(async () => {

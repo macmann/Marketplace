@@ -1,3 +1,4 @@
+import { eligibleStore } from "../commerce/stores";
 import { signal } from "./analytics";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -383,6 +384,22 @@ export async function execute(
     [principal, id.parse(body.id)],
   );
   check(o, "missing");
+  if (a === "detail") {
+    // Historical reads remain principal-bound even when a store stops trading.
+    const [receipt] = await query(
+      `select id,ref,source,revision,created,deadline,state,payment,fulfilment,snapshot
+    from shop_orders where id=$1 and principal=$2 and source='market'
+    and store_id not in(select s.id ${eligibleStore} and d.is_primary)`,
+      [body.id, principal],
+    );
+    if (receipt) {
+      const timeline = await query(
+        "select action,after_state,created,note from order_activity where order_id=$1 and action<>'note' order by revision",
+        [receipt.id],
+      );
+      return { ...receipt, timeline, actions: [], readOnly: true };
+    }
+  }
   return run(
     await context(b, o.store_id),
     key,

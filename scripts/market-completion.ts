@@ -211,6 +211,10 @@ try {
   try {
     assert.equal((await search({ shop: "abc" })).length, 0);
     assert.equal((await call({ action: "history" }))[0].placed, 3);
+    assert.equal((await inspect(0)).readOnly, true);
+    await assert.rejects(
+      market({ guest: uid() }, { action: "detail", id: ids[0] }, uid()),
+    );
   } finally {
     await query("update stores set status='ACTIVE' where id=$1", [abc.store]);
   }
@@ -327,8 +331,23 @@ try {
     "insert into market_marks values($1,'recent',$2,now()-interval '4000 days')",
     ["market:g:" + uid(), abc.id],
   );
+  await query(
+    "update market_checkouts set created=now()-interval '4000 days' where id=(select group_id from shop_orders where id=$1)",
+    [ids[0]],
+  );
+  await query(
+    "insert into market_checkouts(principal,operation,digest,plan,created) values($1,$2,'test','[]',now()-interval '4000 days')",
+    ["market:g:" + uid(), uid()],
+  );
+  await query(
+    "insert into shop_baskets(store_id,principal,updated) values($1,$2,now()-interval '4000 days')",
+    [abc.store, "market:g:" + uid()],
+  );
   process.env.MARKET_RETENTION_ENABLED = "true";
-  assert((await cleanup(admin)).market_marks);
+  const dry = await cleanup(admin);
+  assert(dry.market_marks);
+  assert.equal(dry.market_checkouts, 1);
+  assert.equal(dry.shop_baskets, 1);
   assert((await cleanup(admin, true)).market_marks);
   assert.equal((await cleanup(admin, true)).market_marks, 0);
   assert.deepEqual(await count(), start);
