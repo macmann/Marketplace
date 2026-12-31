@@ -49,7 +49,7 @@ class LocalDevelopment implements BuildProvider {
 }
 class GitHubActions implements BuildProvider {
   constructor(private token: string) {}
-  async api(path: string, body?: object) {
+  async api(path: string, body?: object, attempt = 0): Promise<Response> {
     const response = await fetch(
       "https://api.github.com/repos/" + repo + "/" + path,
       {
@@ -63,6 +63,19 @@ class GitHubActions implements BuildProvider {
         signal: AbortSignal.timeout(30000),
       },
     );
+    if (
+      !body &&
+      attempt < 2 &&
+      [429, 502, 503, 504].includes(response.status)
+    ) {
+      const seconds = Number(
+        response.headers.get("retry-after") ?? 2 ** attempt,
+      );
+      if (Number.isFinite(seconds) && seconds >= 0 && seconds <= 30) {
+        await delay(seconds * 1000);
+        return this.api(path, undefined, attempt + 1);
+      }
+    }
     if (!response.ok) throw Error("GitHub API failure");
     return response;
   }
@@ -122,6 +135,7 @@ class GitHubActions implements BuildProvider {
         ref,
         inputs: {
           request: m.buildId,
+          ...(m.origin ? { preview_app: m.appId } : {}),
           manifest: fixture ? JSON.stringify(m) : "private",
         },
       }).catch(() => undefined);

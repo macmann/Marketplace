@@ -1,10 +1,10 @@
-import { signing } from "./signing";
+import { applicationSigner } from "./environment";
 import { monogram } from "./manifest";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { transaction } from "../commerce/stores";
 import { identity } from "../commerce/applications";
-import { developmentOnly } from "../commerce/development";
+import { studioEnvironment, hosted } from "../builds/environment";
 import { liveStore, templateOf } from "../mobile/configuration";
 import {
   decision,
@@ -98,7 +98,7 @@ export async function buildCommand(
     await audit(null, "build.cancel", c.id);
     return row;
   }
-  developmentOnly();
+  studioEnvironment();
   if (c.action !== "request" && c.action !== "plan" && c.action !== "retry")
     throw Error();
   const spec =
@@ -146,7 +146,7 @@ export async function buildCommand(
     app,
     s.brand_revision,
   );
-  if (!asset || !r || s.hostname !== s.slug + ".localhost")
+  if (!asset || !r || s.hostname !== s.slug + "." + studioEnvironment())
     throw Error("Publish current branding first");
   const [studio] = await rows(
     `SELECT p.published->>'background' background,i.data launcher,t.data splash FROM studio_projects p
@@ -166,7 +166,7 @@ export async function buildCommand(
     app,
   );
   const source = process.env.BUILD_COMMIT!;
-  const pin = signing();
+  const pin = applicationSigner(app, a.identifier);
   if (success?.manifest.signing && !pin) throw Error("Missing signing profile");
   if (
     pin &&
@@ -193,6 +193,7 @@ export async function buildCommand(
       engine: "2.0.0",
       source,
       profile: "DEVELOPMENT",
+      ...(hosted() ? { origin: "https://zaysine.online" } : {}),
       ...(pin ? { signing: pin } : {}),
       channel: "PREVIEW",
       versionCode: Math.max(
@@ -243,6 +244,14 @@ export async function buildCommand(
   )
     throw Error("Provider unavailable");
   await rows("SELECT pg_advisory_xact_lock(742907)");
+  if (
+    (
+      await rows(
+        "SELECT pause_builds FROM operations_policy ORDER BY revision DESC LIMIT 1",
+      )
+    )[0]?.pause_builds
+  )
+    throw Error("Builds paused");
   const [usage] = await rows(
     `SELECT count(*)::int AS total,bool_or(app=$1 AND created>now()-$2*interval '1 second' AND status NOT IN ('FAILED','CANCELLED')) AS cooling FROM android_builds WHERE created>now()-interval '1 day'`,
     app,

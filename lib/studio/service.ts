@@ -14,7 +14,7 @@ import { renderBrand, inspectSource } from "./artwork";
 import { design, defaults, roles, transform, type Design } from "./design";
 import { query } from "../db";
 import { signing } from "../builds/signing";
-import { developmentOnly } from "../commerce/development";
+import { studioEnvironment, hosted } from "../builds/environment";
 import type { PoolClient } from "pg";
 
 export class StudioError extends Error {}
@@ -120,7 +120,7 @@ async function overview(db: PoolClient, actor: string, selected?: string) {
   ).rows;
   let ready = true;
   try {
-    developmentOnly();
+    studioEnvironment();
     storage();
   } catch {
     ready = false;
@@ -136,6 +136,7 @@ async function overview(db: PoolClient, actor: string, selected?: string) {
       checkedAt: new Date().toISOString(),
       signing: (() => {
         try {
+          if (hosted()) return "MERCHANT_PREVIEW";
           return signing()?.profile ?? "EPHEMERAL_DEVELOPMENT";
         } catch {
           return "UNAVAILABLE";
@@ -186,7 +187,7 @@ async function eligible(db: PoolClient, store: string) {
   const s = await liveStore(db, store);
   if (
     !/^[a-z][a-z0-9]{1,62}$/.test(s.slug) ||
-    s.hostname !== s.slug + ".localhost"
+    s.hostname !== s.slug + "." + studioEnvironment()
   )
     throw new StudioError("domain");
   return s;
@@ -378,7 +379,7 @@ export async function studio(actor: string, input: unknown, file?: File) {
       throw new StudioError("denied");
     if (c.action === "overview") return overview(db, actor, c.build);
     if (c.action === "older") return buildPage(db, c.before);
-    developmentOnly();
+    studioEnvironment();
     const key =
       c.action === "start"
         ? await createProject(db, actor, c.store, "", randomUUID(), audit)

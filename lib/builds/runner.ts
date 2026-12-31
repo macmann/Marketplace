@@ -50,6 +50,8 @@ export async function exchange(req: Request, getKey: JWTVerifyGetKey = keys) {
  JOIN mobile_applications a ON a.id=b.app JOIN stores s ON s.id=a.store_id JOIN users u ON u.id=b.actor
  WHERE b.id=$1 AND r.run_id=$2 AND b.provider='github' AND b.dispatch_mode='private' AND b.status='RUNNING'
  AND a.status='ACTIVE' AND NOT a.maintenance AND s.status='ACTIVE' AND NOT u.suspended AND u.deleted_at IS NULL AND u.role='ADMIN'
+ AND a.store_id::text=b.manifest->>'storeId' AND a.identifier=b.manifest->>'package' AND a.id::text=b.manifest->>'appId'
+ AND EXISTS(SELECT FROM mobile_configuration_revisions c WHERE c.application_id=a.id AND c.status='PUBLISHED' AND c.revision::text=b.manifest->>'revision')
  AND b.updated>now()-interval '30 minutes' AND s.brand_revision::text=b.manifest->>'brandingRevision'`;
   const [row] = await query(
     `SELECT b.manifest,b.digest,b.asset,b.splash ${eligible}`,
@@ -68,7 +70,11 @@ export async function exchange(req: Request, getKey: JWTVerifyGetKey = keys) {
       (row.splash.length > 2000000 || sha(row.splash) !== manifest.splash))
   )
     throw Error("Invalid input");
-  if (req.method === "GET")
+  if (req.method === "GET") {
+    await query(
+      "INSERT INTO android_events(build,status) VALUES($1,'ARTWORK_READ')",
+      [id],
+    );
     return Response.json(
       {
         manifest,
@@ -79,6 +85,7 @@ export async function exchange(req: Request, getKey: JWTVerifyGetKey = keys) {
       },
       { headers: { "Cache-Control": "private, no-store" } },
     );
+  }
   const size = z.coerce
     .number()
     .int()

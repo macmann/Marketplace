@@ -7,7 +7,7 @@ import {
   stat,
 } from "node:fs/promises";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
 import {
   S3Client,
@@ -17,19 +17,30 @@ import {
   ListObjectsV2Command,
 } from "@aws-sdk/client-s3";
 const dir = () => process.env.UPLOAD_DIR ?? path.join(process.cwd(), "uploads");
-const s3 = () =>
-  new S3Client({
+const s3 = () => {
+  const endpoint = process.env.S3_ENDPOINT;
+  if (
+    !process.env.S3_ACCESS_KEY_ID ||
+    !process.env.S3_SECRET_ACCESS_KEY ||
+    (endpoint &&
+      new URL(endpoint).protocol !== "https:" &&
+      !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(endpoint))
+  )
+    throw Error("Invalid media credentials or endpoint");
+  return new S3Client({
     endpoint: process.env.S3_ENDPOINT || undefined,
     region: process.env.S3_REGION || "auto",
     forcePathStyle: true,
+    requestChecksumCalculation: "WHEN_REQUIRED",
     credentials: {
       accessKeyId: process.env.S3_ACCESS_KEY_ID!,
       secretAccessKey: process.env.S3_SECRET_ACCESS_KEY!,
     },
   });
+};
 const valid = (key: string) =>
   /^[a-f0-9-]{36}(?:\.webp|\.source|\.(?:preview|thumb|card)\.webp)$/.test(key);
-const stored = (key: string) =>
+export const stored = (key: string) =>
   valid(key) ||
   /^shop-[a-f0-9-]{36}\.(source|card.webp|detail.webp|full.webp|mp4)$/.test(
     key,
@@ -45,7 +56,11 @@ export function imageKeys(key: string) {
     card: root + ".card.webp",
   };
 }
-export async function putObject(key: string, buffer: Buffer) {
+export async function putObject(
+  key: string,
+  buffer: Buffer,
+  createOnly = false,
+) {
   if (!stored(key)) throw Error("Invalid key");
   if (process.env.S3_BUCKET)
     await s3().send(
@@ -53,6 +68,8 @@ export async function putObject(key: string, buffer: Buffer) {
         Bucket: process.env.S3_BUCKET,
         Key: key,
         Body: buffer,
+        ...(createOnly ? { IfNoneMatch: "*" } : {}),
+        Metadata: { sha256: createHash("sha256").update(buffer).digest("hex") },
         ContentType: key.endsWith(".mp4")
           ? "video/mp4"
           : key.endsWith(".source")
@@ -72,7 +89,13 @@ export async function readObject(key: string) {
     const r = await s3().send(
       new GetObjectCommand({ Bucket: process.env.S3_BUCKET, Key: key }),
     );
-    return Buffer.from(await r.Body!.transformToByteArray());
+    const bytes = Buffer.from(await r.Body!.transformToByteArray());
+    if (
+      r.Metadata?.sha256 &&
+      createHash("sha256").update(bytes).digest("hex") !== r.Metadata.sha256
+    )
+      throw Error("Media integrity");
+    return bytes;
   }
   return readFile(
     /* turbopackIgnore: true */ path.join(

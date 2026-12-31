@@ -27,7 +27,7 @@ root = Path(sys.argv[1])
 m = json.loads((root / "manifest.json").read_text())
 tools = Path(os.environ["ANDROID_HOME"]) / "build-tools/35.0.0"
 home = Path(os.getenv("ANDROID_USER_HOME", Path.home() / ".android"))
-expected = os.getenv("BUILD_CERTIFICATE") or fingerprint(
+expected = m.get("signing",{}).get("certificate") or os.getenv("BUILD_CERTIFICATE") or fingerprint(
     "-list", "-v", "-keystore", home / "debug.keystore",
     "-alias", "androiddebugkey", "-storepass", "android")
 for kind in m["outputs"]:
@@ -59,7 +59,7 @@ for kind in m["outputs"]:
         require(sum(n.endswith("/mark.png") for n in names) >= 5, "Icons")
         require(not any(n.endswith((".jks",".keystore",".env",".pem")) for n in names), "Secrets")
         dex = b"".join(archive.read(n) for n in names if n.endswith(".dex"))
-        for field in [m["appId"], m["storeId"], m["package"], m["slug"]+".localhost",
-                      "http://localhost:3030", m["template"]]:
+        for field in [m["appId"], m["storeId"], m["package"], m["domain"] if m.get("origin") else m["slug"]+".localhost",
+                      m.get("origin","http://localhost:3030"), m["template"]]:
             require(field.encode() in dex, field)
 print(expected)

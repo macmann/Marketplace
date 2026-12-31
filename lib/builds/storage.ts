@@ -97,6 +97,7 @@ export async function download(actor: string, id: string) {
       await db.query(
         `SELECT a.*,m.store_id FROM android_artifacts a JOIN android_builds b ON b.id=a.build
  JOIN mobile_applications m ON m.id=b.app AND m.store_id::text=b.manifest->>'storeId'
+ JOIN stores s ON s.id=m.store_id AND s.status='ACTIVE' AND NOT m.maintenance AND m.identifier=b.manifest->>'package'
  WHERE a.id=$1 AND a.deleted IS NULL AND a.expires>now() AND b.status='SUCCEEDED' AND m.status='ACTIVE'`,
         [id],
       )

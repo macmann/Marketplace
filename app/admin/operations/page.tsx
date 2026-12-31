@@ -1,8 +1,13 @@
+import Readiness from "./readiness";
 import { uiCopy } from "@/lib/ui-i18n";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { operationalHealth } from "@/lib/operations";
-export default async function Operations() {
+export default async function Operations({
+  searchParams,
+}: {
+  searchParams: Promise<{ app?: string; result?: string }>;
+}) {
   const ui = await uiCopy();
 
   await requireAdmin();
@@ -11,6 +16,7 @@ export default async function Operations() {
     <section className="wrap page narrow">
       <Link href="/admin">{ui("← Admin")}</Link>
       <h1>{ui("Operations")}</h1>
+      <Readiness {...await searchParams} />
       <div className="panel">
         <p>
           {ui("Maintenance worker:")}{" "}
