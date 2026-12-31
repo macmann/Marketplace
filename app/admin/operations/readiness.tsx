@@ -1,3 +1,4 @@
+import { issues } from "@/lib/platform-checks";
 import { requireAdmin, rateLimit } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { locale } from "@/lib/i18n";
@@ -9,6 +10,7 @@ import { transaction } from "@/lib/commerce/stores";
 async function configure(f: FormData) {
   "use server";
   const user = await requireAdmin();
+  if (f.get("confirm") !== "on") throw Error("Confirmation required");
   const limit = z.coerce.number().int().min(1).max(500).parse(f.get("limit"));
   const pause = f.get("paused") === "on";
   const saved = await transaction(user.id, async (db, audit) => {
@@ -55,6 +57,9 @@ export default async function Readiness({
     backlog_limit: 10,
     pause_builds: false,
   };
+  const [lastProbe] = await query(
+    "SELECT created_at,details->>'passed' status FROM store_events WHERE action='operations.storage' ORDER BY created_at DESC LIMIT 1",
+  );
   const apps = await query(
     "SELECT a.id,a.display_name FROM mobile_applications a LEFT JOIN android_builds b ON b.app=a.id WHERE a.platform='ANDROID' AND a.audience='CUSTOMER' AND a.channel='PRODUCTION' GROUP BY a.id ORDER BY max(b.created) DESC NULLS LAST,a.display_name LIMIT 100",
   );
@@ -65,6 +70,27 @@ export default async function Readiness({
   const checks = [
     ["PostgreSQL", s.schema === "034_operations.sql", s.schema],
     ["Redis", redis, "PING"],
+    [
+      t("Storage test", "ဖိုင်သိမ်း စစ်ဆေးမှု"),
+      lastProbe ? lastProbe.status === "true" : null,
+      lastProbe?.created_at.toISOString() ?? "—",
+    ],
+    [
+      t("Build failures", "မအောင်မြင်မှု"),
+      Number(s.failed) === 0,
+      s.failed + " / 24h",
+    ],
+    [
+      t("Media records", "ဖိုင်စာရင်း"),
+      null,
+      s.media + " · " + (process.env.S3_BUCKET ? "S3" : "Local"),
+    ],
+    [t("Evidence records", "အထောက်အထား"), true, s.evidence + " · PostgreSQL"],
+    [
+      t("Monthly estimate", "လစဉ်ခန့်မှန်း"),
+      s.ai?.enabled ? Number(s.spent) < s.ai.monthly : null,
+      s.spent + " / " + (s.ai?.monthly ?? "—"),
+    ],
     [
       t("Android worker", "Android ဝန်ဆောင်မှု"),
       s.android ? Date.now() - s.android < 120000 : null,
@@ -98,7 +124,16 @@ export default async function Readiness({
         <a href="/admin/imports">AI / Telegram</a>
       </p>
       <h2>{t("Deployment checks", "စနစ်စစ်ဆေးမှု")}</h2>
-      <small>{new Date().toISOString()}</small>
+      <small>
+        {new Date().toISOString()} · {process.env.NODE_ENV} ·{" "}
+        {process.env.BUILD_COMMIT?.match(/^[a-f0-9]{40}$/)?.[0].slice(0, 8) ??
+          "—"}
+      </small>
+      {issues().map((problem) => (
+        <p key={problem}>
+          {no} · {problem}
+        </p>
+      ))}
       <div
         style={{
           display: "grid",
@@ -144,7 +179,7 @@ export default async function Readiness({
         </form>
         {result && (
           <p role="status">
-            {result === "ok"
+            {result === "ok" && lastProbe?.status === "true"
               ? yes
               : result === "saved"
                 ? t("Saved", "သိမ်းပြီး")
@@ -182,6 +217,18 @@ export default async function Readiness({
                 required
               />
             </label>
+            <label>
+              <input
+                required
+                name="confirm"
+                type="checkbox"
+                style={{ width: 18, height: 18, verticalAlign: "middle" }}
+              />{" "}
+              {t(
+                "Apply these controls to every store",
+                "ဆိုင်အားလုံးအတွက် သတ်မှတ်ပါ",
+              )}
+            </label>
             <button className="button primary">
               {i ? t("Restore", "ပြန်ထားရန်") : t("Save", "သိမ်းရန်")} · v
               {p.revision}
@@ -213,6 +260,9 @@ export default async function Readiness({
             {report.merchant} · {report.channel}
           </h3>
           <code>{report.identifier}</code>
+          <p>
+            App ID · <code>{report.id}</code>
+          </p>
           <p>
             {report.version_name} · #{report.version ?? "—"} ·{" "}
             {report.build_status} {report.failure}

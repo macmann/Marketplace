@@ -56,3 +56,34 @@ test("Hosted configuration fails closed without an approved engine", () => {
     process.env = old;
   }
 });
+import { issues } from "../lib/platform-checks";
+test("Production diagnostics reject unsafe combinations without returning credentials", () => {
+  const valid = {
+    NODE_ENV: "production",
+    APP_URL: "https://zaysine.online",
+    REDIS_URL: "redis://redis:6379",
+    DATABASE_URL: "postgres://postgres/db",
+    COOKIE_SECURE: "true",
+  };
+  assert.deepEqual(issues(valid), []);
+  const found = issues({
+    ...valid,
+    MOBILE_API_ENABLED: "true",
+    MOBILE_API_ORIGIN: "https://localhost",
+    MARKETPLACE_CHECKOUT_ENABLED: "true",
+    PRODUCT_IMPORTS_ENABLED: "true",
+    IMPORT_SECRET_KEY: "private",
+    S3_BUCKET: "bucket",
+    BUILD_BUCKET: "bucket",
+    BUILD_STORAGE: "s3",
+  });
+  for (const name of [
+    "MOBILE_API_ORIGIN",
+    "MARKETPLACE_CHECKOUT_ENABLED",
+    "IMPORT_SECRET_KEY",
+    "BUILD_BUCKET",
+    "S3",
+  ])
+    assert(found.some((s) => s.includes(name)));
+  assert(!found.join().includes("private"));
+});

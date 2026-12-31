@@ -1,3 +1,4 @@
+import { config } from "./imports/schema";
 import { Redis } from "ioredis";
 import { redisSettings } from "./redis-config";
 import { query } from "./db";
@@ -30,9 +31,15 @@ export async function diagnostics() {
  (SELECT last_seen FROM service_heartbeats WHERE name='backup') backup,
  (SELECT count(*)::int FROM android_builds WHERE status='QUEUED') queued,
  (SELECT count(*) FROM android_artifacts WHERE deleted IS NULL AND expires<now()) overdue,
+ (SELECT count(*) FROM android_builds WHERE status='FAILED' AND updated>now()-interval '24 hours') failed,
+ (SELECT count(*) FROM order_images) evidence,
+ (SELECT count(*) FROM shop_media) media,
+ (SELECT settings FROM import_config) ai,
+ (SELECT coalesce(sum(estimated),0) FROM import_usage WHERE created>=date_trunc('month',now())) spent,
  (SELECT count(*) FROM order_outbox WHERE status='queued') telegram,
  (SELECT count(*) FROM import_usage WHERE created>now()-interval '24 hours') imports,
  (SELECT hostname FROM store_domains d JOIN stores s ON d.store_id=s.id WHERE d.is_primary AND d.active AND s.status='ACTIVE' ORDER BY hostname LIMIT 1) hostname`);
+  s.ai = config.safeParse(s.ai).data;
   const policy = await query(
     "SELECT * FROM operations_policy ORDER BY revision DESC LIMIT 5",
   );

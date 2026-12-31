@@ -55,6 +55,16 @@ try {
         .click({ timeout: 5000 });
       await page.waitForURL(/result=ok/, { timeout: 10000 });
       await shot("storage");
+      const download = await page.request.get(
+        origin +
+          (await page
+            .locator('a[href*="/operations/release?"]')
+            .getAttribute("href")),
+      );
+      assert(download.ok());
+      const report = await download.json();
+      assert.equal(report.releaseReady, false);
+      assert(report.review.length >= 9);
       await page.setViewportSize({ width: 390, height: 844 });
       await shot("mobile");
       assert.equal(
@@ -71,7 +81,7 @@ try {
       await shot("address");
     }
   }
-  for (const name of ["FAILED", "SUCCEEDED", "CANCELLED"]) {
+  for (const name of ["RUNNING", "FAILED", "SUCCEEDED", "CANCELLED"]) {
     await page.goto(origin + "/admin/operations");
     const link = page.getByRole("link").filter({ hasText: name }).first();
     if (await link.count()) {

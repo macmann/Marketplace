@@ -243,13 +243,15 @@ export default function Editor({
           : "Default"
         : String(v[k]);
   const decision =
-    plan?.action === "REBUILD_REQUIRED"
-      ? t("New Android build required", "အက်ပ်အသစ် တည်ဆောက်ရန်လိုသည်")
-      : plan?.action === "PUBLISH_CONFIGURATION"
-        ? t("Publish configuration only", "ဆက်တင်များသာ ထုတ်ဝေရန်")
-        : plan?.action === "NO_CHANGE"
-          ? t("No changes", "ပြောင်းလဲမှုမရှိပါ")
-          : plan?.action;
+    plan?.action === "REGISTER_SIGNER"
+      ? t("Preview certificate required", "အကြို လက်မှတ်လိုသည်")
+      : plan?.action === "REBUILD_REQUIRED"
+        ? t("New Android build required", "အက်ပ်အသစ် တည်ဆောက်ရန်လိုသည်")
+        : plan?.action === "PUBLISH_CONFIGURATION"
+          ? t("Publish configuration only", "ဆက်တင်များသာ ထုတ်ဝေရန်")
+          : plan?.action === "NO_CHANGE"
+            ? t("No changes", "ပြောင်းလဲမှုမရှိပါ")
+            : plan?.action;
   return (
     <div className="edit">
       <div className="bar tools">
@@ -594,15 +596,20 @@ export default function Editor({
                   <h3>{decision || "…"}</h3>
                   {plan && (
                     <div className="notice">
-                      {plan.action === "REBUILD_REQUIRED"
+                      {plan.action === "REGISTER_SIGNER"
                         ? t(
-                            "Publish together and install the new APK to change device artwork.",
-                            "ပုံအသစ်မြင်ရရန် APK အသစ်ကို ထည့်သွင်းပါ။",
+                            "Publish the identity first. Register its certificate in the protected signing environment, then return to build.",
+                            "အက်ပ်အမှတ်အသား ထုတ်ဝေပြီး လက်မှတ် သတ်မှတ်ပါ။",
                           )
-                        : t(
-                            "Supported changes apply on the next configuration refresh.",
-                            "နောက်တစ်ကြိမ် ဆက်တင်ရယူလျှင် ပြောင်းလဲပါမည်။",
-                          )}
+                        : plan.action === "REBUILD_REQUIRED"
+                          ? t(
+                              "Publish together and install the new APK to change device artwork.",
+                              "ပုံအသစ်မြင်ရရန် APK အသစ်ကို ထည့်သွင်းပါ။",
+                            )
+                          : t(
+                              "Supported changes apply on the next configuration refresh.",
+                              "နောက်တစ်ကြိမ် ဆက်တင်ရယူလျှင် ပြောင်းလဲပါမည်။",
+                            )}
                     </div>
                   )}
                   {roles
@@ -667,6 +674,40 @@ export default function Editor({
                       "ထုတ်ဝေပါက ဆိုင်နှင့်အက်ပ်ကို ပြင်ဆင်ပါမည်။",
                     )}
                   </p>
+                  {plan?.action === "REGISTER_SIGNER" &&
+                    (p.app ? (
+                      <a href={"/admin/operations?app=" + p.app + "#release"}>
+                        {t("Review signing", "လက်မှတ်စစ်ရန်")}
+                      </a>
+                    ) : (
+                      <button
+                        className="primary"
+                        onClick={() =>
+                          perform(async () => {
+                            if (
+                              confirm(
+                                t(
+                                  "Publish store configuration and register this permanent application identity without building?",
+                                  "အက်ပ်အမှတ်အသားကို မှတ်ပုံတင်ပြီး ဆိုင်ဆက်တင် ထုတ်ဝေမည်လား။",
+                                ),
+                              )
+                            ) {
+                              const result = await command("publish");
+                              location.assign(
+                                "/admin/operations?app=" +
+                                  result.app +
+                                  "#release",
+                              );
+                            }
+                          })
+                        }
+                      >
+                        {t(
+                          "Register identity and publish configuration",
+                          "အမှတ်အသား မှတ်ပုံတင်၍ ထုတ်ဝေရန်",
+                        )}
+                      </button>
+                    ))}
                   {plan?.action === "PUBLISH_CONFIGURATION" && (
                     <button
                       className="primary"
