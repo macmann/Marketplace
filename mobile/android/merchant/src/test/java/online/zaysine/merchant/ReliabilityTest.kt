@@ -77,6 +77,58 @@ class SessionTest {
     }
 
     @Test
+    fun interruptedUploadDoesNotRetryItself() {
+        setup()
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_DURING_REQUEST_BODY))
+        assertThrows(java.io.IOException::class.java) {
+            client.command(
+                "actor",
+                "shop",
+                "attachment",
+                empty,
+                "upload-key",
+                ByteArray(256 * 1024),
+                "image/webp",
+            )
+        }
+        val requests = List(4) { requireNotNull(server.takeRequest(5, java.util.concurrent.TimeUnit.SECONDS)) }
+        assertEquals("upload-key", requests.last().getHeader("Idempotency-Key"))
+        assertTrue(requests.last().bodySize < 256 * 1024)
+        assertEquals(4, server.requestCount)
+    }
+
+    @Test
+    fun lostCommitResponseUsesRecoveryBeforeRetry() {
+        setup()
+        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
+        assertThrows(java.io.IOException::class.java) {
+            client.command("actor", "shop", "business", obj("action" to "sale"), "sale-key")
+        }
+        assertEquals(4, server.requestCount)
+        server.enqueue(
+            MockResponse()
+                .setBodyDelay(300, java.util.concurrent.TimeUnit.MILLISECONDS)
+                .setBody("""{"data":{"id":"paid"}}""")
+        )
+        val started = System.nanoTime()
+        val record =
+            client.command(
+                "actor",
+                "shop",
+                "business",
+                BusinessRecoverRequest(operation = "sale-key").tree(),
+            )
+        val elapsed = (System.nanoTime() - started) / 1000000
+        println("Simulated delayed recovery ms $elapsed")
+        assertTrue(elapsed >= 280)
+        assertEquals("paid", record.jsonObject.str("id"))
+        assertEquals(5, server.requestCount)
+        val requests = List(5) { server.takeRequest() }
+        assertEquals("sale-key", requests[3].getHeader("Idempotency-Key"))
+        assertTrue(requests.last().body.readUtf8().contains("sale-key"))
+    }
+
+    @Test
     fun staleAccountCannotSendAfterSwitch() {
         setup()
         assertThrows(IllegalArgumentException::class.java) {
