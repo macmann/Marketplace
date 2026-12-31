@@ -35,6 +35,14 @@ class SessionTest {
     }
 
     @Test
+    fun loopbackKeepsHostAndAvoidsStaleAdbConnections() {
+        setup()
+        val request = server.takeRequest()
+        assertTrue(request.getHeader("Host")!!.startsWith("localhost:"))
+        assertEquals("close", request.getHeader("Connection"))
+    }
+
+    @Test
     fun expiredConcurrentRequestsRotateOnce() {
         setup()
         server.enqueue(
@@ -91,7 +99,8 @@ class SessionTest {
                 "image/webp",
             )
         }
-        val requests = List(4) { requireNotNull(server.takeRequest(5, java.util.concurrent.TimeUnit.SECONDS)) }
+        val requests =
+            List(4) { requireNotNull(server.takeRequest(5, java.util.concurrent.TimeUnit.SECONDS)) }
         assertEquals("upload-key", requests.last().getHeader("Idempotency-Key"))
         assertTrue(requests.last().bodySize < 256 * 1024)
         assertEquals(4, server.requestCount)

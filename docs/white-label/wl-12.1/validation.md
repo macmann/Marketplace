@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | Database and shared backend | PASSED | Fresh PostgreSQL 17 migration and replay through 033, 56 unit tests, 40 integration tests, 26 Chromium tests. Existing web suites reused the unchanged WL-12 server. Standalone build also completed. |
 | Contracts and tooling | PASSED | 23 mobile operations, TypeScript, Prettier, Docker Compose config and shell syntax |
-| Native merchant | PASSED | 17 JUnit, Robolectric, Compose, mock HTTP and live transport tests. Kotlin compile, lint with five warnings and zero errors. |
+| Native merchant | PASSED | 18 JUnit, Robolectric, Compose, mock HTTP and live transport tests. Kotlin compile, lint with five warnings and zero errors. |
 | Customer regression | PASSED | 66 XYZ and ABC tests including live registration and suspension, both lint variants. Golden Rose and Nova Tech built separately and their fixture bootstrap returned READY. |
 | Native authorization | PASSED | Customer credential rejection, forged account, origin, rotation reuse, concurrent expiry, interrupted refresh and stale-account rejection. Same user as XYZ owner and ABC cashier, fulfilment and report-only membership checks, revocation. |
 | Financial operations | PASSED | Original UUID recovery, duplicate and changed payload tests, replayed COD operations, expense, return and closing. Four channels compete for one unit. 70,000 MMK cash sale from 100,000 yields 30,000 change. |
@@ -13,7 +13,7 @@
 | Assisted imports | PASSED at service layer | import-check uses simulated providers, image groups, silent and synthetic-audio video processing, quotas, fallback and worker recovery. No claims about real OCR, transcription or inference quality. |
 | Links and media | PASSED at JVM layer | URI parser, invalid domains, albums, private copies, cancellation, upload interruption and import link tests. Real sender APK compiled. |
 | Packaging | PASSED | APK manifest and signature inspection, same certificate on merchant 10/11, signed AAB and bundletool validation, SHA-256 verification. |
-| Hosted installation | BLOCKED locally | No /dev/kvm. Check [branch workflow](https://github.com/macmann/Marketplace/actions?query=branch%3Awl-12.1) separately. |
+| Hosted installation | BLOCKED locally | No /dev/kvm. The first hosted run passed three installs and both customer logins before timing out on store selection. Check [branch workflow](https://github.com/macmann/Marketplace/actions?query=branch%3Awl-12.1) separately. |
 | Real devices and native-language approval | DEFERRED TO UAT | Vendor shares, constrained hardware and final WL-14 editorial review |
 | Signing, association and external services | DEFERRED TO PRODUCTION SETUP | No release signing, live bot, live inference or production credentials |
 

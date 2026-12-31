@@ -57,6 +57,15 @@ class Rejected(val code: String, val status: Int = 400) : Exception(code)
 class Transport(private val vault: Vault, private val origin: String = BuildConfig.ORIGIN) {
     private val http =
         OkHttpClient.Builder()
+            // adb reverse terminates on IPv4. Keep the registered Host unchanged.
+            .dns(
+                object : Dns {
+                    override fun lookup(hostname: String): List<java.net.InetAddress> =
+                        if (BuildConfig.DEBUG && hostname == "localhost")
+                            listOf(java.net.InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)))
+                        else Dns.SYSTEM.lookup(hostname)
+                }
+            )
             .followRedirects(false)
             .followSslRedirects(false)
             .retryOnConnectionFailure(false)
@@ -80,6 +89,7 @@ class Transport(private val vault: Vault, private val origin: String = BuildConf
                 .url(origin + "/api/v1/" + path)
                 .header("X-Application-Id", BuildConfig.APP_UUID)
                 .header("X-Native-Build", BuildConfig.VERSION_CODE.toString())
+        if (BuildConfig.DEBUG && b.build().url.host == "localhost") b.header("Connection", "close")
         if (auth)
             b.header(
                 "Authorization",

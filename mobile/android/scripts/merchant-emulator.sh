@@ -2,6 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 adb reverse tcp:3030 tcp:3030
+adb shell wm size 1080x2340
+adb shell wm density 360
 adb shell settings put secure show_ime_with_hard_keyboard 1
 for shop in goldenrose novatech; do
   adb install -r "app/build/outputs/apk/$shop/debug/app-$shop-debug.apk"
@@ -21,7 +23,10 @@ screen() {
 import re,sys,xml.etree.ElementTree as ET
 nodes=list(ET.parse(sys.argv[1]).iter("node"))
 label=sys.argv[2]
-if label=="Sign out":
+if label=="Sign in" and any(n.get("text")=="ZaySine Merchant" for n in nodes):
+    matches=[n for n in nodes if n.get("text")=="Sign in" and n.get("enabled")=="true"]
+    if len(matches)<2: sys.exit(1)
+elif label=="Sign out":
     matches=[n for n in nodes if n.get("text")==label]
 elif label.startswith("field-"):
     matches=[n for n in nodes if n.get("class")=="android.widget.EditText"][int(label[-1]):]
@@ -33,6 +38,7 @@ print((l+r)//2,(t+b)//2)
 PYTHON
       ); then
         if [[ "$mode" == tap ]]; then adb shell input tap $coords; fi
+        echo "Verified $label"
         return 0
       fi
     fi
@@ -40,6 +46,14 @@ PYTHON
     sleep 1
   done
   echo "Timed out waiting for $label" >&2
+  python3 - "$RUNNER_TEMP/merchant.xml" <<'PYTHON'
+import sys,xml.etree.ElementTree as ET
+nodes=list(ET.parse(sys.argv[1]).iter("node"))
+for label in ["Sign in","Choose your store","Connection interrupted","Check email","No active stores","Check your entries","AI product import","Offline","Store unavailable","Session interrupted","Could not continue","Limit reached","Cancel incoming share","Today","Product editor","Draft restored","Cover","Check submission"]:
+    if any((n.get("text") or "").startswith(label) for n in nodes):
+        print("Visible status",label)
+PYTHON
+  adb shell dumpsys activity activities | grep 'mResumedActivity' | cut -c1-160 || true
   return 1
 }
 trap 'adb shell rm -f /sdcard/merchant.xml; rm -f "$RUNNER_TEMP/merchant.xml"' EXIT
@@ -55,9 +69,11 @@ sender() {
 }
 sender single
 screen tap field-0
+sleep 1
 adb shell input text operator@wl.invalid
 if adb shell dumpsys input_method | grep "mInputShown=true" >/dev/null; then adb shell input keyevent KEYCODE_BACK; fi
 screen tap field-1
+sleep 1
 adb shell input text "$FIXTURE_PASSWORD"
 if adb shell dumpsys input_method | grep "mInputShown=true" >/dev/null; then adb shell input keyevent KEYCODE_BACK; fi
 screen tap "Sign in"
@@ -67,6 +83,7 @@ screen wait "Korea Design"
 screen tap "Cancel & clear"
 screen tap "Add product"
 screen tap field-0
+sleep 1
 adb shell input text PilotDraft
 screen wait PilotDraft
 adb install -r merchant/build/outputs/apk/debug/merchant-debug.apk
