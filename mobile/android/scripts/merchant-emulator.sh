@@ -34,7 +34,7 @@ if label=="Sign in" and sys.argv[3]=="tap":
 elif label=="Sign out":
     matches=[n for n in nodes if n.get("text")==label]
 elif label.startswith("field-"):
-    matches=[n for n in nodes if n.get("class")=="android.widget.EditText"][int(label[-1]):]
+    matches=[n for n in nodes if n.get("class")=="android.widget.EditText"][int(label[-1]):int(label[-1])+1]
 else:
     matches=[n for n in nodes if label in (n.get("text") or "")]
 if not matches: sys.exit(1)
