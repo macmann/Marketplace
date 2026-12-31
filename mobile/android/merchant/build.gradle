@@ -21,6 +21,9 @@ android {
         buildConfigField 'String','ORIGIN','"'+origin+'"'
         buildConfigField 'String','APP_UUID','"'+appUuid+'"'
     }
+    if (System.getenv('MERCHANT_DEBUG_KEYSTORE')) {
+        signingConfigs.debug.storeFile = file(System.getenv('MERCHANT_DEBUG_KEYSTORE'))
+    }
     buildTypes { debug { applicationIdSuffix '.debug' } }
     sourceSets.main.java.srcDir '../shared/secure'
     buildFeatures { compose true; buildConfig true }

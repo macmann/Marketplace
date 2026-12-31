@@ -12,7 +12,7 @@ grep -F "package: name='online.zaysine.merchant.debug' versionCode='10' versionN
 grep -F "application-label:'ZaySine Merchant'" identity.txt
 apksigner verify --verbose --print-certs "$base.apk" >> identity.txt
 if ! unzip -Z1 "$base.aab" | grep -Fx "META-INF/MANIFEST.MF" >/dev/null; then
-  jarsigner -keystore "$HOME/.android/debug.keystore" -storepass android -keypass android "$base.aab" androiddebugkey
+  jarsigner -keystore "${MERCHANT_DEBUG_KEYSTORE:-${ANDROID_USER_HOME:-$HOME/.android}/debug.keystore}" -storepass android -keypass android "$base.aab" androiddebugkey
 fi
 jarsigner -verify "$base.aab" >> identity.txt
 grep -F 'jar verified.' identity.txt

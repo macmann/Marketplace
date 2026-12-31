@@ -9,6 +9,15 @@ def shops = [
     xyz: ['XYZ Fashion','00000003-0000-4000-8000-000000000001','en','#953c60','#fbeaf1','boutique.v1'],
     abc: ['ABC Electronics','00000003-0000-4000-8000-000000000002','my','#16558a','#e3f2ff','catalog.v1']
 ]
+def pilotOrigin=providers.gradleProperty('customerOrigin').getOrElse('')
+if (pilotOrigin && !(pilotOrigin ==~ /https:\/\/[a-z0-9.-]+/)) throw new GradleException('HTTPS only')
+if (providers.gradleProperty('pilotShops').isPresent()) {
+    shops.goldenrose=['Golden Rose',providers.gradleProperty('goldenroseApp').get(),'my','#b76e79','#fff5f5','boutique.v1']
+    shops.novatech=['Nova Tech',providers.gradleProperty('novatechApp').get(),'en','#164e89','#e3f2ff','catalog.v1']
+    for (slug in ['goldenrose','novatech']) {
+        if (!(shops[slug][1] ==~ /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/)) throw new GradleException('Invalid registered app UUID')
+    }
+}
 def generated = providers.gradleProperty('generatedShop').orNull
 def merchant = generated ? new groovy.json.JsonSlurper().parse(file(generated + '/manifest.json')) : null
 if (merchant) {
@@ -43,7 +52,7 @@ android {
                 def store = providers.gradleProperty(slug+'Store').getOrElse('')
                 if (store && !(store ==~ /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/)) throw new GradleException('Invalid fixture store UUID')
                 [APP_UUID:values[1],CANONICAL:"online.zaysine.shops.${key}",DOMAIN:key+'.zaysine.online',
-                 FIXTURE_DOMAIN:key+'.localhost',STORE_UUID:merchant ? merchant.storeId : store,LANGUAGE:values[2],PRIMARY:values[3],
+                 FIXTURE_DOMAIN:key+(pilotOrigin ? '.zaysine.online' : '.localhost'),STORE_UUID:merchant ? merchant.storeId : store,LANGUAGE:values[2],PRIMARY:values[3],
                  SECONDARY:values[4],TEMPLATE:values[5]].each { field, value ->
                     buildConfigField 'String',field,'"'+value+'"'
                 }
@@ -62,7 +71,7 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix merchant ? '.preview' : '.debug'
-            buildConfigField 'String','ORIGIN','"http://'+debugHost+':3030"'
+            buildConfigField 'String','ORIGIN','"'+(pilotOrigin ?: ('http://'+debugHost+':3030'))+'"'
         }
         release {
             buildConfigField 'String','ORIGIN','""'

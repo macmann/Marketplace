@@ -5,10 +5,28 @@ on:
     paths:
       - "mobile/android/merchant/**"
       - "mobile/android/shared/**"
-      - "mobile/android/scripts/*merchant*"
-      - "lib/mobile/merchant.ts"
-      - "app/api/v1/merchant/**"
+      - "mobile/android/sender/**"
+      - "mobile/android/app/**"
+      - "mobile/android/*.gradle"
+      - "mobile/android/gradle/**"
+      - "mobile/android/gradle.properties"
+      - "mobile/android/scripts/**"
+      - "!mobile/android/**/*.md"
+      - "lib/business/**"
+      - "lib/orders/**"
+      - "lib/catalogue/**"
+      - "lib/imports/**"
+      - "lib/commerce/**"
+      - "lib/market/**"
+      - "contracts/commerce/**"
+      - "scripts/android-demo.ts"
+      - "scripts/mobile*.ts"
+      - "lib/mobile/**"
+      - "app/api/v1/**"
       - "scripts/merchant*.ts"
+      - "scripts/business-*.ts"
+      - "scripts/migrations/**"
+      - "scripts/android-account.py"
       - ".github/workflows/merchant.yml"
 permissions:
   contents: read
@@ -130,11 +148,21 @@ jobs:
           }
           download_runtime pom 2fd37e590a1cc4e661975041a53a307f27e01aa56a4f391325d6644a435d46ce194f1ee9f8acaf8dfd164f8a9fe9b86fe2a0045b515964a3e8d7f02042732c3c
           download_runtime jar 87bdd0341838f5f630e1ff412ab29cb2f06e0f8cb7751f14679d11b4ee6084873001f8f6a8581ae6e139fa7c9a654b632412827430f984ebecc3c2588674f7e7
+      - name: Create one disposable signing identity for both merchant versions
+        run: |
+          key="$RUNNER_TEMP/merchant-debug.keystore"
+          keytool -genkeypair -keystore "$key" -alias androiddebugkey -storepass android -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 365
+          echo "MERCHANT_DEBUG_KEYSTORE=$key" >> "$GITHUB_ENV"
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - name: Native tests, lint and signed development artifacts
         working-directory: mobile/android
         run: |
           ./gradlew :merchant:testDebugUnitTest :merchant:assembleDebug :merchant:bundleDebug :merchant:lintDebug --continue
           bash scripts/verify-merchant.sh
+          bash scripts/prepare-sender.sh
+          ./gradlew :sender:assembleDebug :merchant:assembleDebug -PmerchantCode=11
+          bash scripts/pilot-customers.sh
+          bash scripts/pilot-package.sh
       - uses: actions/upload-artifact@v4
         with:
           name: merchant-dev-${{ github.sha }}
@@ -143,9 +171,6 @@ jobs:
             mobile/android/merchant/build/screens/
           retention-days: 14
           if-no-files-found: error
-      - name: Build companion apps and upgrade
-        working-directory: mobile/android
-        run: ./gradlew :app:assembleXyzDebug :app:assembleAbcDebug :merchant:assembleDebug -PmerchantCode=11
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
