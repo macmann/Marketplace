@@ -33,10 +33,15 @@ fun Desk.Thumb(id: String, local: JsonObject = empty) {
         if (local.containsKey("local") && !local.str("mime").startsWith("video")) {
             bitmap =
                 withContext(Dispatchers.IO) {
-                    BitmapFactory.decodeFile(
-                        media.file(local).path,
-                        BitmapFactory.Options().apply { inSampleSize = 4 },
-                    )
+                    val path = media.file(local).path
+                    val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeFile(path, options)
+                    options.inJustDecodeBounds = false
+                    options.inSampleSize = 1
+                    while (
+                        maxOf(options.outWidth, options.outHeight) / options.inSampleSize > 384
+                    ) options.inSampleSize *= 2
+                    BitmapFactory.decodeFile(path, options)
                 }
         } else if (id.isNotBlank() && online) {
             val raw =
@@ -132,6 +137,7 @@ fun Desk.MediaPicker() {
 @Composable
 fun Desk.Catalogue() {
     when (page) {
+        "Collection" -> CollectionEditor()
         "Product" -> Product()
         "Import",
         "Review" -> Imports()
@@ -185,12 +191,13 @@ fun Desk.Catalogue() {
         else -> {
             if (page == "Products")
                 Action(t("＋ Add product", "ပစ္စည်းအသစ်"), true) { go("Product") }
+            if (page == "Products") Batch()
             Panel {
                 Search()
                 Options(
                     "filter",
                     listOf("all", "published", "draft", "unpublished", "archived", "sold", "low")
-                        .map { it to it },
+                        .map { it to labelFor(it) },
                     "all",
                     true,
                 )
@@ -217,9 +224,15 @@ fun Desk.Catalogue() {
                     Hint(t("No products found", "ပစ္စည်းမရှိပါ"))
                 data.rows("products").forEach { p ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (page == "Products" && fields.yes("batch"))
+                            Checkbox(
+                                fields.yes("bulk-" + p.str("id")),
+                                { set("bulk-" + p.str("id") to it) },
+                                enabled = !busy,
+                            )
                         Thumb(p.rows("media").firstOrNull()?.str("id").orEmpty())
                         Box(Modifier.weight(1f)) {
-                            Line(p.str("name"), p.cash("price"), p.str("status")) {
+                            Line(p.str("name"), p.cash("price"), labelFor(p.str("status"))) {
                                 go("Product", obj("id" to p.str("id")))
                             }
                         }
@@ -311,7 +324,7 @@ fun Desk.Product() {
                 Field(name + "price", t("Variant price", "ဈေး"), v.str("price"), true)
                 Options(
                     name + "status",
-                    listOf("available", "sold", "preorder").map { it to it },
+                    listOf("available", "sold", "preorder").map { it to labelFor(it) },
                     get("availability", v.str("availability", "available")),
                 )
                 if (!v.containsKey("id"))
@@ -568,6 +581,119 @@ fun Desk.Imports() {
                             .jsonObject
                     open("Product", obj("id" to r.str("product")))
                 }
+            }
+        }
+    }
+}
+
+fun Desk.selectedProducts() =
+    data
+        .rows("products")
+        .filter { fields.yes("bulk-" + it.str("id")) }
+        .map { it.only("id revision") }
+
+@Composable
+fun Desk.Batch() {
+    Panel {
+        Action(t("New collection", "အစုအသစ်")) { go("Collection") }
+        data.rows("collections").forEach { group ->
+            Line(group.str("name"), t("Edit", "ပြင်ရန်")) { go("Collection", group) }
+        }
+        Tick("batch", t("Select products on this page", "ဤစာမျက်နှာမှ ပစ္စည်းများရွေးပါ"))
+        if (fields.yes("batch")) {
+            Options(
+                "operation",
+                listOf(
+                        "publish",
+                        "unpublish",
+                        "available",
+                        "sold",
+                        "archive",
+                        "restore",
+                        "duplicate",
+                    )
+                    .map { it to labelFor(it) },
+                "available",
+            )
+            val selection = selectedProducts()
+            val operation = get("operation", "available")
+            var review by remember(selection, operation) { mutableStateOf(false) }
+            Action(
+                labelFor(operation) + " · " + selection.size,
+                true,
+                online && selection.size in 1..40,
+            ) {
+                review = true
+            }
+            if (review)
+                AlertDialog(
+                    onDismissRequest = { review = false },
+                    title = { Text(labelFor(operation)) },
+                    text = {
+                        Column(Modifier.verticalScroll(rememberScrollState())) {
+                            data
+                                .rows("products")
+                                .filter { fields.yes("bulk-" + it.str("id")) }
+                                .forEach { Text(it.str("name")) }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                review = false
+                                task {
+                                    submit(
+                                        "catalogue",
+                                        CatalogueBulkRequest(
+                                                items = selection,
+                                                operation = operation,
+                                            )
+                                            .tree(),
+                                        "Products",
+                                    )
+                                }
+                            }
+                        ) {
+                            Text(t("Confirm", "အတည်ပြုမည်"))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { review = false }) { Text(t("Cancel", "ပယ်ဖျက်ရန်")) }
+                    },
+                )
+        }
+    }
+}
+
+@Composable
+fun Desk.CollectionEditor() {
+    Panel {
+        Field("name", t("Collection name", "အစုအမည်"))
+        Field("description", t("Description", "ဖော်ပြချက်"), multi = true)
+        Field("position", t("Display position", "ပြမည့်အစဉ်"), "0", true)
+        Tick("visible", t("Visible to customers", "ဝယ်သူများကိုပြရန်"))
+        Hint(
+            t(
+                "Assign products in the product editor under advanced settings.",
+                "ပစ္စည်းပြင်ဆင်ရာတွင် အဆင့်မြင့်ဆက်တင်မှ အစုရွေးပါ။",
+            )
+        )
+        Action(t("Save collection", "အစုသိမ်းရန်"), true, online && get("name").isNotBlank()) {
+            task {
+                submit(
+                    "catalogue",
+                    CatalogueCollectionRequest(
+                            id = get("id").ifBlank { null },
+                            revision = if (get("id").isBlank()) null else num("revision"),
+                            name = get("name").trim(),
+                            description = get("description"),
+                            visible = fields.yes("visible"),
+                            cover = fields["cover"],
+                            position = num("position"),
+                        )
+                        .tree(),
+                    "Products",
+                )
             }
         }
     }

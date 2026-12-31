@@ -79,7 +79,9 @@ constructor(
     fun set(vararg pairs: Pair<String, Any?>) {
         fields = fields.with(*pairs)
         if (page in editors && scope.isNotEmpty()) {
-            runCatching { save(page, fields.with("_time" to System.currentTimeMillis())) }
+            runCatching {
+                    save(page, fields.with("_time" to System.currentTimeMillis(), "_schema" to 1))
+                }
                 .onFailure { message = t("Draft could not be saved", "မူကြမ်းမသိမ်းနိုင်ပါ") }
         }
     }
@@ -90,8 +92,15 @@ constructor(
         if (row.containsKey("local")) media.file(row).delete()
     }
 
+    fun cancelShare() {
+        incoming.rows("files").forEach(::removeFile)
+        incoming = empty
+        seen = ""
+    }
+
     fun discard() {
         items("files").forEach(::removeFile)
+        if (page == "Import") seen = ""
         save(page, empty)
         fields = empty
     }
@@ -113,8 +122,15 @@ constructor(
     }
 
     private fun lock() {
+        val signedIn = account.isNotEmpty()
         reset()
         account = ""
+        if (signedIn) {
+            incoming.rows("files").forEach(::removeFile)
+            incoming = empty
+            seen = ""
+            deferred = null
+        }
         shops = emptyList()
         page = "Login"
     }
@@ -152,6 +168,11 @@ constructor(
                     when (e) {
                         is Rejected ->
                             when (e.code) {
+                                "SIGN_IN_AGAIN" ->
+                                    t(
+                                        "Session interrupted. Sign in to check pending work.",
+                                        "ပြတ်တောက်သွားသည်။ ပြန်ဝင်ပြီး စစ်ပါ။",
+                                    )
                                 "UPDATE_REQUIRED" ->
                                     t("Update ZaySine Merchant to continue", "အက်ပ်ကို အသစ်တင်ပါ")
                                 "INVALID_CREDENTIALS" ->
@@ -226,9 +247,10 @@ constructor(
     fun start(intent: Intent?) {
         if (started) return
         started = true
-        media.expire()
+
         if (intent != null) deferred = intent
         task {
+            withContext(Dispatchers.IO) { media.expire() }
             if (
                 runCatching {
                         AndroidVault(getApplication(), "merchant:" + BuildConfig.APP_UUID).read()
@@ -265,8 +287,12 @@ constructor(
         link = null
         when {
             pending.isNotEmpty() -> recover()
-            deep != null && deep.domain == next.domain && can("fulfil") ->
-                open("Order", obj("id" to deep.order))
+            deep != null && deep.domain == next.domain && deep.order.isBlank() && can("products") ->
+                open("Import")
+            deep != null &&
+                deep.domain == next.domain &&
+                deep.order.isNotBlank() &&
+                can("fulfil") -> open("Order", obj("id" to deep.order))
             incoming.isNotEmpty() && can("products") -> showShare()
             else -> open("Home")
         }
@@ -321,7 +347,7 @@ constructor(
                     fingerprint(
                         (caption + files.joinToString { it.str("digest") }).encodeToByteArray()
                     )
-                if (seen == digest) {
+                if (seen == digest && (incoming.isNotEmpty() || get("share") == digest)) {
                     files.forEach(::removeFile)
                     return@task
                 }
@@ -340,8 +366,11 @@ constructor(
     suspend fun showShare() {
         val payload = incoming
         incoming = empty
-        open("Import", payload)
-        set("source" to "share")
+        try {
+            open("Import", payload)
+        } finally {
+            if (page == "Import") set("source" to "share") else incoming = payload
+        }
     }
 
     fun attach(uris: List<Uri>) = task {
@@ -362,7 +391,7 @@ constructor(
     suspend fun sendFiles(service: String): List<String> {
         val rows = items("files").toMutableList()
         for ((i, row) in rows.withIndex()) {
-            if (row.str("id").isNotEmpty()) continue
+            if (row.str("id").isNotEmpty() && row.str("uploadedAs", service) == service) continue
             progress = t("Uploading", "တင်နေသည်") + " " + (i + 1) + " / " + rows.size
             val bytes = withContext(Dispatchers.IO) { media.file(row).readBytes() }
             val result =
@@ -374,7 +403,7 @@ constructor(
                         square = fields.yes("square"),
                     )
                     .jsonObject
-            rows[i] = row.with("id" to result.str("id"))
+            rows[i] = row.with("id" to result.str("id"), "uploadedAs" to service)
             putRows("files", rows)
         }
         return rows.map { it.str("id") }
@@ -395,11 +424,23 @@ constructor(
         data = empty
         results = emptyList()
         val saved = if (name in editors && scope.isNotBlank()) read(name) else empty
+        if (
+            saved.isNotEmpty() &&
+                input.isEmpty() &&
+                !compatibleDraft(saved, System.currentTimeMillis())
+        ) {
+            message =
+                t(
+                    "Draft expired or incompatible. Start again.",
+                    "မူကြမ်းသက်တမ်းကုန်သွားပါပြီ။ ပြန်စပါ။",
+                )
+            save(name, empty)
+        }
         fields =
             if (
                 saved.isNotEmpty() &&
                     input.isEmpty() &&
-                    System.currentTimeMillis() - saved.long("_time") < 86400000
+                    compatibleDraft(saved, System.currentTimeMillis())
             ) {
                 message =
                     t("Draft restored. Check before submitting.", "မူကြမ်းပြန်ရပါပြီ။ ပြန်စစ်ပါ")
@@ -574,3 +615,6 @@ constructor(
         message = t("Saved", "သိမ်းပြီး")
     }
 }
+
+fun compatibleDraft(record: JsonObject, now: Long) =
+    record.str("_schema", "1") == "1" && now - record.long("_time") in 0L until 86400000L

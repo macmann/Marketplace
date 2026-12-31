@@ -24,6 +24,7 @@ fun orderLink(uri: Uri?): OrderLink? {
         return null
     val host = uri.host ?: return null
     if (!Regex("[a-z0-9-]+[.]zaysine[.]online").matches(host)) return null
+    if (uri.encodedPath == "/manage/imports") return OrderLink(host, "")
     val match =
         Regex("/manage/orders/([a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12})")
             .matchEntire(uri.encodedPath ?: "") ?: return null
@@ -110,7 +111,10 @@ class Attachments(private val context: Context) {
         val row = obj("local" to uuid())
         val target = file(row)
         try {
+            val digest = MessageDigest.getInstance("SHA-256")
             input.use { src ->
+                expire()
+                val staged = dir.listFiles().orEmpty().sumOf { it.length() }
                 require(dir.usableSpace > 32 * 1024 * 1024)
                 target.outputStream().use { out ->
                     val buf = ByteArray(32768)
@@ -119,7 +123,8 @@ class Attachments(private val context: Context) {
                         val n = src.read(buf)
                         if (n < 0) break
                         size += n
-                        require(size <= 24 * 1024 * 1024)
+                        require(size <= 24 * 1024 * 1024 && staged + size <= 96L * 1024 * 1024)
+                        digest.update(buf, 0, n)
                         out.write(buf, 0, n)
                     }
                     require(size > 0)
@@ -158,7 +163,10 @@ class Attachments(private val context: Context) {
                     }
                     "video/mp4"
                 }
-            return row.with("mime" to mime, "digest" to fingerprint(target.readBytes()))
+            return row.with(
+                "mime" to mime,
+                "digest" to digest.digest().joinToString("") { "%02x".format(it) },
+            )
         } catch (e: Exception) {
             target.delete()
             throw e

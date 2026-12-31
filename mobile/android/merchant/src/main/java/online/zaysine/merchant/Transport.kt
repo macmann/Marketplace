@@ -111,7 +111,13 @@ class Transport(private val vault: Vault, private val origin: String = BuildConf
 
     private fun rotate() {
         val refresh = vault.read() ?: throw Rejected("AUTHENTICATION_REQUIRED", 401)
-        install(request("auth/refresh", MobileRefresh(refresh).tree(), auth = false))
+        try {
+            install(request("auth/refresh", MobileRefresh(refresh).tree(), auth = false))
+        } catch (e: Exception) {
+            // An interrupted response may have already spent the rotating credential.
+            forget()
+            throw Rejected("SIGN_IN_AGAIN", 401)
+        }
     }
 
     @Synchronized

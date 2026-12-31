@@ -166,7 +166,14 @@ try {
     await run(merchant, uid(), { action: "inspect", id: prepaid.id }),
   );
   assert("payment" in socialOrder && socialOrder.payment === "paid");
-  await call({
+  const replayCommitted = async (body: object) => {
+    const operation = uid();
+    const first = await call(body, owner, operation);
+    assert.deepEqual(await call({ action: "recover", operation }), first);
+    assert.deepEqual(await call(body, owner, operation), first);
+    return first;
+  };
+  await replayCommitted({
     action: "expense",
     day,
     category: "Packaging",
@@ -186,7 +193,7 @@ try {
     method: "cash",
     reason: "Price difference",
   };
-  await call(ret);
+  await replayCommitted(ret);
   const book = await call({ action: "cash", day });
   assert.equal(book.net, 200000);
   const close = {
@@ -198,7 +205,7 @@ try {
     notes: "Counted",
     revision: 0,
   };
-  assert.equal((await call(close)).difference, 0);
+  assert.equal((await replayCommitted(close)).difference, 0);
   await assert.rejects(call(close), /conflict/);
   assert.equal(
     (await call({ ...close, revision: 1, notes: "Recount", counted: 299000 }))

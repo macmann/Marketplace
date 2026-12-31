@@ -208,7 +208,7 @@ fun Desk.Orders() {
                         "Messenger",
                         "TikTok",
                     )
-                    .map { it to it.ifBlank { t("All", "အားလုံး") } },
+                    .map { it to labelFor(it).ifBlank { t("All", "အားလုံး") } },
                 "",
                 true,
             )
@@ -221,11 +221,11 @@ fun Desk.Orders() {
                 Line(
                     r.str("ref"),
                     r.cash("total"),
-                    r.str("detail", r.str("source")) +
+                    r.str("detail", labelFor(r.str("source"))) +
                         " · " +
-                        r.str("state") +
+                        labelFor(r.str("state")) +
                         " · " +
-                        r.str("payment"),
+                        labelFor(r.str("payment")),
                 ) {
                     go("Order", obj("id" to r.str("id")))
                 }
@@ -238,14 +238,20 @@ fun Desk.Orders() {
     val snap = data.child("snapshot")
     Panel {
         Heading(data.str("ref"))
-        Hint(data.str("source") + " · " + data.str("state") + " · " + data.str("fulfilment"))
+        Hint(
+            labelFor(data.str("source")) +
+                " · " +
+                labelFor(data.str("state")) +
+                " · " +
+                labelFor(data.str("fulfilment"))
+        )
         snap.rows("items").forEach {
             Line(it.str("name"), it.cash("total"), it.str("label") + " × " + it.str("quantity"))
         }
         Line(
             t("Total", "စုစုပေါင်း"),
             snap.cash("total"),
-            snap.child("payment").str("name") + " · " + data.str("payment"),
+            snap.child("payment").str("name") + " · " + labelFor(data.str("payment")),
         )
         val c = snap.child("customer")
         Line(

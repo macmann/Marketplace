@@ -194,13 +194,15 @@ class GalleryTest {
             )
         val list = obj("products" to JsonArray(listOf(product)))
         capture(d, "products", "Products", list)
+        capture(d, "collection", "Collection", fields = obj("name" to "Summer", "visible" to true))
+        capture(d, "bulk", "Products", list, obj("batch" to true))
         capture(d, "new-product", "Product", list, product)
         capture(d, "variants", "Product", list, product.with("advanced" to true))
         ui.onNodeWithText("Variant 1").performScrollTo()
         ui.waitForIdle()
         snapshot("variant-editor")
         capture(d, "inventory", "Inventory", list)
-        val caption = "Korea Design အသစ်လေးပါ ၃၅၀၀၀ ကျပ် Black White S M"
+        val caption = "Korea Design အသစ်လေးရောက်ပါပြီ\n၃၅၀၀၀ ကျပ်\nBlack White Pink\nS M L XL"
         val photo = d.media.copy(File("../../../public/studio/shop3.webp").inputStream())
         capture(
             d,
@@ -289,6 +291,25 @@ class GalleryTest {
             d.dark = false
         }
         capture(d, "burmese", "Home", report)
+        capture(d, "my-login", "Login")
+        capture(d, "my-orders", "Orders", obj("orders" to JsonArray(listOf(order))))
+        ui.onAllNodesWithText("ပြီးစီးပြီ", substring = true).assertCountEquals(2)
+        capture(
+            d,
+            "my-share",
+            "Import",
+            obj("enabled" to true, "simulation" to true),
+            obj("caption" to caption, "files" to JsonArray(listOf(photo))),
+        )
+        capture(d, "my-review", "Review", obj("job" to job))
+        capture(d, "my-product", "Product", list, product)
+        capture(d, "my-cash", "Sale", fields = basket, role = "cashier", caps = "sale receipt")
+        capture(d, "my-stock", "Inventory", list)
+        capture(d, "my-collection", "Collection", fields = obj("name" to "အင်္ကျီ"))
+        capture(d, "my-bulk", "Products", list, obj("batch" to true))
+        capture(d, "my-receipt", "Receipt", receipt)
+        capture(d, "my-report", "Reports", report)
+        capture(d, "my-telegram", "Telegram", obj("telegram" to true))
     }
 
     fun snapshot(name: String) {

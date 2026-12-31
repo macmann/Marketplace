@@ -92,6 +92,7 @@ private val titles =
         "Sale" to "အမြန်ရောင်း",
         "Social" to "အော်ဒါအသစ်",
         "Import" to "AI ဖြင့်တင်",
+        "Collection" to "အစု",
         "Product" to "ပစ္စည်းတင်",
         "Inventory" to "လက်ကျန်",
         "Reports" to "အစီရင်ခံစာ",
@@ -176,7 +177,7 @@ fun Line(left: String, right: String = "", note: String = "", click: (() -> Unit
     Row(
         full
             .then(if (click != null) Modifier.clickable { click() } else Modifier)
-            .heightIn(min = 44.dp)
+            .heightIn(min = 48.dp)
             .padding(vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -200,7 +201,10 @@ fun Desk.Field(
 ) {
     OutlinedTextField(
         get(key, initial),
-        { if (!number || it.all(Char::isDigit)) set(key to it) },
+        {
+            if (!number || it.all(Char::isDigit))
+                set(key to if (number) normalizedDigits(it) else it)
+        },
         full,
         enabled = !busy,
         label = { Text(label) },
@@ -245,7 +249,7 @@ fun Desk.Options(
                 },
                 { Text(label) },
                 enabled = !busy,
-                modifier = Modifier.heightIn(min = 46.dp),
+                modifier = Modifier.heightIn(min = 48.dp),
             )
         }
     }
@@ -295,6 +299,8 @@ fun Desk.Dates() {
 
 @Composable
 fun Desk.Login() {
+    if (incoming.isNotEmpty())
+        Action(t("Cancel incoming share", "မျှဝေမှု ပယ်ဖျက်ရန်")) { cancelShare() }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     val context = LocalContext.current
@@ -345,7 +351,7 @@ fun Desk.Login() {
             onClick = {
                 runCatching {
                     context.startActivity(
-                        Intent(Intent.ACTION_VIEW, Uri.parse("https://zaysine.online/login"))
+                        Intent(Intent.ACTION_VIEW, Uri.parse("https://zaysine.online/recover"))
                     )
                 }
             }
@@ -382,6 +388,13 @@ fun Desk.Shortcuts(create: Boolean) {
     Panel {
         actions.filter { can(it.second) }.forEach { (p, _) -> Line(title(p)) { go(p) } }
         if (!create) {
+            val context = LocalContext.current
+            val domain = shop?.domain.orEmpty()
+            if (can("products") && domain.matches(Regex("[a-z0-9-]+[.]zaysine[.]online"))) {
+                Line(t("Advanced catalogue in browser", "အဆင့်မြင့်ဆက်တင်များ"), domain) {
+                    context.browse("https://" + domain + "/manage/products")
+                }
+            }
             Line(t("Switch store", "ဆိုင်ပြောင်း"), shop?.name.orEmpty()) { task { enter() } }
             Action(t("Sign out", "ထွက်ရန်")) { logout(false) }
             Action(t("Sign out all devices", "စက်အားလုံးမှထွက်ရန်")) { logout(true) }
@@ -433,9 +446,11 @@ fun Desk.Workspace() {
                                 )
                                 Text(
                                     if (active)
-                                        ctx.str("role").lowercase().replaceFirstChar {
-                                            it.uppercase()
-                                        }
+                                        if (my) labelFor(ctx.str("role"))
+                                        else
+                                            ctx.str("role").lowercase().replaceFirstChar {
+                                                it.uppercase()
+                                            }
                                     else "Merchant",
                                     fontSize = 12.sp,
                                     color = mint,
@@ -548,7 +563,9 @@ fun Desk.Workspace() {
                                     )
                                 )
                             shops.forEach { s ->
-                                Panel { Line(s.name, s.role, s.domain) { task { select(s) } } }
+                                Panel {
+                                    Line(s.name, labelFor(s.role), s.domain) { task { select(s) } }
+                                }
                             }
                             Action(t("Refresh stores", "ဆိုင်ပြန်စစ်ရန်")) { task { enter() } }
                             Action(t("Sign out", "ထွက်ရန်")) { logout(false) }
@@ -583,6 +600,7 @@ fun Desk.Workspace() {
                         "Return" -> Sales()
                         "Orders",
                         "Order" -> Orders()
+                        "Collection",
                         "Product",
                         "Products",
                         "Inventory",
