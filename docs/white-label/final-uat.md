@@ -127,3 +127,14 @@ See [A–U evidence](wl-11/validation.md), [operator guide](wl-11/merchant-guide
 ## WL-12 · Android engineering acceptance
 
 Use the [automated A–X matrix](wl-12/validation.md) and [coverage comparison](wl-12/status.md). Engineering QA owns outstanding installed checks. On an authorized disposable phone verify three separate app sessions, Burmese text and font scaling, photo and video grants, login recovery, role changes, verified order links, offline edits, interrupted payments, receipt reconciliation and a same-signer upgrade. Record package, build, OS and redacted results. No real merchant account or product-owner testing is required. Keep [Crown Myanmar](wl-12/wl-13-handoff.md) as a future checklist.
+
+## WL-12.1 · Android pilot completion
+
+Engineering QA owns these remaining checks. Use [validation](wl-12.1/validation.md), [installation](wl-12.1/installed-validation.md) and [recovery](wl-12.1/recovery.md).
+
+- [ ] Verify hosted package installation, real content grants, cold/warm delivery, album order, MP4, documents, cancellation and logout.
+- [ ] Verify independent merchant and customer sessions, customer sign-out, role withdrawal mid-edit and private proof isolation.
+- [ ] Upgrade with a draft and uncertain operation. Verify one receipt and one inventory change after recovery. Repeat the separate customer upgrade.
+- [ ] Run the complete Golden Rose share-to-sale walkthrough on installed apps. Record customer and merchant status, COD, pickup, replacement evidence, refund, reports and simulated alert counts.
+- [ ] Measure constrained-device timing and memory. Complete native-speaker review in WL-14.
+- [ ] Confirm signing continuity, approved domains, provider readiness and the [future pilot checklist](wl-12.1/crown-pilot.md).

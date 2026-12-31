@@ -140,3 +140,9 @@ Register the permanent Android MERCHANT identity online.zaysine.merchant with it
 Before wider distribution provision a protected signing service, independent test and release keys, Play App Signing and a reviewed release variant. Publish /.well-known/assetlinks.json over HTTPS for the wildcard root and applicable store hosts using the approved installed package and SHA-256 signing certificate with delegate_permission/common.handle_all_urls. Verify domain status with adb shell pm get-app-links and test a permitted order and a denied store. Never associate debug keys with production.
 
 Use [distribution](wl-12/distribution.md) for a controlled pilot. Maintain a higher code and stable signer for upgrades. Verify interrupted operations before clearing storage. For rollback disable merchant commands, suspend the application registration if necessary and reconcile existing receipts. Do not roll back shared financial records. Complete installed and physical-device gates in [validation](wl-12/validation.md).
+
+## WL-12.1 · Controlled Android pilot gate
+
+Use the [development package runbook](wl-12.1/installed-validation.md) on isolated test infrastructure. The CI merchant key is temporary. Keep the approved pilot signer outside Git and Coolify build logs. Do not use debug certificates in production domain associations. Verify the [asset links template](wl-12.1/android-sharing.md) with the actual distribution certificate and test both order and import navigation. Confirm application and store UUIDs before issuing any staged build.
+
+Keep the WL-12 Coolify flags, proxy headers, private upload volume, worker and rollback controls. Run controlled provider and notification checks before changing from synthetic fixtures. Validate real phone performance and upgrade recovery with engineering QA. Record consent separately for marketplace visibility, imports and Telegram. Do not deploy from this branch.

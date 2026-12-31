@@ -1,0 +1,7 @@
+# Recovery and isolation
+
+A refresh is serialized. If the response is lost, the previous rotating credential might have been consumed. Clear it and require login. A retry of an expired access token preserves the original operation key. After store selection the server scope and role determine the encrypted editor and recovery records. Only compatible editors less than 24 hours old are restored. Older unversioned WL-12 editors are treated as schema 1. Reject future timestamps or unsupported versions. Never discard an unresolved financial record as an expired editor.
+
+A submission saves its key and normalized body before transmission. Busy state blocks double taps. An uncertain sale first calls recover. Retry the original request unchanged only when appropriate. Do not invent a fresh UUID on timeout. A completed operation is authoritative even when the response was lost. Reconcile receipts before clearing storage. Drafts are available offline within an existing authorized session. Fresh login and server validation are required for writes.
+
+Business tests recover and replay expenses, returns and closing, check zero closing difference at 300,000 MMK and verify restock exactly once. Native HTTP order changes are replayed with the same key. Two apps and a market checkout compete with POS for one unit. The live Kotlin test starts another transport with the same test vault after a cash sale. Real process death with Keystore and outstanding work during an installed upgrade is a separate open gate.
