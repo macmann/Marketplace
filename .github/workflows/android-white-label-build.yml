@@ -2,11 +2,12 @@ name: Android development builder
 run-name: android-${{ inputs.request || 'ae94c166-4f18-4d1d-8476-54b1d03f10ec' }}
 on:
   push:
-    branches: [wl-06, wl-07, wl-07.1, wl-08, wl-08.1, wl-09, wl-13]
+    branches: [wl-06, wl-07, wl-07.1, wl-08, wl-08.1, wl-09, wl-13, wl-14]
     paths:
       - ".github/workflows/android-white-label-build.yml"
       - "lib/builds/**"
       - "scripts/android-ci.ts"
+      - "scripts/rc-*"
       - "scripts/android-account.py"
       - "scripts/android-emulator.sh"
       - "scripts/android-catalogue.py"
@@ -39,7 +40,7 @@ jobs:
   build:
     environment: ${{ github.ref == 'refs/heads/main' && inputs.manifest == 'private' && inputs.preview_app && format('preview-{0}', inputs.preview_app) || 'disposable-build' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 48
     services:
       postgres:
         image: postgres:17
@@ -130,6 +131,11 @@ jobs:
           chmod 600 "$BUILD_KEYSTORE" "$BUILD_PASSWORD_FILE"
           export BUILD_CERTIFICATE="$(keytool -exportcert -alias "$BUILD_KEY_ALIAS" -keystore "$BUILD_KEYSTORE" -storepass:file "$BUILD_PASSWORD_FILE" | sha256sum | cut -d' ' -f1)"
           node --import tsx scripts/android-demo.ts
+          if [[ "$GITHUB_REF" == refs/heads/wl-14 ]]; then
+            export RC_DIRECTORY="$RUNNER_TEMP/rc-tests"
+            echo "RC_DIRECTORY=$RC_DIRECTORY" >> "$GITHUB_ENV"
+            bash scripts/rc-pair.sh
+          fi
           node --import tsx scripts/android-worker.ts --once
           node --import tsx scripts/android-worker.ts --once
           node --import tsx scripts/android-demo.ts --update
