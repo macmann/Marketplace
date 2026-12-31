@@ -1,5 +1,7 @@
 # Cumulative production setup after WL-14
 
+[WL-13 consolidated operator guide](MASTER-PRODUCTION-SETUP.md) supersedes the older development-only Studio instructions below. Hosted previews require protected configuration. Distribution remains blocked.
+
 WL-06 is development-only. The following inventory is for future integration and ownership planning. Shipping requires a reviewed production provider, isolated preview authorization, HTTPS client bindings, operational sign-off and a protected signing workflow. Setting environment variables alone cannot enable release. Keep all secrets in protected service configuration or a secret manager. Do not copy production material into the fixture environment.
 
 | Setting and purpose | Source → location | Requirement and sensitivity | Safe example | Validation and failure symptom |

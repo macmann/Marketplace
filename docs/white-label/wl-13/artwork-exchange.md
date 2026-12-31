@@ -1,0 +1,7 @@
+# Private runner exchange
+
+The provider dispatches a UUID and private marker to the approved workflow. The hosted path also sends the application UUID to select the protected preview environment. Customer artwork, passwords and tokens never belong in workflow inputs. The runner obtains a GitHub workload token with audience zaysine-build-BUILD_UUID.
+
+The server checks issuer, RS256, time, audience, repository, dispatch event, ref, workflow, SHA, attempt and associated run. Eligibility also requires an active administrator, active app and store, matching merchant and package, current branding and published configuration, private running job and a 30-minute transfer window. GET verifies hashes. Compilation rechecks image format and dimensions. PUT is limited to 120000000 bytes and rechecks eligibility after the request body. Only one result can win. The verifier inspects the actual APK/AAB before publication.
+
+A 403 rejects identity or integrity. A 409 may mean association is pending, the build was cancelled or a result already exists. Review the event status and run ID before retry. The server logs method, sanitized build reference, time and status without artwork or tokens. The worker removes terminal results and expires stale runner archives. No public tunnel is part of the design. Local simulated GitHub and OIDC exercised real transfer and compilation. Live HTTPS remains external.

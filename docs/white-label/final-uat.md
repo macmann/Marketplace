@@ -1,5 +1,7 @@
 # Cumulative owner acceptance after WL-14
 
+WL-13 engineering checks are [recorded separately](wl-13/validation.md). No owner execution is required. Future live acceptance requires explicit authorization and protected credentials.
+
 All manual checks are deferred. Automated evidence comes from the [foundation](status.md), [onboarding](wl-02/status.md), [API](wl-03/status.md) and [Android](wl-04/validation.md) reports. Extend this table for each subsequent phase. Record the source commit, device, operating system, network, date, reviewer and defect links during acceptance. Use isolated acceptance accounts and approved staging services.
 
 | Test ID | Phase | Preconditions | Steps | Expected result | Automation evidence | Manual | Defect |
