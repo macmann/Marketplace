@@ -14,7 +14,7 @@ public final class Samples extends ContentProvider {
     }
     @Override public ParcelFileDescriptor openFile(Uri uri, String mode) throws FileNotFoundException {
         String path = uri.getPath();
-        if (!"r".equals(mode) || !("/shop3.webp".equals(path) || "/shop4.webp".equals(path) ||
+        if (!"r".equals(mode) || !("/private.webp".equals(path) || "/shop3.webp".equals(path) || "/shop4.webp".equals(path) ||
                 "/sample.mp4".equals(path))) throw new FileNotFoundException();
         return ParcelFileDescriptor.open(new File(getContext().getCacheDir(), "samples"+path),
                 ParcelFileDescriptor.MODE_READ_ONLY);

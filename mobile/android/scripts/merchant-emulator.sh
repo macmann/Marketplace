@@ -50,7 +50,7 @@ PYTHON
         return 0
       fi
     fi
-    if [[ "$label" == "Cancel & clear" ]]; then adb shell input swipe 350 1150 350 450 250; fi
+    if [[ "$label" == "Cancel & clear" || "$label" == "Sign out" ]]; then adb shell input swipe 350 1150 350 450 250; fi
     sleep 1
   done
   echo "Timed out waiting for $label" >&2
@@ -77,6 +77,7 @@ for shop in goldenrose novatech; do
 done
 adb shell run-as online.zaysine.shops.novatech.debug test ! -f goldenrose-marker
 sender() {
+  echo "Sending fixture $1"
   adb shell am start -W -n online.zaysine.sender.debug/online.zaysine.sender.Share --es sample "$1"
 }
 sender single

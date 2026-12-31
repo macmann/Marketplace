@@ -13,7 +13,7 @@
 | Assisted imports | PASSED at service layer | import-check uses simulated providers, image groups, silent and synthetic-audio video processing, quotas, fallback and worker recovery. No claims about real OCR, transcription or inference quality. |
 | Links and media | PASSED at JVM layer | URI parser, invalid domains, albums, private copies, cancellation, upload interruption and import link tests. Real sender APK compiled. |
 | Packaging | PASSED | APK manifest and signature inspection, same certificate on merchant 10/11, signed AAB and bundletool validation, SHA-256 verification. |
-| Hosted installation | BLOCKED locally | No /dev/kvm. The first hosted run passed three installs and both customer logins before timing out on store selection. Check [branch workflow](https://github.com/macmann/Marketplace/actions?query=branch%3Awl-12.1) separately. |
+| Hosted installation | PASSED for install, login and draft upgrade · see [installed evidence](installed-validation.md) | No /dev/kvm. The first hosted run passed three installs and both customer logins before timing out on store selection. Check [branch workflow](https://github.com/macmann/Marketplace/actions?query=branch%3Awl-12.1) separately. |
 | Real devices and native-language approval | DEFERRED TO UAT | Vendor shares, constrained hardware and final WL-14 editorial review |
 | Signing, association and external services | DEFERRED TO PRODUCTION SETUP | No release signing, live bot, live inference or production credentials |
 
