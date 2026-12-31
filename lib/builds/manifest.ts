@@ -23,6 +23,7 @@ export const schema = z.strictObject({
   package: z.string(),
   installation: z.string(),
   domain: z.string(),
+  origin: z.literal("https://zaysine.online").optional(),
   slug: z.string(),
   name: z
     .string()
@@ -60,6 +61,7 @@ export function validate(raw: unknown, approved: string) {
   const m = schema.parse(raw);
   if (
     m.source !== approved ||
+    (m.origin && m.signing?.profile !== "MERCHANT_PREVIEW") ||
     m.package !== "online.zaysine.shops." + m.slug ||
     m.installation !== m.package + ".preview" ||
     m.domain !== m.slug + ".zaysine.online"
@@ -79,6 +81,7 @@ const native = [
   "package",
   "installation",
   "domain",
+  "origin",
   "name",
   "engine",
   "source",

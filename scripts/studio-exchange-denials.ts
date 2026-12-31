@@ -88,7 +88,7 @@ try {
   for (const sql of [
     "UPDATE android_builds SET asset=NULL",
     "UPDATE android_builds SET asset=splash",
-    "UPDATE android_builds SET splash=NULL",
+    "UPDATE android_builds SET splash=CASE WHEN splash IS NULL THEN asset ELSE NULL END",
     "UPDATE android_builds SET digest='bad'",
   ]) {
     await db.query("SAVEPOINT scenario");

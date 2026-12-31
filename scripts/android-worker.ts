@@ -3,7 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { query, pool } from "../lib/db";
-import { developmentOnly } from "../lib/commerce/development";
+import {
+  studioEnvironment,
+  hosted,
+  applicationSigner,
+} from "../lib/builds/environment";
 import { transaction } from "../lib/commerce/stores";
 import { identity } from "../lib/commerce/applications";
 import { liveStore } from "../lib/mobile/configuration";
@@ -30,6 +34,14 @@ async function claim() {
      RETURNING b.*,l.lease`)
     ).rows[0];
     if (recovered) return { ...recovered, recover: true };
+    if (
+      (
+        await db.query(
+          "SELECT pause_builds FROM operations_policy ORDER BY revision DESC LIMIT 1",
+        )
+      ).rows[0]?.pause_builds
+    )
+      return;
     const row = (
       await db.query(
         `UPDATE android_builds SET status='RUNNING' WHERE id=(
@@ -69,6 +81,12 @@ async function processOne() {
     const backend = storage();
     const m = validate(row.manifest, process.env.BUILD_COMMIT!);
     if (
+      hosted() !== !!m.origin ||
+      (hosted() &&
+        (row.provider !== "github" ||
+          row.dispatch_mode !== "private" ||
+          applicationSigner(m.appId, m.package)?.certificate !==
+            m.signing?.certificate)) ||
       m.buildId !== row.id ||
       m.appId !== row.app ||
       sha(JSON.stringify(m)) !== row.digest
@@ -173,7 +191,17 @@ async function processOne() {
         retention(kind),
       ]);
     }
+    await authorize();
     await transaction(row.actor, async (db) => {
+      if (
+        !(
+          await db.query(
+            "SELECT 1 FROM android_builds WHERE id=$1 AND status='UPLOADING' AND ($2::uuid IS NULL OR EXISTS (SELECT FROM studio_leases WHERE build=$1 AND lease=$2 AND leased_until>now())) FOR UPDATE",
+            [row.id, row.lease],
+          )
+        ).rowCount
+      )
+        throw Error("Lost lease");
       for (const values of artifacts)
         await db.query(
           "INSERT INTO android_artifacts(build,kind,filename,backend,object_key,bytes,digest,certificate,expires) VALUES($1,$2,$3,$4,$5,$6,$7,$8,now()+$9*interval '1 day')",
@@ -204,7 +232,19 @@ async function processOne() {
   }
   return true;
 }
-developmentOnly();
+studioEnvironment();
+let drain = false;
+process.once("SIGTERM", () => {
+  drain = true;
+});
+const beat = () =>
+  query(
+    "INSERT INTO service_heartbeats(name,last_seen) VALUES('android',now()) ON CONFLICT(name) DO UPDATE SET last_seen=now()",
+  );
+const pulse = setInterval(
+  () => beat().catch(() => console.error("android heartbeat unavailable")),
+  30000,
+);
 try {
   if (process.argv.includes("--dry-run")) {
     console.log({
@@ -215,10 +255,12 @@ try {
     });
   } else
     do {
+      await beat();
       await cleanup();
       if (!(await processOne()) && !process.argv.includes("--once"))
         await delay(5000);
-    } while (!process.argv.includes("--once"));
+    } while (!drain && !process.argv.includes("--once"));
 } finally {
+  clearInterval(pulse);
   await pool.end();
 }

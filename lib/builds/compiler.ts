@@ -20,6 +20,7 @@ export async function compile(
     "./gradlew",
     [
       "-PgeneratedShop=" + dir,
+      ...(m.origin ? ["-PcustomerOrigin=" + m.origin] : []),
       ...(m.signing ? ["--no-daemon", "--no-configuration-cache"] : []),
       ...tasks,
     ],

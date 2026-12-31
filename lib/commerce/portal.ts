@@ -1,3 +1,4 @@
+import { studio } from "../studio/service";
 import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { currentUser, type User, rateLimit } from "../auth";
@@ -154,6 +155,13 @@ async function detail(t: T, id: string, user: User, admin: boolean) {
         );
       body += "</section>";
     }
+    if (a.store_id) {
+      const [launch] = await query(
+        "SELECT s.status,s.catalogue_opt_in IS NOT NULL consent, o.store_id IS NOT NULL configured FROM stores s LEFT JOIN order_settings o ON s.id=o.store_id WHERE s.id=$1",
+        [a.store_id],
+      );
+      body += `<section><h2>${t("Launch checklist", "ဖွင့်ရန်စာရင်း")}</h2><p>${state(t, launch.status)} · ${t("Order settings", "အမှာစာ ဆက်တင်")} ${launch.configured ? "✓" : "—"} · ${t("Marketplace consent", "ဈေးကွက်ခွင့်ပြုချက်")} ${launch.consent ? "✓" : "—"}</p><a href="${h(storeLink(a.hostname))}/manage">${t("Owner settings", "ပိုင်ရှင် ဆက်တင်")}</a>${launch.status === "ACTIVE" ? form(hidden("store", a.store_id) + button("studio", t("Prepare Android preview", "Android အကြိုပြင်ရန်"))) : ""}</section>`;
+    }
     if (a.store_id)
       body += `<nav><a href="?store=${a.store_id}">${t("Store details", "ဆိုင်အချက်အလက်")}</a></nav>`;
     if (a.status === "SUBMITTED")
@@ -305,6 +313,13 @@ export async function portal(req: NextRequest, admin: boolean) {
         v = (k: string) => String(f.get(k) || ""),
         action = v("action"),
         revision = Number(v("revision"));
+      if (admin && action === "studio") {
+        const result = (await studio(user.id, {
+          action: "start",
+          store: v("store"),
+        })) as { id: string };
+        return json({ next: "/admin/app-studio#edit/" + result.id });
+      }
       if (action === "start")
         return json({
           next: home + "?id=" + (await start(user.id, admin, v("key"))),
@@ -385,6 +400,23 @@ export async function portal(req: NextRequest, admin: boolean) {
           !ok && (await available(alt, id).catch(() => false)) ? alt : "",
       });
     }
+    if (admin && req.nextUrl.pathname.endsWith("/new")) {
+      const drafts = await query(
+        "SELECT id,profile->>'name' AS name,step FROM merchant_applications WHERE creator=$1 AND method='ASSISTED' AND status='DRAFT' ORDER BY updated_at DESC LIMIT 10",
+        [user.id],
+      );
+      return page(
+        t,
+        `<nav><a href="${home}">← ${t("Merchants", "ဆိုင်များ")}</a><a href="/admin/operations">${t("Operations", "လုပ်ငန်းများ")}</a></nav>
+ <h1>${t("Launch a merchant", "ဆိုင်အသစ် ဖွင့်ရန်")}</h1>
+ <section><h2>01 · ${t("Business & owner", "လုပ်ငန်းနှင့် ပိုင်ရှင်")}</h2><p>${t("Enter the owner’s verified email, reserve a store address and preview the logo and colours. Save each step to resume later.", "ပိုင်ရှင်အီးမေးလ်၊ ဆိုင်လိပ်စာ၊ လိုဂိုနှင့် အရောင်တို့ကို ဖြည့်ပြီး သိမ်းပါ။")}</p>
+ ${form(hidden("key", randomUUID()) + button("start", t("Prepare a store", "ဆိုင်ပြင်ဆင်ရန်")))}</section>
+ <section><h2>02 · ${t("Review & activate", "စစ်ဆေးပြီး ဖွင့်ရန်")}</h2><p>${t("Confirm ownership, review the storefront and activate it. The owner chooses payment, pickup, guest checkout, Telegram and marketplace participation in Manage.", "ဆိုင်ကို စစ်ဆေးဖွင့်ပြီး စီမံရန်တွင် ပိုင်ရှင်က ငွေပေးချေမှု၊ ပစ္စည်းယူရန်နှင့် ဈေးကွက်ပါဝင်မှု ရွေးပါ။")}</p></section>
+ <section><h2>03 · Android</h2><p>${t("Open the activated store, select its template in App Studio, check the package and preview both formats. Give the owner ZaySine Merchant access through their membership.", "ဆိုင်ဖွင့်ပြီး App Studio တွင် ပုံစံရွေး၍ အက်ပ်စစ်ဆေးပါ။")}</p><a href="${home}?stores=1">${t("Continue with an existing store", "ရှိပြီးဆိုင်မှ ဆက်ရန်")}</a></section>
+ ${drafts.map((d) => `<p><a href="${home}?id=${d.id}">${t("Resume", "ဆက်ရန်")} · ${h(d.name || "—")} · ${d.step}/4</a></p>`).join("")}`,
+        home,
+      );
+    }
     const body =
       !admin && params.has("join")
         ? await invitationPage(t, user, params.get("join")!)
@@ -393,7 +425,7 @@ export async function portal(req: NextRequest, admin: boolean) {
           : await directory(t, user, admin, params);
     return page(
       t,
-      `<nav>${admin ? `<a href="/admin/app-studio">App Studio</a>` : ""}<a href="${admin ? "/admin" : "/account"}">← ${admin ? t("Administration", "စီမံခန့်ခွဲမှု") : t("Account", "အကောင့်")}</a><a href="${home}">${t("Overview", "ခြုံငုံကြည့်ရန်")}</a></nav>${params.has("joined") ? `<p class=success>${t("Invitation accepted", "ဖိတ်စာလက်ခံပြီး")}</p>` : ""}${body}`,
+      `<nav>${admin ? `<a href="/admin/merchants/new">${t("Launch a merchant", "ဆိုင်အသစ် ဖွင့်ရန်")}</a><a href="/admin/app-studio">App Studio</a>` : ""}<a href="${admin ? "/admin" : "/account"}">← ${admin ? t("Administration", "စီမံခန့်ခွဲမှု") : t("Account", "အကောင့်")}</a><a href="${home}">${t("Overview", "ခြုံငုံကြည့်ရန်")}</a></nav>${params.has("joined") ? `<p class=success>${t("Invitation accepted", "ဖိတ်စာလက်ခံပြီး")}</p>` : ""}${body}`,
       home,
     );
   } catch (e) {

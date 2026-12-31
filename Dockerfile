@@ -10,7 +10,9 @@ RUN --mount=type=secret,id=proxy-ca,target=/tmp/proxy-ca.pem \
 FROM deps AS build
 COPY . .
 RUN npm run build
-FROM base AS runner
+FROM base AS media
+COPY --from=mwader/static-ffmpeg:7.1.1@sha256:11a44711684c0b9f754c047dcd64235b8b52deab251bd0e0a86f22faa160749c /ffmpeg /ffprobe /usr/local/bin/
+FROM media AS runner
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 UPLOAD_DIR=/app/uploads
 RUN mkdir -p /app/uploads && chown node:node /app/uploads
 COPY --from=build --chown=node:node /app/.next/standalone ./
@@ -20,8 +22,15 @@ USER node
 EXPOSE 3000
 CMD ["node","server.js"]
 FROM deps AS tools
+COPY --from=media /usr/local/bin/ff* /usr/local/bin/
 RUN mkdir -p /app/uploads && chown node:node /app/uploads
 COPY --chown=node:node . .
 ENV NODE_ENV=production
 USER node
 CMD ["npm","run","worker"]
+
+FROM tools AS android
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends python3 openjdk-17-jre-headless unzip && rm -rf /var/lib/apt/lists/*
+USER node
+CMD ["node","--import","tsx","scripts/android-worker.ts"]

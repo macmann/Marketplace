@@ -1,0 +1,9 @@
+# Encrypted snapshot drill
+
+Use the [scheduler, required variables and isolated commands](../MASTER-PRODUCTION-SETUP.md). The host needs GNU tar, coreutils, flock, GnuPG, Docker, trusted PostgreSQL tooling and a protected temporary filesystem. Stop writers for cross-resource consistency. Protect the backup key separately. Only trusted operators should have Docker access.
+
+scripts/snapshot.sh dry-run checks database inventory and paths. backup writes a custom PostgreSQL dump and a filtered local media copy into a private temporary directory. It compares inventories before and after the dump, includes an optional protected object manifest, hashes contents and encrypts the archive using AES-256. A successful decryption/listing precedes promotion and heartbeat. Retention covers only matching archives in the chosen directory. Capture stderr and nonzero exits. Inspect partial files after interruptions.
+
+verify decrypts, verifies SHA-256 and lists the dump. restore additionally requires a labeled isolated container with networking disabled. It creates a new database, performs single-transaction restoration and compares owner IDs, app IDs, store state, media, order snapshot hashes, evidence hashes, inventory, ledger counts, collection totals, build and artifact references. Local media restore goes into a fresh path. Preserve the encrypted source.
+
+The final disposable backup took 2.682 s, verification 0.381 s and restore/comparison 1.420 s. Restored data included 51 orders, 110 stock movements, 38 collection rows, 10 app identities, two build records, four evidence images and 36 files. These are small fixture timings, not production RTO. A daily schedule targets up to 24 h of data loss if all jobs succeed. No continuous recovery was measured. Validate logins, live storefront rendering, remote objects, signing custody and all orders created since the snapshot separately before any cutover.

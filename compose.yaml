@@ -45,6 +45,24 @@ x-app-env: &app-env
   S3_BUCKET: ${S3_BUCKET:-}
   S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
   S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+x-studio: &studio
+  STUDIO_HOSTED: ${STUDIO_HOSTED:-false}
+  MERCHANT_APP_LINKS: ${MERCHANT_APP_LINKS:-false}
+  BUILD_PROVIDER: ${BUILD_PROVIDER:-local}
+  BUILD_REF: ${BUILD_REF:-main}
+  BUILD_STORAGE: ${BUILD_STORAGE:-local}
+  BUILD_REGION: ${BUILD_REGION:-auto}
+  BUILD_PATH_STYLE: ${BUILD_PATH_STYLE:-true}
+  BUILD_DAILY_LIMIT: ${BUILD_DAILY_LIMIT:-100}
+  BUILD_COOLDOWN_SECONDS: ${BUILD_COOLDOWN_SECONDS:-60}
+  BUILD_CONCURRENCY: ${BUILD_CONCURRENCY:-2}
+  ANDROID_SIGNERS: ${ANDROID_SIGNERS:-}
+  BUILD_GITHUB_TOKEN: ${BUILD_GITHUB_TOKEN:-}
+  BUILD_COMMIT: ${BUILD_COMMIT:-}
+  BUILD_ENDPOINT: ${BUILD_ENDPOINT:-}
+  BUILD_BUCKET: ${BUILD_BUCKET:-}
+  BUILD_ACCESS_KEY: ${BUILD_ACCESS_KEY:-}
+  BUILD_SECRET_KEY: ${BUILD_SECRET_KEY:-}
 services:
   migrate:
     networks: [default, shared]
@@ -60,7 +78,7 @@ services:
     image: ${MARKETPLACE_WEB_IMAGE:-ghcr.io/macmann/marketplace-web:main}
     restart: unless-stopped
     environment:
-      <<: *app-env
+      <<: [*app-env, *studio]
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_SECURE: ${SMTP_SECURE:-}
@@ -83,6 +101,34 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+  android:
+    profiles: [android]
+    networks: [default, shared]
+    image: ${MARKETPLACE_ANDROID_IMAGE:-marketplace-android:local}
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 90s
+    environment:
+      <<: [*app-env, *studio]
+      ANDROID_HOME: /opt/android
+      BUNDLETOOL: /opt/android/bundle.jar
+    volumes: ["${ANDROID_TOOLS_DIR:-/opt/android}:/opt/android:ro"]
+    command: ["node", "--import", "tsx", "scripts/android-worker.ts"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "--import",
+          "tsx",
+          "scripts/worker-health.ts",
+          "android",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
   worker:
     networks: [default, shared]
     volumes: ["uploads:/app/uploads"]

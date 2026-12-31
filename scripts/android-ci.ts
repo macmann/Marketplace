@@ -1,4 +1,4 @@
-import { readFile, mkdir, copyFile, writeFile } from "node:fs/promises";
+import { rm, readFile, mkdir, copyFile, writeFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { compile, run } from "../lib/builds/compiler";
 import { validate, sha } from "../lib/builds/manifest";
@@ -60,16 +60,50 @@ if (privateRun) {
     throw Error("Transfer mismatch");
 }
 const dir = process.env.RUNNER_TEMP + "/merchant";
-await compile(
-  m,
-  privateRun
-    ? Buffer.from(input.asset, "base64")
-    : await readFile("tests/fixtures/android/" + m.icon + ".webp"),
-  dir,
-  input?.splash ? Buffer.from(input.splash, "base64") : undefined,
-).catch(() => {
-  throw Error("Android compilation failed");
-});
+const env = process.env;
+const key = dir + ".jks",
+  password = dir + ".password";
+if (m.origin) {
+  if (
+    !privateRun ||
+    env.GITHUB_REF !== "refs/heads/main" ||
+    env.PREVIEW_APP !== m.appId ||
+    !env.PREVIEW_STORE ||
+    !env.PREVIEW_PASSWORD ||
+    !env.PREVIEW_ALIAS ||
+    env.STUDIO_RUNNER_ORIGIN !== m.origin
+  )
+    throw Error("Preview credentials unavailable");
+  await writeFile(key, Buffer.from(env.PREVIEW_STORE, "base64"), {
+    flag: "wx",
+    mode: 0o600,
+  });
+  await writeFile(password, env.PREVIEW_PASSWORD, { flag: "wx", mode: 0o600 });
+  Object.assign(env, {
+    BUILD_KEYSTORE: key,
+    BUILD_PASSWORD_FILE: password,
+    BUILD_KEY_ALIAS: env.PREVIEW_ALIAS,
+    BUILD_SIGNING_PROFILE: "MERCHANT_PREVIEW",
+    BUILD_CERTIFICATE: m.signing!.certificate,
+  });
+}
+delete env.PREVIEW_STORE;
+delete env.PREVIEW_PASSWORD;
+try {
+  await compile(
+    m,
+    privateRun
+      ? Buffer.from(input.asset, "base64")
+      : await readFile("tests/fixtures/android/" + m.icon + ".webp"),
+    dir,
+    input?.splash ? Buffer.from(input.splash, "base64") : undefined,
+  ).catch(() => {
+    throw Error("Android compilation failed");
+  });
+} finally {
+  if (m.origin)
+    await Promise.all([key, password].map((file) => rm(file, { force: true })));
+}
 const certificate = (
   await run("python3", ["scripts/android-verify.py", dir])
 ).stdout.trim();
