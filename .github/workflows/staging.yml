@@ -32,3 +32,11 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker build --target android -t staging-verifier:test .
       - run: docker run --rm staging-verifier:test sh -ec 'jarsigner -help >/dev/null && keytool -help && python3 --version'
+      - name: Confirm the isolated profile resolves only the built verifier
+        run: |
+          export STAGING_APP_NETWORK=prod01drill_default STAGING_SHARED_NETWORK=prod01drill_shared
+          export ANDROID_TOOLS_DIR=/opt/android-staging MARKETPLACE_ANDROID_IMAGE=staging-verifier:test
+          export STAGING_DB_PASSWORD=$(openssl rand -hex 32)
+          verifier(){ docker compose -f compose.staging.android.yaml --profile android "$@"; }
+          test "$(verifier config --services)" = android
+          test "$(verifier config --images)" = staging-verifier:test

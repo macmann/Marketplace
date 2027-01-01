@@ -18,15 +18,15 @@ operator(){ operations run --rm --no-deps operator "$@"; }
 # Include profiled services in the enumeration, as Coolify explicitly names them.
 mapfile -t all_services < <(primary --profile '*' config --services)
 test "$(printf '%s\n' "${all_services[@]}" | sort | xargs)" = "cache db web worker"
-primary pull --ignore-buildable "${all_services[@]}"
+primary pull --ignore-buildable db cache web worker
 test "$(operations --profile '*' config --services)" = operator
 if docker compose --env-file /dev/null -f compose.staging.android.yaml --profile android config -q 2>/dev/null; then exit 1; fi
 # Both isolated services must carry the same App Studio and storage settings.
-for file in compose.staging*.yaml; do
+for file in compose.staging.yaml compose.staging.*.yaml; do
   sed -n '/^x-staging:/,/^  BUILD_SECRET_KEY:/p' "$file" >"$work/$file"
   cmp "$work/compose.staging.yaml" "$work/$file"
 done
-# Model the observed managed Compose rewrite even on opt-in services.
+# Model the observed managed Compose rewrite on the four primary services.
 echo 'services:' >"$work/managed.yaml"
 for svc in web worker cache db; do
   echo "  $svc: {restart: unless-stopped}" >>"$work/managed.yaml"
