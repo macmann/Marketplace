@@ -1,6 +1,6 @@
 # Staging operations
 
-Use [installation steps and shell helpers](../START-HERE-STAGING.md). Keep a full checkout for Compose extends. Use a clean staging environment without inherited production variables. Confirm image digests, pull authorization, volume prefixes and project name. Only web joins the ingress proxy. DB and Redis share the internal network with clients and have no published ports. Persist pg, cache, uploads and private volumes separately. Grant the node user ownership of uploads and private, with mode 700 for private. Keep private off the web and worker.
+Use [installation steps and shell helpers](../START-HERE-STAGING.md). Use the standalone compose.staging.yaml and [in-place upgrade steps](../prod-01.1/upgrade.md) for existing installations. Use a clean staging environment without inherited production variables. Confirm image digests, pull authorization, volume prefixes and project name. Only web joins the ingress proxy. DB and Redis share the internal network with clients and have no published ports. Persist pg, cache, uploads and private volumes separately. Grant the node user ownership of uploads and private, with mode 700 for private. Keep private off the web and worker.
 
 ## HTTPS
 
