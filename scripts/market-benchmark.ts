@@ -12,9 +12,9 @@ try {
     const db = await pool.connect();
     try {
       await db.query("begin;set local statement_timeout='5min'");
-      await db.query(`update stores set marketplace_visible=true,catalogue_opt_in=now() where slug ~ '^bench[0-9]+$';
+      await db.query(`alter table shop_products disable trigger market_product;update stores set marketplace_visible=true,catalogue_opt_in=now() where slug ~ '^bench[0-9]+$';
  update shop_products p set category='fashion',data=jsonb_set(data,'{channels,market}','true') from stores s where s.id=p.store_id and s.slug ~ '^bench[0-9]+$' and p.data->'channels'->>'market' is distinct from 'true';
- analyze shop_products;analyze stores;commit`);
+ alter table shop_products enable trigger market_product; select market_rebuild(); analyze market_index; analyze shop_products;analyze stores;commit`);
     } finally {
       db.release();
     }

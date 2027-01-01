@@ -1,7 +1,7 @@
 name: Marketplace checkout
 on:
   push:
-    branches: [wl-10, wl-10.1, wl-11, main]
+    branches: [wl-10, wl-10.1, wl-11, wl-14, main]
     paths:
       - "app/shop/**"
       - "app/admin/market/**"
