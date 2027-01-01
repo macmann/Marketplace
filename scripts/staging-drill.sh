@@ -7,10 +7,28 @@ work=$(mktemp -d)
 export STAGING_DB_PASSWORD=$(openssl rand -hex 32)
 echo "::add-mask::$STAGING_DB_PASSWORD"
 unset DATABASE_URL REDIS_URL APP_URL COMPOSE_PROFILES
-export MARKETPLACE_WEB_IMAGE=wl-drill-web MARKETPLACE_TOOLS_IMAGE=wl-drill-tools
+export MARKETPLACE_WEB_IMAGE=ghcr.io/macmann/marketplace-web@sha256:c04e8f70e7839cc4c0938a69e814213a1596bb6b1bcb6743465e7e5beaf41aec
+export MARKETPLACE_TOOLS_IMAGE=ghcr.io/macmann/marketplace-tools@sha256:0687c67c8a5c124a8b9bed1bc2e834520cbc336a50db3bd85a3b31fc8931eabe
+export STAGING_APP_NETWORK=prod01drill_default STAGING_SHARED_NETWORK=prod01drill_shared
+export STAGING_UPLOADS_VOLUME=prod01drill_uploads STAGING_PRIVATE_VOLUME=prod01drill_credentials
+unset MARKETPLACE_ANDROID_IMAGE ANDROID_TOOLS_DIR
+primary(){ docker compose -p prod01drill --env-file /dev/null -f compose.staging.yaml "$@"; }
+operations(){ docker compose -p prod01ops --env-file /dev/null -f compose.staging.operator.yaml "$@"; }
+operator(){ operations run --rm --no-deps operator "$@"; }
+# Include profiled services in the enumeration, as Coolify explicitly names them.
+mapfile -t all_services < <(primary --profile '*' config --services)
+test "$(printf '%s\n' "${all_services[@]}" | sort | xargs)" = "cache db web worker"
+primary pull --ignore-buildable "${all_services[@]}"
+test "$(operations --profile '*' config --services)" = operator
+if docker compose --env-file /dev/null -f compose.staging.android.yaml --profile android config -q 2>/dev/null; then exit 1; fi
+# Both isolated services must carry the same App Studio and storage settings.
+for file in compose.staging*.yaml; do
+  sed -n '/^x-staging:/,/^  BUILD_SECRET_KEY:/p' "$file" >"$work/$file"
+  cmp "$work/compose.staging.yaml" "$work/$file"
+done
 # Model the observed managed Compose rewrite even on opt-in services.
 echo 'services:' >"$work/managed.yaml"
-for svc in web worker cache db android operator; do
+for svc in web worker cache db; do
   echo "  $svc: {restart: unless-stopped}" >>"$work/managed.yaml"
 done
 compose(){ docker compose -p prod01drill --env-file /dev/null -f compose.staging.yaml -f "$work/managed.yaml" "$@"; }
@@ -18,10 +36,9 @@ for name in STAGING_DB_PASSWORD MARKETPLACE_TOOLS_IMAGE MARKETPLACE_WEB_IMAGE; d
   if (unset "$name"; compose config --quiet 2>/dev/null); then exit 1; fi
 done
 test "$(compose config --services | sort | xargs)" = "cache db web worker"
-test "$(compose --profile operator --profile android config --services | sort | xargs)" = "android cache db operator web worker"
-trap 'docker rm -f p01proxy 2>/dev/null || true; compose down --volumes; docker rm -f p01restore 2>/dev/null || true' EXIT
-docker build --target tools -t "$MARKETPLACE_TOOLS_IMAGE" .
-docker build --target runner -t "$MARKETPLACE_WEB_IMAGE" .
+docker volume create "$STAGING_PRIVATE_VOLUME"
+trap 'docker rm -f p01proxy 2>/dev/null || true; compose down --volumes; docker volume rm "$STAGING_PRIVATE_VOLUME"; docker rm -f p01restore 2>/dev/null || true' EXIT
+
 # A successful old-style job is repeatedly restarted despite exit 0.
 docker run -d --name legacy-job --restart unless-stopped "$MARKETPLACE_TOOLS_IMAGE" node -e 'console.log("done")'
 timeout 30 bash -c 'until [ "$(docker inspect -f "{{.RestartCount}}" legacy-job)" -ge 2 ];do sleep 1;done'
@@ -29,8 +46,8 @@ test "$(docker inspect -f '{{.State.ExitCode}}' legacy-job)" = 0
 docker rm -f legacy-job
 time compose up -d --wait --wait-timeout 240
 sql(){ compose exec -T db psql -v ON_ERROR_STOP=1 -Atq -U staging zaysine_staging -c "$1"; }
-history(){ sql "select md5(string_agg(name||checksum||applied_at::text,',' order by name)) from schema_migrations"; }
-before=$(history)
+migration_history(){ sql "select md5(string_agg(name||checksum||applied_at::text,',' order by name)) from schema_migrations"; }
+before=$(migration_history)
 test -n "$before"
 for svc in web worker;do
   test "$(docker inspect -f '{{.RestartCount}}' "$(compose ps -q "$svc")")" = 0
@@ -46,7 +63,7 @@ first=$!
 compose run --rm --no-deps worker node --import tsx scripts/staging-migrate.ts &
 second=$!
 wait "$locker"; wait "$first"; wait "$second"
-test "$(history)" = "$before"
+test "$(migration_history)" = "$before"
 expect_failure(){
   local status=0
   timeout 45 "$@" >"$work/failure" 2>&1 || status=$?
@@ -66,21 +83,26 @@ for svc in web worker;do
   grep -q 'intentional_failure' "$work/failure"
 done
 test -z "$(sql "select to_regclass('rollback_probe')")"
-test "$(history)" = "$before"
+test "$(migration_history)" = "$before"
 echo "PASS managed restart, concurrent migration, credentials and rollback"
-operator(){ compose run --rm --no-deps operator "$@"; }
+containers_before=$(compose ps -q | sort)
 operator npm run db:seed
 operator node --import tsx scripts/staging.ts init --authorize-fictional-data
+test "$(compose ps -q | sort)" = "$containers_before"
 users=$(sql 'select count(*) from users')
 test "$users" -gt 0
 compose exec -T web sh -ec 'echo persisted >/app/uploads/drill-marker'
 compose exec -T cache redis-cli set drill-marker persisted
+# Upgrade a populated database from the published PROD-01.1 pair to the checkout.
+export MARKETPLACE_WEB_IMAGE=wl-drill-web MARKETPLACE_TOOLS_IMAGE=wl-drill-tools
+docker build --target tools -t "$MARKETPLACE_TOOLS_IMAGE" .
+docker build --target runner -t "$MARKETPLACE_WEB_IMAGE" .
 compose up -d --force-recreate --wait --wait-timeout 240
 for svc in db web worker; do
   compose restart --no-deps "$svc"
   compose up -d --wait --wait-timeout 240
 done
-test "$(history)" = "$before"
+test "$(migration_history)" = "$before"
 test "$(sql 'select count(*) from users')" = "$users"
 test "$(compose exec -T worker cat /app/uploads/drill-marker)" = persisted
 test "$(compose exec -T cache redis-cli get drill-marker)" = persisted
@@ -115,7 +137,7 @@ services:
       goldenrose.staging.zaysine.online: "$ip"
       novatech.staging.zaysine.online: "$ip"
 YAML
-docker compose -p prod01drill --env-file /dev/null -f compose.staging.yaml -f "$work/hosts.yaml" run --rm --no-deps -v "$work/cert:/tmp/ca.crt:ro" -e NODE_EXTRA_CA_CERTS=/tmp/ca.crt operator node --import tsx scripts/staging.ts smoke --authorize-fictional-data
+docker compose -p prod01ops --env-file /dev/null -f compose.staging.operator.yaml -f "$work/hosts.yaml" run --rm --no-deps -v "$work/cert:/tmp/ca.crt:ro" -e NODE_EXTRA_CA_CERTS=/tmp/ca.crt operator node --import tsx scripts/staging.ts smoke --authorize-fictional-data
 docker stop p01proxy
 compose exec -T db psql -U staging zaysine_staging -Atc "select count(*) from pg_stat_activity;select count(*) from android_builds where status='QUEUED'"
 compose exec -T cache redis-cli info memory |grep used_memory_human

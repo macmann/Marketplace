@@ -1,9 +1,9 @@
 name: Isolated staging rehearsal
 on:
   push:
-    branches: [prod-01, prod-01.1, main]
+    branches: [prod-01, prod-01.1, prod-01.2, main]
     paths:
-      - "compose.staging.yaml"
+      - "compose.staging*.yaml"
       - "Dockerfile"
       - "scripts/migrate.ts"
       - "scripts/migrations/**"
@@ -13,10 +13,22 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  packages: read
 jobs:
   drill:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - run: bash scripts/staging-drill.sh
+  verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --target android -t staging-verifier:test .
+      - run: docker run --rm staging-verifier:test sh -ec 'jarsigner -help >/dev/null && keytool -help && python3 --version'

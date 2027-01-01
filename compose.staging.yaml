@@ -177,50 +177,6 @@ services:
       timeout: 12s
       retries: 3
       start_period: 60s
-  operator:
-    image: ${MARKETPLACE_TOOLS_IMAGE:?Set immutable staging tools image}
-    profiles: [operator]
-    restart: "no"
-    entrypoint: ["sh", "scripts/staging-env.sh"]
-    networks: [default, shared]
-    volumes: ["private:/var/staging-private", "uploads:/app/uploads"]
-    environment:
-      <<: [*staging, *studio]
-    command: ["node", "--import", "tsx", "scripts/staging-check.ts"]
-  android:
-    <<: *runtime
-    profiles: [android]
-    image: ${MARKETPLACE_ANDROID_IMAGE:-marketplace-android:local}
-    init: true
-    stop_grace_period: 90s
-    environment:
-      <<: [*staging, *studio]
-      ANDROID_HOME: /opt/android
-      BUNDLETOOL: /opt/android/bundle.jar
-    volumes: ["${ANDROID_TOOLS_DIR:-/opt/android-staging}:/opt/android:ro"]
-    command:
-      [
-        "sh",
-        "-ec",
-        "node --import tsx scripts/staging-migrate.ts && exec node --import tsx scripts/android-worker.ts",
-      ]
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "sh",
-          "scripts/staging-env.sh",
-          "node",
-          "--import",
-          "tsx",
-          "scripts/worker-health.ts",
-          "android",
-        ]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-    mem_limit: 1g
-    cpus: 0.5
 
 networks:
   default: {}

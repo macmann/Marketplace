@@ -1,0 +1,115 @@
+name: zaysine-staging-android
+x-staging: &staging
+  DEPLOYMENT_ENV: staging
+  STAGING_ACCOUNTS: /var/staging-private/accounts.json
+  REDIS_KEY_PREFIX: zaysine-staging
+  APP_URL: https://staging.zaysine.online
+  PLATFORM_ROOT_DOMAIN: staging.zaysine.online
+  MOBILE_API_ORIGIN: https://staging.zaysine.online
+  COOKIE_SECURE: "true"
+  WHITE_LABEL_ENABLED: "true"
+  MOBILE_API_ENABLED: "true"
+  CATALOGUE_ENABLED: "true"
+  ORDER_MANAGEMENT_ENABLED: "true"
+  CHECKOUT_ENABLED: "true"
+  MARKETPLACE_ENABLED: "true"
+  MARKETPLACE_CHECKOUT_ENABLED: "true"
+  MARKET_ANALYTICS_ENABLED: "true"
+  MERCHANT_APP_ENABLED: "true"
+  POS_LITE_ENABLED: "true"
+  GUEST_CHECKOUT_ENABLED: "true"
+  PAYMENT_EVIDENCE_ENABLED: "true"
+  PRODUCT_IMPORTS_ENABLED: "false"
+  ORDER_TELEGRAM_ENABLED: "false"
+  TELEGRAM_INGEST_ENABLED: "false"
+  OPENAI_API_KEY: ""
+  ADMIN_EMAIL: ""
+  ADMIN_PASSWORD: ""
+  STAGING_DB_PASSWORD: ${STAGING_DB_PASSWORD:?Set the staging database password}
+  REDIS_URL: redis://cache:6379
+  MARKET_REPORT_ZONE: ${MARKET_REPORT_ZONE:-Asia/Yangon}
+  MARKET_RETENTION_ENABLED: ${MARKET_RETENTION_ENABLED:-false}
+  MARKET_RETENTION_DAYS: ${MARKET_RETENTION_DAYS:-120}
+  MARKET_RETENTION_BATCH: ${MARKET_RETENTION_BATCH:-100}
+  IMPORT_SECRET_KEY: ${IMPORT_SECRET_KEY:-}
+  CATALOGUE_VARIANTS: ${CATALOGUE_VARIANTS:-40}
+  CATALOGUE_UPLOAD_MB: ${CATALOGUE_UPLOAD_MB:-24}
+  CATALOGUE_IMAGE_PIXELS: ${CATALOGUE_IMAGE_PIXELS:-24000000}
+  CATALOGUE_VIDEO_PIXELS: ${CATALOGUE_VIDEO_PIXELS:-8294400}
+  CATALOGUE_VIDEO_SECONDS: ${CATALOGUE_VIDEO_SECONDS:-60}
+  MERCHANT_SELF_REGISTRATION_ENABLED: ${MERCHANT_SELF_REGISTRATION_ENABLED:-false}
+  UPLOAD_DIR: /app/uploads
+  VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+  VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+  VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+  S3_ENDPOINT: ${S3_ENDPOINT:-}
+  S3_REGION: ${S3_REGION:-auto}
+  S3_BUCKET: ${S3_BUCKET:-}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+x-studio: &studio
+  STUDIO_HOSTED: ${STUDIO_HOSTED:-false}
+  MERCHANT_APP_LINKS: ${MERCHANT_APP_LINKS:-false}
+  BUILD_PROVIDER: ${BUILD_PROVIDER:-local}
+  BUILD_REF: ${BUILD_REF:-main}
+  BUILD_STORAGE: ${BUILD_STORAGE:-local}
+  BUILD_REGION: ${BUILD_REGION:-auto}
+  BUILD_PATH_STYLE: ${BUILD_PATH_STYLE:-true}
+  BUILD_DAILY_LIMIT: ${BUILD_DAILY_LIMIT:-100}
+  BUILD_COOLDOWN_SECONDS: ${BUILD_COOLDOWN_SECONDS:-60}
+  BUILD_CONCURRENCY: ${BUILD_CONCURRENCY:-2}
+  ANDROID_SIGNERS: ${ANDROID_SIGNERS:-}
+  BUILD_GITHUB_TOKEN: ${BUILD_GITHUB_TOKEN:-}
+  BUILD_COMMIT: ${BUILD_COMMIT:-}
+  BUILD_ENDPOINT: ${BUILD_ENDPOINT:-}
+  BUILD_BUCKET: ${BUILD_BUCKET:-}
+  BUILD_ACCESS_KEY: ${BUILD_ACCESS_KEY:-}
+  BUILD_SECRET_KEY: ${BUILD_SECRET_KEY:-}
+services:
+  android:
+    restart: unless-stopped
+    networks: [default, shared]
+    entrypoint: ["sh", "scripts/staging-env.sh"]
+    profiles: [android]
+    image: ${MARKETPLACE_ANDROID_IMAGE:?Pin the published verifier image}
+    init: true
+    stop_grace_period: 90s
+    environment:
+      <<: [*staging, *studio]
+      ANDROID_HOME: /opt/android
+      BUNDLETOOL: /opt/android/bundle.jar
+    volumes:
+      [
+        "${ANDROID_TOOLS_DIR:?Set the absolute Android tools directory}:/opt/android:ro",
+      ]
+    command:
+      [
+        "sh",
+        "-ec",
+        "node --import tsx scripts/staging-migrate.ts && exec node --import tsx scripts/android-worker.ts",
+      ]
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "sh",
+          "scripts/staging-env.sh",
+          "node",
+          "--import",
+          "tsx",
+          "scripts/worker-health.ts",
+          "android",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    mem_limit: 1g
+    cpus: 0.5
+
+networks:
+  default:
+    external: true
+    name: ${STAGING_APP_NETWORK:?Set existing application network}
+  shared:
+    external: true
+    name: ${STAGING_SHARED_NETWORK:?Set existing database network}
