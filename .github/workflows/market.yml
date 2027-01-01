@@ -1,7 +1,7 @@
 name: Marketplace checkout
 on:
   push:
-    branches: [wl-10, wl-10.1, wl-11, wl-14, prod-01, main]
+    branches: [wl-10, wl-10.1, wl-11, wl-14, prod-01, prod-01.1, main]
     paths:
       - "app/shop/**"
       - "app/admin/market/**"
@@ -18,6 +18,7 @@ on:
       - "lib/catalogue/**"
       - "scripts/market-*.ts"
       - "scripts/migrations/**"
+      - "scripts/staging-migrate.ts"
       - ".github/workflows/market.yml"
   workflow_dispatch:
 permissions:
