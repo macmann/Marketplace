@@ -15,3 +15,7 @@ mobile/android/local.properties
 *.aab
 *.keystore
 *.jks
+
+*.p12
+*.pass
+staging.env

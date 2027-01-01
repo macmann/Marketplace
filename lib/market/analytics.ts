@@ -1,3 +1,4 @@
+import pg from "pg";
 import { query } from "../db";
 import { flag } from "../orders/model";
 import { eligibleStore, resolve } from "../commerce/stores";
@@ -51,6 +52,18 @@ export async function scope(actor: string, host: string, platform: boolean) {
   if (!u) throw Error("denied");
   return s;
 }
+// Isolate heavy reads from the transactional pool. Share only outstanding
+// requests, after checking the caller, and never cache a completed snapshot.
+const reads = new pg.Pool({
+  connectionString: process.env.DATABASE_URL,
+  max: 2,
+  allowExitOnIdle: true,
+  application_name: "market-reports",
+  connectionTimeoutMillis: 3000,
+  statement_timeout: 9000,
+});
+reads.on("error", () => console.error("report_connection_closed"));
+const pending = new Map<string, ReturnType<typeof snapshot>>();
 export async function report(
   actor: string,
   host: string,
@@ -90,28 +103,59 @@ export async function report(
     Date.parse(to) - Date.parse(from) > 366 * 86400000
   )
     throw Error("dates");
-  const args = [s?.id || null, from, to, tz];
-  const period = `with period as(select $2::date::timestamp at time zone $4 lo,($3::date+1)::timestamp at time zone $4 hi,$1::uuid tenant)`;
-  const sql = (q: string) => query(period + q, args);
-  const tenant = (key: string) =>
-    s ? key + "=(select tenant from period)" : "true";
-  const inRange = (key: string) =>
-    key + ">=(select lo from period) and " + key + "<(select hi from period)";
-  const orderBase = ` , sales as (select o.*, (snapshot->>'total')::bigint amount,regexp_replace(principal,'^market:','') buyer from shop_orders o where ${tenant("o.store_id")} and ${inRange("o.created")})`;
-  const [
-    channels,
-    parents,
-    traffic,
-    shops,
-    categories,
-    trend,
-    measure,
-    activity,
-    coverage,
-  ] = await Promise.all([
-    sql(
-      orderBase +
-        ` , counted as(select o.*,case when buyer like 'u:%' then not exists(select from shop_orders old where old.store_id=o.store_id and old.principal in(o.buyer,'market:'||o.buyer) and (old.created,old.id)<(o.created,o.id)) end first_seen from sales o)
+  const key = JSON.stringify([s?.id, from, to, tz, range]);
+  let work = pending.get(key);
+  if (!work) {
+    if (pending.size >= 4) throw Error("busy");
+    work = snapshot(s, from, to, tz, range).finally(() => pending.delete(key));
+    pending.set(key, work);
+  }
+  const result = await work;
+  // Revoked access must also stop a waiting reader.
+  if ((await scope(actor, host, platform))?.id !== s?.id) throw Error("denied");
+  return result;
+}
+async function snapshot(
+  s: Awaited<ReturnType<typeof scope>>,
+  from: string,
+  to: string,
+  tz: string,
+  range: string,
+) {
+  const client = await reads.connect();
+  try {
+    await client.query("begin isolation level repeatable read read only");
+    await client.query("set local jit=off");
+    await client.query("set local lock_timeout='1s'");
+    await client.query("set local max_parallel_workers_per_gather=0");
+    const args = [s?.id || null, from, to, tz];
+    const period = `with period as(select $2::date::timestamp at time zone $4 lo,($3::date+1)::timestamp at time zone $4 hi,$1::uuid tenant)`;
+    const sql = (q: string) => async () =>
+      (await client.query<pg.QueryResultRow>(period + q, args)).rows;
+    async function series(tasks: (() => Promise<pg.QueryResultRow[]>)[]) {
+      const rows = [];
+      for (const task of tasks) rows.push(await task());
+      return rows;
+    }
+    const tenant = (key: string) =>
+      s ? key + "=(select tenant from period)" : "true";
+    const inRange = (key: string) =>
+      key + ">=(select lo from period) and " + key + "<(select hi from period)";
+    const orderBase = ` , sales as (select o.*, (snapshot->>'total')::bigint amount,regexp_replace(principal,'^market:','') buyer from shop_orders o where ${tenant("o.store_id")} and ${inRange("o.created")})`;
+    const [
+      channels,
+      parents,
+      traffic,
+      shops,
+      categories,
+      trend,
+      measure,
+      activity,
+      coverage,
+    ] = await series([
+      sql(
+        orderBase +
+          ` , counted as(select o.*,case when buyer like 'u:%' then not exists(select from shop_orders old where old.store_id=o.store_id and old.principal in(o.buyer,'market:'||o.buyer) and (old.created,old.id)<(o.created,o.id)) end first_seen from sales o)
  select case when source='social' then 'social/'||coalesce(snapshot->>'detail','Other') else source end as source,count(*) orders,sum(amount) gross,round(avg(amount)) average,
  coalesce(sum(amount)filter(where payment in ('paid','refunded','refundPending')),0) paid,
  coalesce(sum(amount)filter(where fulfilment in ('delivered','collected')),0) fulfilled,
@@ -119,16 +163,16 @@ export async function report(
  coalesce(sum(case when payment='refunded' then amount else coalesce((select sum(br.refund) from business_returns br where br.order_id=counted.id),0) end),0) refunded,count(*)filter(where state='completed') completed,
  count(*)filter(where buyer like 'g:%') guest,count(*)filter(where buyer like 'u:%') identified,count(*)filter(where first_seen) first_purchase,
  count(distinct store_id) merchants from counted group by 1 order by gross desc`,
-    ),
-    sql(
-      orderBase +
-        `, baskets as (select group_id,sum(amount) total,count(*) n from sales where source='market' and group_id is not null group by group_id)
+      ),
+      sql(
+        orderBase +
+          `, baskets as (select group_id,sum(amount) total,count(*) n from sales where source='market' and group_id is not null group by group_id)
  select count(*) parents,round(avg(total)) mean, count(*)filter(where ${s ? "true" : "n=(select jsonb_array_length(plan) from market_checkouts where id=baskets.group_id)"}) successful from baskets`,
-    ),
-    sql(
-      ` select kind,sum(count) n from market_tracking where ${tenant("store_id")} and day between $2::date and $3::date group by kind order by kind`,
-    ),
-    sql(` , products as (${catalog(!!s)} where ${tenant("p.store_id")} group by p.store_id),
+      ),
+      sql(
+        ` select kind,sum(count) n from market_tracking where ${tenant("store_id")} and day between $2::date and $3::date group by kind order by kind`,
+      ),
+      sql(` , products as (${catalog(!!s)} where ${tenant("p.store_id")} group by p.store_id),
  orders as(select o.store_id,min(o.created) first_order,min(o.created)filter(where source='market') first_market,min(o.created)filter(where source in('web','app')) first_direct,
  min(o.created)filter(where state='completed') first_complete,
  count(*)filter(where ${inRange("o.created")}) orders,coalesce(sum((snapshot->>'total')::bigint)filter(where ${inRange("o.created")}),0) gross,
@@ -143,45 +187,52 @@ export async function report(
  p.first_publish,p.products,p.published,p.available,p.eligible,o.first_direct,o.first_market,coalesce(x.completed_at,o.first_complete) first_complete,o.waiting,o.gross,o.orders,m.stocked,m.joined,m.five,
  e.last_catalog>now()-interval '30 days' updated, greatest(e.last_catalog,x.last_order)>now()-interval '7 days' active7,greatest(e.last_catalog,x.last_order)>now()-interval '30 days' active30
  from stores st left join products p on p.store_id=st.id left join orders o on o.store_id=st.id left join events e on e.store_id=st.id left join ops x on x.store_id=st.id left join milestones m on m.store_id=st.id where ${tenant("st.id")} order by o.gross desc nulls last,st.slug`),
-    sql(
-      ` select c.name_en,c.name_my,count(*) n from shop_products p join categories c on c.id=p.category where ${tenant("p.store_id")} and ${eligible} group by c.id order by n desc limit 10`,
-    ),
-    sql(
-      orderBase +
-        ` , dates as(select generate_series($2::date,$3::date,'1 day'::interval)::date AS day),
+      sql(
+        ` select c.name_en,c.name_my,count(*) n from shop_products p join categories c on c.id=p.category where ${tenant("p.store_id")} and ${eligible} group by c.id order by n desc limit 10`,
+      ),
+      sql(
+        orderBase +
+          ` , dates as(select generate_series($2::date,$3::date,'1 day'::interval)::date AS day),
  purchases as(select (created at time zone $4)::date AS day,count(*) n from sales group by 1),
  onboarding as(select (created_at at time zone $4)::date AS day,count(*) n from stores where ${tenant("id")} and ${inRange("created_at")} group by 1),
  supply as(select day,sum(available) available,sum(published) published from market_census where ${tenant("store_id")} and day between $2::date and $3::date group by day)
  select d.day::text AS day,coalesce(p.n,0) orders,coalesce(a.n,0) merchants,supply.available,supply.published from dates d left join purchases p using(day) left join onboarding a using(day) left join supply using(day) order by d.day`,
-    ),
-    sql(
-      ` select count(*)filter(where ${inRange("created")}) additions,count(*)filter(where ${inRange("published")}) published from shop_products where ${tenant("store_id")}`,
-    ),
-    sql(` select (select count(distinct product) from market_changes where ${tenant("store_id")} and event='withdraw' and ${inRange("created")}) withdrawn,
+      ),
+      sql(
+        ` select count(*)filter(where ${inRange("created")}) additions,count(*)filter(where ${inRange("published")}) published from shop_products where ${tenant("store_id")}`,
+      ),
+      sql(` select (select count(distinct product) from market_changes where ${tenant("store_id")} and event='withdraw' and ${inRange("created")}) withdrawn,
  (select count(distinct variant) from shop_movements where ${tenant("store_id")} and ${inRange("created")}) changed`),
-    sql(
-      ` select (select min(started) from market_tracking where ${tenant("store_id")}) since,(select created from market_observation_start) installed`,
-    ),
-  ]);
-  return {
-    range,
-    from,
-    to,
-    tz,
-    store: s?.display_name,
-    channels,
-    traffic,
-    shops,
-    categories,
-    trend,
-    parents: parents[0].parents,
-    mean: parents[0].mean,
-    successful: parents[0].successful,
-    additions: measure[0].additions,
-    published: measure[0].published,
-    withdrawn: activity[0].withdrawn,
-    changed: activity[0].changed,
-    since: coverage[0].since,
-    installed: coverage[0].installed,
-  };
+      sql(
+        ` select (select min(started) from market_tracking where ${tenant("store_id")}) since,(select created from market_observation_start) installed`,
+      ),
+    ]);
+    await client.query("commit");
+    return {
+      range,
+      from,
+      to,
+      tz,
+      store: s?.display_name,
+      channels,
+      traffic,
+      shops,
+      categories,
+      trend,
+      parents: parents[0].parents,
+      mean: parents[0].mean,
+      successful: parents[0].successful,
+      additions: measure[0].additions,
+      published: measure[0].published,
+      withdrawn: activity[0].withdrawn,
+      changed: activity[0].changed,
+      since: coverage[0].since,
+      installed: coverage[0].installed,
+    };
+  } catch (error) {
+    await client.query("rollback").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
 }

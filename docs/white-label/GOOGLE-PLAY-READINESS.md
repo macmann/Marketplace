@@ -1,6 +1,6 @@
 # Google Play review · BLOCKED
 
-Both phone modules compile and target 35. The [target API policy](https://support.google.com/googleplay/android-developer/answer/11926878) reviewed for this candidate requires Android 16 / API 36 or higher for new phone apps and updates. Recheck the effective rule in Console on the intended submission date. Upgrade compile and target together, test Android 16 behavior, native dependencies, window insets, links, file sharing, process recreation and large fonts. Retain API 35 regression coverage.
+Both phone modules compile and target 36. The [target API policy](https://support.google.com/googleplay/android-developer/answer/11926878) reviewed for this candidate requires Android 16 / API 36 or higher for new phone apps and updates. Recheck the effective rule in Console on the intended submission date. Test Android 16 behavior, native dependencies, window insets, links, file sharing, process recreation and large fonts. Retain API 35 regression coverage.
 
 - Verify organization, merchant authority, permanent package, support contacts, launcher assets, original screenshots and accurate listing text. Submit only an approved non-debug [Android App Bundle](https://developer.android.com/guide/app-bundle). The supplied offline test bundles are ineligible.
 - Enrol in [Play App Signing](https://developer.android.com/studio/publish/app-signing). Protect the upload key separately. Verify installed signing SHA-256 on a Play test install and update assetlinks.json before claiming links.

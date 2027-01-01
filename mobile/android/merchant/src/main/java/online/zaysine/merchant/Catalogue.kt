@@ -416,7 +416,7 @@ fun Desk.Product() {
             Action(t("View storefront", "ဆိုင်တွင်ကြည့်ရန်")) { c.browse(url) }
             if (channels.yes("market") && data.yes("market"))
                 Action("ZaySine Marketplace") {
-                    c.browse("https://zaysine.online/shop/" + get("id"))
+                    c.browse("https://${BuildConfig.LINK_ROOT}/shop/" + get("id"))
                 }
         }
         val choices =

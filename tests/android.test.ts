@@ -161,3 +161,20 @@ test("webhook authentication and request correlation reject edited bodies", () =
   );
   assert.throws(() => notification(body, "", secret));
 });
+test("staging manifests bind the protected preview to its staging tenant", () => {
+  const stage = {
+    ...m,
+    origin: "https://staging.zaysine.online",
+    domain: m.slug + ".staging.zaysine.online",
+    signing: { profile: "MERCHANT_PREVIEW", certificate: "a".repeat(64) },
+  };
+  assert.equal(validate(stage, m.source).domain, stage.domain);
+  for (const patch of [
+    { origin: "https://zaysine.online" },
+    { domain: m.domain },
+    { origin: "http://staging.zaysine.online" },
+    { origin: "https://staging.zaysine.online.invalid" },
+    { signing: undefined },
+  ])
+    assert.throws(() => validate({ ...stage, ...patch }, m.source));
+});

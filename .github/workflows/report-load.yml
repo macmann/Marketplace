@@ -1,0 +1,68 @@
+name: Report isolation
+on:
+  push:
+    branches: [prod-01]
+    paths:
+      - "lib/market/analytics.ts"
+      - "scripts/report-load.ts"
+      - ".github/workflows/report-load.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        stores: [10, 100, 1000]
+    services:
+      db:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_DB: wl_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports: ["127.0.0.1:5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 12 --cpus 2 --memory 3g
+    env:
+      BENCH_STORES: ${{ matrix.stores }}
+      DATABASE_URL: postgres://postgres@127.0.0.1:5432/wl_test
+      PLATFORM_ROOT_DOMAIN: localhost
+      WHITE_LABEL_ENABLED: "true"
+      CATALOGUE_ENABLED: "true"
+      MOBILE_API_ENABLED: "true"
+      CHECKOUT_ENABLED: "true"
+      GUEST_CHECKOUT_ENABLED: "true"
+      ORDER_MANAGEMENT_ENABLED: "true"
+      MARKETPLACE_ENABLED: "true"
+      MARKETPLACE_CHECKOUT_ENABLED: "true"
+      MARKET_ANALYTICS_ENABLED: "true"
+      POS_LITE_ENABLED: "true"
+      MARKET_REPORT_ZONE: Asia/Yangon
+      ADMIN_EMAIL: operator@wl.invalid
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: |
+          set -euo pipefail
+          npm ci
+          export ADMIN_PASSWORD="$(openssl rand -hex 32)"
+          npm run db:migrate
+          npm run db:seed
+          node --import tsx scripts/catalogue-benchmark.ts --seed-only
+          node --import tsx scripts/market-benchmark.ts --setup
+          node --import tsx scripts/order-benchmark.ts
+          docker exec ${{ job.services.db.id }} cat /sys/fs/cgroup/cpu.max /sys/fs/cgroup/memory.max
+          git show 65f3f21128e2f6263843c86d927f497618e25ade:lib/market/analytics.ts >lib/market/baseline01.ts
+          sed 's@market/analytics@market/baseline01@' scripts/report-load.ts >scripts/prior01.ts
+          docker exec ${{ job.services.db.id }} pg_dump -U postgres wl_test --no-owner --no-acl -Fc >/tmp/seed01.dump
+          node --import tsx scripts/prior01.ts || echo 'Baseline failed, see sample counts above'
+          docker exec -i ${{ job.services.db.id }} pg_restore -U postgres --clean --if-exists --exit-on-error --no-owner --no-acl -d wl_test </tmp/seed01.dump
+          node --import tsx scripts/report-load.ts
+          docker exec ${{ job.services.db.id }} cat /sys/fs/cgroup/memory.peak /sys/fs/cgroup/cpu.stat

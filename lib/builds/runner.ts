@@ -59,6 +59,11 @@ export async function exchange(req: Request, getKey: JWTVerifyGetKey = keys) {
   );
   if (!row) return new Response(null, { status: 409 });
   const manifest = validate(row.manifest, process.env.BUILD_COMMIT!);
+  if (
+    process.env.STUDIO_HOSTED === "true" &&
+    (!manifest.origin || manifest.origin !== process.env.APP_URL)
+  )
+    throw Error("Controller mismatch");
   if (manifest.buildId !== id || sha(JSON.stringify(manifest)) !== row.digest)
     throw Error();
   if (

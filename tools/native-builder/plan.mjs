@@ -19,7 +19,7 @@ export function plan(registry, draft, previous) {
     "package",
   );
   check(
-    /^[a-z][a-z0-9-]{0,61}[a-z0-9]\.zaysine\.online$/.test(host) &&
+    /^[a-z][a-z0-9-]{0,61}[a-z0-9]\.(?:staging\.)?zaysine\.online$/.test(host) &&
       !["www", "api", "admin", "manage", "vpn", "build"].includes(
         host.split(".")[0],
       ),

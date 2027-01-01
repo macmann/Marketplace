@@ -47,13 +47,13 @@ def binding(shop):
     return spec
 
 
-def check(file, ext, identity, code, pin):
+def check(file, ext, identity, code, pin, expected_origin=origin):
     apk = ext == "apk"
     if apk:
         output = run(tools / "apksigner", "verify", "--print-certs", file)
         require(re.findall(r"certificate SHA-256 digest: (\w+)", output) == [pin], "APK certificate")
         info = run(tools / "aapt", "dump", "badging", file)
-        require("application-debuggable" not in info and
+        require("targetSdkVersion:'36'" in info and "application-debuggable" not in info and
                 f"package: name='{identity['package']}' versionCode='{code}'" in info,
                 "APK identity or debug flag")
         tree = run(tools / "aapt", "dump", "xmltree", file, "AndroidManifest.xml")
@@ -65,6 +65,7 @@ def check(file, ext, identity, code, pin):
         ns = "{http://schemas.android.com/apk/res/android}"
         require(manifest.get("package") == identity["package"] and
                 manifest.get(ns+"versionCode") == str(code), "AAB identity")
+        require(manifest.find("uses-sdk").get(ns+"targetSdkVersion") == "36", "Target SDK")
         app = manifest.find("application")
         for flag in ["debuggable", "usesCleartextTraffic", "allowBackup"]:
             require(app.get(ns+flag, "false") == "false", flag)
@@ -78,7 +79,7 @@ def check(file, ext, identity, code, pin):
         require(not z.testzip() and len(names) == len(set(names)), "Archive integrity")
         require(not any(n.endswith((".jks", ".pem", ".keystore", ".env")) for n in names), "Secret file")
         dex = b"".join(z.read(n) for n in names if n.endswith(".dex"))
-        for field in [identity["app"], identity.get("store", ""), origin, identity["package"]]:
+        for field in [identity["app"], identity.get("store", ""), expected_origin, identity["package"]]:
             require(field.encode() in dex, "Unexpected application binding")
         for marker in [b"http://localhost:3030", b"10.0.2.2:3030", b"Lonline/zaysine/customer/PreviewActivity;",
                        b"@wl.invalid", b"00000003-0000-4000-8000-000000000003"]:

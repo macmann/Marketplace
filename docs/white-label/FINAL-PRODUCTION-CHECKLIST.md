@@ -1,5 +1,7 @@
 # Production gate register
 
+For PROD-01 use the [isolated staging installation](START-HERE-STAGING.md). Keep databases, storage, credentials, signing profiles and DNS separate. Require [staging evidence](prod-01/status.md) before considering any production change.
+
 Use this page together with [the numbered setup table](MASTER-PRODUCTION-SETUP.md) and [credential inventory](EXTERNAL-CREDENTIALS.md). The step numbers identify exact settings, examples, where to obtain credentials, positive verification and recovery actions. Record the approved SHA, operator, date and evidence location for each row. All gates are open. Optional channels become required before enabling them.
 
 | Gate | Steps | Frequency | Acceptance evidence |

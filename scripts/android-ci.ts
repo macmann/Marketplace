@@ -8,7 +8,14 @@ const source = process.env.GITHUB_SHA!,
 const privateRun = process.env.MANIFEST === "private";
 async function exchange(bytes?: Buffer) {
   const origin = new URL(process.env.STUDIO_RUNNER_ORIGIN!);
-  if (origin.protocol !== "https:") throw Error("Invalid runner service");
+  if (
+    origin.protocol !== "https:" ||
+    (process.env.GITHUB_ACTIONS === "true" &&
+      !["https://zaysine.online", "https://staging.zaysine.online"].includes(
+        process.env.STUDIO_RUNNER_ORIGIN!,
+      ))
+  )
+    throw Error("Invalid runner service");
   const url = new URL(process.env.ACTIONS_ID_TOKEN_REQUEST_URL!);
   url.searchParams.set("audience", "zaysine-build-" + id);
   const jwt = await (
