@@ -1,7 +1,7 @@
 name: zaysine-staging
 x-staging: &staging
   DEPLOYMENT_ENV: staging
-  STAGING_ACCOUNTS: /app/private/accounts.json
+  STAGING_ACCOUNTS: /var/staging-private/accounts.json
   REDIS_KEY_PREFIX: zaysine-staging
   APP_URL: https://staging.zaysine.online
   PLATFORM_ROOT_DOMAIN: staging.zaysine.online
@@ -116,7 +116,7 @@ services:
     extends: { file: compose.yaml, service: migrate }
     image: ${MARKETPLACE_TOOLS_IMAGE:?Set immutable staging tools image}
     profiles: [operator]
-    volumes: ["private:/app/private", "uploads:/app/uploads"]
+    volumes: ["private:/var/staging-private", "uploads:/app/uploads"]
     environment:
       <<: *staging
       STUDIO_HOSTED: ${STUDIO_HOSTED:-false}
