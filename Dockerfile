@@ -10,6 +10,10 @@ RUN --mount=type=secret,id=proxy-ca,target=/tmp/proxy-ca.pem \
 FROM deps AS build
 COPY . .
 RUN npm run build
+# Keep the existing migration implementation available to the standalone runner.
+RUN ./node_modules/.bin/esbuild scripts/staging-migrate.ts --bundle --platform=node --format=esm \
+    --banner:js='import {createRequire} from "node:module";const require=createRequire(import.meta.url);' \
+    --outfile=scripts/staging-migrate.mjs
 FROM base AS media
 COPY --from=mwader/static-ffmpeg:7.1.1@sha256:11a44711684c0b9f754c047dcd64235b8b52deab251bd0e0a86f22faa160749c /ffmpeg /ffprobe /usr/local/bin/
 FROM media AS runner
@@ -18,6 +22,8 @@ RUN mkdir -p /app/uploads /var/staging-private && chmod 700 /var/staging-private
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
+COPY --from=build /app/scripts/staging-migrate.mjs /app/scripts/staging-env.sh ./scripts/
+COPY --from=build /app/scripts/migrations ./scripts/migrations
 USER node
 EXPOSE 3000
 CMD ["node","server.js"]

@@ -6,17 +6,86 @@ umask 077
 work=$(mktemp -d)
 export STAGING_DB_PASSWORD=$(openssl rand -hex 32)
 echo "::add-mask::$STAGING_DB_PASSWORD"
-export DATABASE_URL="postgres://staging:$STAGING_DB_PASSWORD@db:5432/zaysine_staging" REDIS_URL=redis://cache:6379 APP_URL=https://staging.zaysine.online
+unset DATABASE_URL REDIS_URL APP_URL COMPOSE_PROFILES
 export MARKETPLACE_WEB_IMAGE=wl-drill-web MARKETPLACE_TOOLS_IMAGE=wl-drill-tools
-compose(){ docker compose -p prod01drill --env-file /dev/null -f compose.staging.yaml "$@"; }
+# Model the observed managed Compose rewrite even on opt-in services.
+echo 'services:' >"$work/managed.yaml"
+for svc in web worker cache db android operator; do
+  echo "  $svc: {restart: unless-stopped}" >>"$work/managed.yaml"
+done
+compose(){ docker compose -p prod01drill --env-file /dev/null -f compose.staging.yaml -f "$work/managed.yaml" "$@"; }
+for name in STAGING_DB_PASSWORD MARKETPLACE_TOOLS_IMAGE MARKETPLACE_WEB_IMAGE; do
+  if (unset "$name"; compose config --quiet 2>/dev/null); then exit 1; fi
+done
+test "$(compose config --services | sort | xargs)" = "cache db web worker"
+test "$(compose --profile operator --profile android config --services | sort | xargs)" = "android cache db operator web worker"
 trap 'docker rm -f p01proxy 2>/dev/null || true; compose down --volumes; docker rm -f p01restore 2>/dev/null || true' EXIT
 docker build --target tools -t "$MARKETPLACE_TOOLS_IMAGE" .
 docker build --target runner -t "$MARKETPLACE_WEB_IMAGE" .
+# A successful old-style job is repeatedly restarted despite exit 0.
+docker run -d --name legacy-job --restart unless-stopped "$MARKETPLACE_TOOLS_IMAGE" node -e 'console.log("done")'
+timeout 30 bash -c 'until [ "$(docker inspect -f "{{.RestartCount}}" legacy-job)" -ge 2 ];do sleep 1;done'
+test "$(docker inspect -f '{{.State.ExitCode}}' legacy-job)" = 0
+docker rm -f legacy-job
 time compose up -d --wait --wait-timeout 240
-compose run --rm --no-deps migrate
+sql(){ compose exec -T db psql -v ON_ERROR_STOP=1 -Atq -U staging zaysine_staging -c "$1"; }
+history(){ sql "select md5(string_agg(name||checksum||applied_at::text,',' order by name)) from schema_migrations"; }
+before=$(history)
+test -n "$before"
+for svc in web worker;do
+  test "$(docker inspect -f '{{.RestartCount}}' "$(compose ps -q "$svc")")" = 0
+  compose logs "$svc" | grep 'Database schema ready.'
+done
+test "$(compose ps --services | sort | xargs)" = "cache db web worker"
+# Force contention, then verify both independent startup paths finish.
+sql "begin; select pg_advisory_xact_lock(742901); select pg_sleep(5); commit" &
+locker=$!
+sleep 1
+compose run --rm --no-deps web node scripts/staging-migrate.mjs &
+first=$!
+compose run --rm --no-deps worker node --import tsx scripts/staging-migrate.ts &
+second=$!
+wait "$locker"; wait "$first"; wait "$second"
+test "$(history)" = "$before"
+expect_failure(){
+  local status=0
+  timeout 45 "$@" >"$work/failure" 2>&1 || status=$?
+  test "$status" = 1
+}
+# Compose is a shell function, so apply timeout to the actual CLI.
+bad_start(){ expect_failure docker compose -p prod01drill --env-file /dev/null -f compose.staging.yaml -f "$work/managed.yaml" run --rm --no-deps "$@"; }
+bad_start -e STAGING_DB_PASSWORD=deliberately-wrong web
+grep -q 'Cannot connect to migration database' "$work/failure"
+mkdir "$work/migrations"
+cp scripts/migrations/*.sql "$work/migrations/"
+echo 'CREATE TABLE rollback_probe(id int); SELECT intentional_failure();' >"$work/migrations/999_failure.sql"
+chmod 755 "$work/migrations"
+chmod 644 "$work/migrations/"*
+for svc in web worker;do
+  bad_start -v "$work/migrations:/app/scripts/migrations:ro" "$svc"
+  grep -q 'intentional_failure' "$work/failure"
+done
+test -z "$(sql "select to_regclass('rollback_probe')")"
+test "$(history)" = "$before"
+echo "PASS managed restart, concurrent migration, credentials and rollback"
 operator(){ compose run --rm --no-deps operator "$@"; }
 operator npm run db:seed
 operator node --import tsx scripts/staging.ts init --authorize-fictional-data
+users=$(sql 'select count(*) from users')
+test "$users" -gt 0
+compose exec -T web sh -ec 'echo persisted >/app/uploads/drill-marker'
+compose exec -T cache redis-cli set drill-marker persisted
+compose up -d --force-recreate --wait --wait-timeout 240
+for svc in db web worker; do
+  compose restart --no-deps "$svc"
+  compose up -d --wait --wait-timeout 240
+done
+test "$(history)" = "$before"
+test "$(sql 'select count(*) from users')" = "$users"
+test "$(compose exec -T worker cat /app/uploads/drill-marker)" = persisted
+test "$(compose exec -T cache redis-cli get drill-marker)" = persisted
+compose exec -T web node -e 'fetch("http://127.0.0.1:3000/api/ready").then(async r=>{if(!r.ok||(await r.json()).status!=="ready")process.exit(1)})'
+echo "PASS redeployment, restarts, persisted data and readiness"
 operator node --import tsx scripts/staging-check.ts --json
 for service in web db cache worker;do
  compose exec -T "$service" sh -ec 'cat /sys/fs/cgroup/cpu.max /sys/fs/cgroup/memory.max; test "$(cat /sys/fs/cgroup/memory.max)" != max;test "$(cut -d" " -f1 /sys/fs/cgroup/cpu.max)" != max'
