@@ -21,3 +21,5 @@ Source under test is wl-14. The baseline is main 20507f4. Release compilation la
 | Play submission, real merchant pilot and public rollout | NOT RUN | Outside this authorization |
 
 The installed checks establish launch and package upgrade on an emulator. They do not prove authenticated release session or local draft restoration across an upgrade. Fixture commands and registers are separate from physical evidence.
+
+Additional local negative controls used a separate empty test directory, the public Golden Rose binding and pin metadata only. The verifier rejected missing private signing files, a retired profile, an unexpected package, corrupt APK bytes, version 15 reuse and a changed direct certificate pin. The installed wrong-key test was independently confirmed in the hosted emulator logs for all three packages.
