@@ -1,5 +1,7 @@
 # ZaySine operator guide · Android and shared commerce
 
+For PROD-01 use the [isolated staging installation](START-HERE-STAGING.md). Keep databases, storage, credentials, signing profiles and DNS separate. Require [staging evidence](prod-01/status.md) before considering any production change.
+
 WL-14 adds isolated, non-debug engineering binaries only. See [candidate limitations](wl-14/release-candidate.md) and [final gates](FINAL-PRODUCTION-CHECKLIST.md). Hosted Studio remains restricted to previews.
 
 This is a future authorized installation procedure. WL-13 has not changed a live service. The operational service supports development and hosted **preview** builds. Both are debuggable. Direct release, Play upload and automatic Play submission are disabled. Keep production credentials and real customer data out of previews. Do not send an APK compiled for localhost to a merchant.

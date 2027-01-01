@@ -1,5 +1,7 @@
 # Configuration inventory for the operator
 
+For PROD-01 use the [isolated staging installation](START-HERE-STAGING.md). Keep databases, storage, credentials, signing profiles and DNS separate. Require [staging evidence](prod-01/status.md) before considering any production change.
+
 Do not send secrets in chat, screenshots, support tickets or the UAT register. Create separate test and live values. Use the private fields of Coolify or a secret manager with audited access, never a public build variable. [Master setup](MASTER-PRODUCTION-SETUP.md) gives exact names, service scope and verification.
 
 | Obtain from | Private material | Public or internal configuration | When |
