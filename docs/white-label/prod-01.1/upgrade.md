@@ -1,5 +1,7 @@
 # Upgrade the running Coolify staging resource
 
+**Superseded for Coolify deployments.** Use the [four-service recovery procedure](../prod-01.2/README.md) to avoid the optional image pull failure.
+
 Perform this only in an authorized maintenance window. Keep the existing Coolify project, resource UUID, domains, proxy, storage and networks. Do not create a replacement project or run fixture initialization.
 
 1. In Coolify → existing staging application → Deployments, record the current successful Git SHA, Compose path, runner and tools image digests, optional profiles and environment version in protected records. Disable automatic redeployment for the window. Record the current homepage and /api/ready response, a known upload and a non-sensitive record count.

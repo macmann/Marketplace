@@ -18,10 +18,10 @@ Use only approved test resources. Inject named environment values through the pr
 - For AI approve one fictional extraction and provider cost before supplying an isolated test key.
 
 ```bash
-stage run --rm --no-deps -e STAGING_SHOP -e STAGING_REQUEST_ID operator node --import tsx scripts/staging-providers.ts --dispatch-private-preview
+stage_ops run --rm --no-deps -e STAGING_SHOP -e STAGING_REQUEST_ID operator node --import tsx scripts/staging-providers.ts --dispatch-private-preview
 op node --import tsx scripts/staging.ts smoke --authorize-fictional-data --artifacts
-stage run --rm --no-deps -e STAGING_BOT_TOKEN -e STAGING_TEST_CHAT -e STAGING_TEST_USERNAME operator node --import tsx scripts/staging-providers.ts --send-test-telegram
-stage run --rm --no-deps -e STAGING_OPENAI_KEY operator node --import tsx scripts/staging-providers.ts --authorize-one-test-extraction
+stage_ops run --rm --no-deps -e STAGING_BOT_TOKEN -e STAGING_TEST_CHAT -e STAGING_TEST_USERNAME operator node --import tsx scripts/staging-providers.ts --send-test-telegram
+stage_ops run --rm --no-deps -e STAGING_OPENAI_KEY operator node --import tsx scripts/staging-providers.ts --authorize-one-test-extraction
 ```
 
 An explicit SKIP or pending status provides no external validation. Retain sanitized job IDs, hashes, timestamps and conclusions. Remove secrets from the runner after use.
