@@ -14,7 +14,7 @@ FROM base AS media
 COPY --from=mwader/static-ffmpeg:7.1.1@sha256:11a44711684c0b9f754c047dcd64235b8b52deab251bd0e0a86f22faa160749c /ffmpeg /ffprobe /usr/local/bin/
 FROM media AS runner
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0 UPLOAD_DIR=/app/uploads
-RUN mkdir -p /app/uploads && chown node:node /app/uploads
+RUN mkdir -p /app/uploads /app/private && chmod 700 /app/private && chown node:node /app/uploads /app/private
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
@@ -23,7 +23,7 @@ EXPOSE 3000
 CMD ["node","server.js"]
 FROM deps AS tools
 COPY --from=media /usr/local/bin/ff* /usr/local/bin/
-RUN mkdir -p /app/uploads && chown node:node /app/uploads
+RUN mkdir -p /app/uploads /app/private && chmod 700 /app/private && chown node:node /app/uploads /app/private
 COPY --chown=node:node . .
 ENV NODE_ENV=production
 USER node

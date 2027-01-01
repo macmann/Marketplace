@@ -9,3 +9,9 @@ test-results
 playwright-report
 
 mobile/android/
+
+*.p12
+*.pass
+*.jks
+*.keystore
+staging.env

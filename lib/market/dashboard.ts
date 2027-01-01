@@ -303,6 +303,11 @@ export async function dashboard(req: NextRequest, platform: boolean) {
       platform,
       params,
     );
+    if (params.get("format") === "csv" && data.channels.length > 5000)
+      return new Response("Select a smaller export range", {
+        status: 422,
+        headers,
+      });
     if (params.get("format") === "csv")
       return new Response(csv(data), {
         headers: {
@@ -325,8 +330,11 @@ export async function dashboard(req: NextRequest, platform: boolean) {
         ? "Access denied"
         : bad
           ? "Invalid reporting range"
-          : "Data unavailable",
-      { status: denied ? 403 : bad ? 400 : 503, headers },
+          : "Report unavailable. Retry after 10 seconds or choose a shorter range.",
+      {
+        status: denied ? 403 : bad ? 400 : 503,
+        headers: denied || bad ? headers : { ...headers, "Retry-After": "10" },
+      },
     );
   }
 }

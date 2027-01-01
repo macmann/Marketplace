@@ -1,0 +1,148 @@
+name: zaysine-staging
+x-staging: &staging
+  DEPLOYMENT_ENV: staging
+  STAGING_ACCOUNTS: /app/private/accounts.json
+  REDIS_KEY_PREFIX: zaysine-staging
+  APP_URL: https://staging.zaysine.online
+  PLATFORM_ROOT_DOMAIN: staging.zaysine.online
+  MOBILE_API_ORIGIN: https://staging.zaysine.online
+  COOKIE_SECURE: "true"
+  WHITE_LABEL_ENABLED: "true"
+  MOBILE_API_ENABLED: "true"
+  CATALOGUE_ENABLED: "true"
+  ORDER_MANAGEMENT_ENABLED: "true"
+  CHECKOUT_ENABLED: "true"
+  MARKETPLACE_ENABLED: "true"
+  MARKETPLACE_CHECKOUT_ENABLED: "true"
+  MARKET_ANALYTICS_ENABLED: "true"
+  MERCHANT_APP_ENABLED: "true"
+  POS_LITE_ENABLED: "true"
+  GUEST_CHECKOUT_ENABLED: "true"
+  PAYMENT_EVIDENCE_ENABLED: "true"
+  PRODUCT_IMPORTS_ENABLED: "false"
+  ORDER_TELEGRAM_ENABLED: "false"
+  TELEGRAM_INGEST_ENABLED: "false"
+  OPENAI_API_KEY: ""
+  ADMIN_EMAIL: ""
+  ADMIN_PASSWORD: ""
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    networks: [shared]
+    environment:
+      POSTGRES_DB: zaysine_staging
+      POSTGRES_USER: staging
+      POSTGRES_PASSWORD: ${STAGING_DB_PASSWORD:?Generate an independent password}
+    volumes: ["pg:/var/lib/postgresql/data"]
+    command:
+      [
+        "postgres",
+        "-c",
+        "max_connections=60",
+        "-c",
+        "shared_buffers=384MB",
+        "-c",
+        "work_mem=8MB",
+      ]
+    mem_limit: 2g
+    cpus: 1.5
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "staging", "-d", "zaysine_staging"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  cache:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks: [shared]
+    volumes: ["cache:/data"]
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--maxmemory",
+        "192mb",
+        "--maxmemory-policy",
+        "noeviction",
+      ]
+    mem_limit: 384m
+    cpus: 0.25
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+  migrate:
+    extends: { file: compose.yaml, service: migrate }
+    image: ${MARKETPLACE_TOOLS_IMAGE:?Set immutable staging tools image}
+    networks: [shared]
+    environment: *staging
+    command:
+      [
+        "sh",
+        "-ec",
+        "node --import tsx scripts/staging-check.ts --config-only && npm run db:migrate",
+      ]
+    depends_on:
+      db: { condition: service_healthy }
+      cache: { condition: service_healthy }
+  web:
+    extends: { file: compose.yaml, service: web }
+    image: ${MARKETPLACE_WEB_IMAGE:?Set immutable staging web image}
+    environment:
+      <<: *staging
+      SMTP_HOST: ""
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+      TWILIO_ACCOUNT_SID: ""
+      TWILIO_AUTH_TOKEN: ""
+    mem_limit: 1536m
+    cpus: 1.25
+    healthcheck:
+      timeout: 12s
+      start_period: 60s
+  worker:
+    extends: { file: compose.yaml, service: worker }
+    image: ${MARKETPLACE_TOOLS_IMAGE:?Set immutable staging tools image}
+    environment: *staging
+    mem_limit: 1280m
+    cpus: 0.75
+    healthcheck:
+      timeout: 12s
+      start_period: 60s
+  operator:
+    extends: { file: compose.yaml, service: migrate }
+    image: ${MARKETPLACE_TOOLS_IMAGE:?Set immutable staging tools image}
+    profiles: [operator]
+    volumes: ["private:/app/private", "uploads:/app/uploads"]
+    environment:
+      <<: *staging
+      STUDIO_HOSTED: ${STUDIO_HOSTED:-false}
+      BUILD_STORAGE: ${BUILD_STORAGE:-local}
+      BUILD_PROVIDER: ${BUILD_PROVIDER:-local}
+      BUILD_REF: ${BUILD_REF:-main}
+      BUILD_COMMIT: ${BUILD_COMMIT:-}
+      BUILD_GITHUB_TOKEN: ${BUILD_GITHUB_TOKEN:-}
+      BUILD_ENDPOINT: ${BUILD_ENDPOINT:-}
+      BUILD_BUCKET: ${BUILD_BUCKET:-}
+      BUILD_REGION: ${BUILD_REGION:-auto}
+      BUILD_PATH_STYLE: ${BUILD_PATH_STYLE:-true}
+      BUILD_ACCESS_KEY: ${BUILD_ACCESS_KEY:-}
+      BUILD_SECRET_KEY: ${BUILD_SECRET_KEY:-}
+      ANDROID_SIGNERS: ${ANDROID_SIGNERS:-}
+    command: ["node", "--import", "tsx", "scripts/staging-check.ts"]
+  android:
+    extends: { file: compose.yaml, service: android }
+    environment: *staging
+    mem_limit: 1g
+    cpus: 0.5
+networks:
+  default: {}
+  shared: { internal: true }
+volumes:
+  uploads:
+  private:
+  cache:
+  pg:
