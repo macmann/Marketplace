@@ -192,7 +192,7 @@ fun Shopping(
                     lineHeight = 32.sp,
                     fontWeight = FontWeight.Bold,
                 )
-                Text(
+                if (BuildConfig.DEBUG) Text(
                     p.t("SAMPLE", "နမူနာ"),
                     Modifier.padding(6.dp),
                     style = MaterialTheme.typography.labelSmall,

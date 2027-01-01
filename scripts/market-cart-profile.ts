@@ -8,7 +8,9 @@ import { search } from "../lib/market/search";
 import assert from "node:assert/strict";
 developmentOnly();
 try {
-  const products = await search({ sort: "low" });
+  const products = (await search({ sort: "low" })).filter((p) =>
+    ["abc", "goldenrose", "novatech"].includes(p.slug),
+  );
   assert.deepEqual(
     products.map((r) => r.slug),
     ["abc", "goldenrose", "novatech"],

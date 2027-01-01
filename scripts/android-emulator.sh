@@ -47,3 +47,4 @@ if [[ "${CATALOGUE_ENABLED:-}" == true ]]; then
   curl -fsS http://localhost:3030/api/v1/health >/dev/null
   python3 scripts/android-catalogue.py 45000
 fi
+if [[ -n "${RC_DIRECTORY:-}" ]]; then bash scripts/rc-emulator.sh; fi

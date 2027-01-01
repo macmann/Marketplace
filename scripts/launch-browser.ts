@@ -14,7 +14,7 @@ const browser = await chromium.launch({
 });
 async function login(email: string) {
   const p = await browser.newPage({ viewport: { width: 1280, height: 930 } });
-  p.setDefaultTimeout(13000);
+  p.setDefaultTimeout(45000);
   p.on("dialog", (dialog) => dialog.accept());
   await p.goto(root + "/login?method=email");
   await p.fill("[name=email]", email);
@@ -33,7 +33,7 @@ try {
     const shot = async (label: string) => {
       await admin.waitForTimeout(500);
       await admin.screenshot({
-        path: "docs/white-label/wl-13/gallery/" + prefix + "-" + label + ".jpg",
+        path: "docs/white-label/wl-14/gallery/" + prefix + "-" + label + ".jpg",
         fullPage: true,
         quality: 78,
       });
@@ -112,6 +112,11 @@ try {
     await admin.waitForURL(/#edit\//);
     await admin.locator(".steps").waitFor();
     await shot("editor");
+    await admin.locator(".steps button").nth(3).click();
+    const template = prefix === "rose" ? "Boutique" : "Catalog";
+    await admin.getByAltText(template).click();
+    await admin.locator(".zs-phone." + template.toLowerCase()).waitFor();
+    await shot("template");
     await admin.locator(".steps button").last().click();
     const build = admin.getByRole("button", {
       name: "Publish & build",

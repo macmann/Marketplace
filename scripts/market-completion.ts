@@ -283,6 +283,13 @@ try {
     await move("receive", remaining);
   }
   await census();
+  // Check the platform aggregate against the authoritative per-variant view.
+  const drift = await query(`select c.store_id from market_census c
+    where c.day=(now() at time zone 'Asia/Yangon')::date and c.available<>(
+    select count(*) from shop_products p where p.store_id=c.store_id and p.status='published' and p.approved
+    and exists(select from shop_balance v where v.product=p.id and v.active and v.data->>'enabled'='true'
+    and v.data->>'availability'<>'sold' and (v.data->>'tracked'='false' or v.available>0)))`);
+  assert.deepEqual(drift, []);
   const args = new URLSearchParams("range=7");
   const r = await report(admin, "localhost", true, args);
   const orders = await query(

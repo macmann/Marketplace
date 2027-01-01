@@ -1,0 +1,9 @@
+# Inventory and money
+
+PASSED in scripts/business-check.ts. A tracked variant was reduced to one unit. Prepared website, app-channel, marketplace and POS commands competed concurrently. Exactly one succeeded and available stock ended at zero in 34.7 ms. This was a service concurrency test. Four physical clients were not used. market-completion also tested the three online sources and reconciled channel counts and values. The large fixture admitted one of eight competing revision writes.
+
+Treat available stock as recorded stock less live unconsumed reservations. A failed payment is not a second sale. Keep a stable command key and normalized request across reconnects. Inspect the original result before retrying. Do not manually increment stock to resolve an uncertain response. Untracked availability represents the merchant's selling decision and cannot prevent overselling a finite supply. A sold or withdrawn product must fail fresh validation.
+
+Reconcile each order by source, child reference and payment state. Match collections and refunds to recorded events, never to the count of uploaded screenshots. Reconcile return quantities with movements and separately verify whether goods were restocked. Exchanges require checking both outgoing and incoming stock. Expense receipts are private. Gross ordered, cash collected, outstanding, refund and cost-based estimates are distinct measures. Partial cost coverage cannot establish net profit.
+
+Restore checks matched 82 orders including five paid completed orders totalling 468,000 MMK and one cancelled refunded order of 490,000 MMK. Eight collections summed to 618,000 MMK. These fixture figures have different scopes. One paid pending order accounts for 150,000 MMK. No external settlement occurred. See the [UAT register](uat.csv) for reversal, stale edit, simple availability and failure cases requiring separate acceptance.

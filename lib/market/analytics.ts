@@ -17,15 +17,24 @@ export async function signal(kind: string, store?: string) {
   }
 }
 const active = `select s.id ${eligibleStore} and d.is_primary`;
-const catalog = `select p.store_id,count(*) products,min(p.published) first_publish,count(*) filter(where p.status='published' and p.approved) published,
- count(*) filter(where p.status='published' and p.approved and exists(select from shop_balance v where v.product=p.id and v.active and v.data->>'enabled'='true' and v.data->>'availability'<>'sold' and (v.data->>'tracked'='false' or v.available>0))) available,
+// Group live holds once for a platform scan. The indexed balance view remains
+// cheaper for one store. Mirror shop_balance expiry and release semantics.
+const catalog = (scoped = false) => {
+  const balances = scoped
+    ? "shop_balance"
+    : `(select v.product,v.active,v.data,v.stock-coalesce(h.n,0) available from shop_variants v left join (
+select m.variant,sum(m.quantity) n from shop_movements m where m.expires>statement_timestamp() and not exists(select from shop_movements x where x.reservation=m.id) group by m.variant
+) h on h.variant=v.id)`;
+  return `select p.store_id,count(*) products,min(p.published) first_publish,count(*) filter(where p.status='published' and p.approved) published,
+ count(*) filter(where p.status='published' and p.approved and exists(select from ${balances} v where v.product=p.id and v.active and v.data->>'enabled'='true' and v.data->>'availability'<>'sold' and (v.data->>'tracked'='false' or v.available>0))) available,
  count(*) filter(where ${eligible}) eligible from shop_products p`;
+};
 export async function census() {
   if (!tracking()) return;
   await query(
     `insert into market_census(day,store_id,published,available,eligible,participating)
  select (now() at time zone $1)::date,s.id,coalesce(c.published,0),coalesce(c.available,0),coalesce(c.eligible,0),s.marketplace_visible and s.catalogue_opt_in is not null and s.id in(${active})
- from stores s left join (${catalog} group by p.store_id)c on c.store_id=s.id
+ from stores s left join (${catalog()} group by p.store_id)c on c.store_id=s.id
  on conflict(day,store_id) do update set published=excluded.published,available=excluded.available,eligible=excluded.eligible,participating=excluded.participating,observed=now()`,
     [zone()],
   );
@@ -119,7 +128,7 @@ export async function report(
     sql(
       ` select kind,sum(count) n from market_tracking where ${tenant("store_id")} and day between $2::date and $3::date group by kind order by kind`,
     ),
-    sql(` , products as (${catalog} where ${tenant("p.store_id")} group by p.store_id),
+    sql(` , products as (${catalog(!!s)} where ${tenant("p.store_id")} group by p.store_id),
  orders as(select o.store_id,min(o.created) first_order,min(o.created)filter(where source='market') first_market,min(o.created)filter(where source in('web','app')) first_direct,
  min(o.created)filter(where state='completed') first_complete,
  count(*)filter(where ${inRange("o.created")}) orders,coalesce(sum((snapshot->>'total')::bigint)filter(where ${inRange("o.created")}),0) gross,

@@ -4,6 +4,7 @@ plugins {
     id 'org.jetbrains.kotlin.plugin.compose'
     id 'org.jetbrains.kotlin.plugin.serialization'
 }
+def rcOrigin = providers.gradleProperty('rcOrigin').orNull
 def code = providers.gradleProperty('merchantCode').getOrElse('10').toInteger()
 def appUuid = providers.gradleProperty('merchantUuid').getOrElse('00000003-0000-4000-8000-000000000003')
 def origin = providers.gradleProperty('merchantOrigin').getOrElse('http://localhost:3030')
@@ -17,21 +18,30 @@ android {
         minSdk 26
         targetSdk 35
         versionCode code
-        versionName '1.0.' + (code-10) + '-dev'
+        versionName rcOrigin ? '1.0.0-rc.1' : '1.0.' + (code-10) + '-dev'
         buildConfigField 'String','ORIGIN','"'+origin+'"'
         buildConfigField 'String','APP_UUID','"'+appUuid+'"'
     }
     if (System.getenv('MERCHANT_DEBUG_KEYSTORE')) {
         signingConfigs.debug.storeFile = file(System.getenv('MERCHANT_DEBUG_KEYSTORE'))
     }
-    buildTypes { debug { applicationIdSuffix '.debug' } }
+    buildTypes {
+        debug { applicationIdSuffix '.debug' }
+        release {
+            debuggable false
+            minifyEnabled false
+            shrinkResources false
+            buildConfigField 'String','ORIGIN','"'+(rcOrigin ?: '')+'"'
+        }
+    }
     sourceSets.main.java.srcDir '../shared/secure'
     buildFeatures { compose true; buildConfig true }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     testOptions.unitTests.includeAndroidResources = true
     lint { abortOnError true }
 }
-androidComponents { beforeVariants(selector().withBuildType("release")) { it.enable = false } }
+androidComponents { beforeVariants(selector().withBuildType("release")) { it.enable = rcOrigin == 'https://uat.zaysine.invalid' && origin == rcOrigin && code > 10 &&
+    providers.gradleProperty('merchantUuid').isPresent() && appUuid ==~ /[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}/ && !appUuid.startsWith('00000003-') } }
 dependencies {
     implementation platform('androidx.compose:compose-bom:2025.04.01')
     implementation 'androidx.activity:activity-compose:1.10.1'

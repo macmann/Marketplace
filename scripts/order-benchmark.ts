@@ -97,11 +97,21 @@ try {
     ...init,
     quote,
   });
-  await query(
-    `INSERT INTO shop_orders(id,store_id,ref,principal,source,snapshot,state,payment,fulfilment,created)
+  const seed = await pool.connect();
+  try {
+    await seed.query("BEGIN; SET LOCAL statement_timeout='5min'");
+    await seed.query(
+      `INSERT INTO shop_orders(id,store_id,ref,principal,source,snapshot,state,payment,fulfilment,created)
  SELECT gen_random_uuid(),store_id,'HIST-'||n,'history','web',snapshot,'completed','paid','delivered',now()-n*interval '1 minute' FROM shop_orders CROSS JOIN generate_series(1,50000)n WHERE id=$1 ON CONFLICT(ref) DO NOTHING`,
-    [id],
-  );
+      [id],
+    );
+    await seed.query("COMMIT");
+  } catch (e) {
+    await seed.query("ROLLBACK");
+    throw e;
+  } finally {
+    seed.release();
+  }
   await query("analyze shop_orders");
   const start = performance.now();
   const tasks = await Promise.allSettled(
