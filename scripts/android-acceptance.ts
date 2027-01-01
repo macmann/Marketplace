@@ -94,6 +94,38 @@ try {
   assert("id" in first);
   await assert.rejects(operateBuild(actor, { ...command, key: randomUUID() }));
   await operateBuild(actor, { action: "cancel", id: first.id });
+  const failed = await operateBuild(actor, { ...command, key: randomUUID() });
+  assert("id" in failed);
+  await query("UPDATE android_builds SET status='RUNNING' WHERE id=$1", [
+    failed.id,
+  ]);
+  await query("UPDATE android_builds SET status='FAILED' WHERE id=$1", [
+    failed.id,
+  ]);
+  const retry = { action: "retry", id: failed.id, key: failed.id };
+  const [one, two] = await Promise.all([
+    operateBuild(actor, retry),
+    operateBuild(actor, retry),
+  ]);
+  assert.deepEqual(one, two);
+  assert("id" in one);
+  const [versions] = await query(
+    "select a.version old_version,b.version new_version from android_builds a,android_builds b where a.id=$1 and b.id=$2",
+    [failed.id, one.id],
+  );
+  assert.equal(versions.new_version, versions.old_version + 1);
+  await operateBuild(actor, { action: "cancel", id: one.id });
+  await assert.rejects(
+    operateBuild(actor, { ...retry, key: randomUUID() }),
+    /superseded/,
+  );
+  await assert.rejects(
+    operateBuild(actor, { ...retry, id: latest.id }),
+    /retryable/,
+  );
+  console.log(
+    "Passed concurrent retry, monotonic version and stale retry rejection",
+  );
   console.log(
     "Passed download, binding, update, runtime publication, concurrency and cancellation checks",
   );

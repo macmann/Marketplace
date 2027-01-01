@@ -52,18 +52,17 @@ export function gradleFailure(error: unknown) {
   const e = error as { stdout?: string; stderr?: string; killed?: boolean };
   const text = String(e?.stderr ?? "") + "\n" + String(e?.stdout ?? "");
   if (e?.killed) return new BuildFailure("GRADLE_TIMEOUT");
-  if (
-    /sign.*bundle|bundle.*signing/i.test(
-      text
-        .match(/(?:Execution failed for task|> Task)[^\n]*?(?:FAILED|'.?\n)/gi)
-        ?.join(" ") ?? "",
-    )
-  )
+  const failedTasks =
+    text
+      .match(/(?:Execution failed for task|> Task[^\n]*FAILED)[^\n]*/gi)
+      ?.join(" ") ?? "";
+  if (/sign.*bundle|bundle.*signing/i.test(failedTasks))
     return new BuildFailure("AAB_SIGN");
   if (
-    /(?:validateSigning|packageCustomDebug|signCustomDebugApk|SigningConfig|Failed to read key)/i.test(
-      text,
-    )
+    /validateSigning|packageCustomDebug|signCustomDebugApk/i.test(
+      failedTasks,
+    ) ||
+    /SigningConfig|Failed to read key/i.test(text)
   )
     return new BuildFailure("APK_SIGN");
   if (

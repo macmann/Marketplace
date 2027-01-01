@@ -174,7 +174,7 @@ if (process.argv.includes("--child")) {
         output = e.stderr + e.stdout;
       }
       const safe =
-        output.match(/Android build stage=[a-z]+ code=([A-Z_]+)/)?.[1] ?? "";
+        output.match(/Android build stage=[a-z]+ code=([A-Z0-9_]+)/)?.[1] ?? "";
       assert(
         ![
           pass,

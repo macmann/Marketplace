@@ -3,7 +3,18 @@ run-name: android-${{ inputs.request || 'ae94c166-4f18-4d1d-8476-54b1d03f10ec' }
 on:
   push:
     branches:
-      [wl-06, wl-07, wl-07.1, wl-08, wl-08.1, wl-09, wl-13, wl-14, prod-01]
+      [
+        wl-06,
+        wl-07,
+        wl-07.1,
+        wl-08,
+        wl-08.1,
+        wl-09,
+        wl-13,
+        wl-14,
+        prod-01,
+        prod-01.3,
+      ]
     paths:
       - ".github/workflows/android-white-label-build.yml"
       - "lib/builds/**"

@@ -105,7 +105,7 @@ export async function buildCommand(
     c.action === "retry"
       ? (
           await rows(
-            "SELECT app,manifest FROM android_builds WHERE id=$1 AND status='FAILED'",
+            "SELECT app,manifest,version FROM android_builds WHERE id=$1 AND status='FAILED'",
             c.id,
           )
         )[0]
@@ -127,6 +127,7 @@ export async function buildCommand(
     if (prior) {
       if (
         prior.app !== app ||
+        (spec && prior.manifest.versionCode !== spec.version + 1) ||
         prior.manifest.versionName !== proposal.versionName ||
         prior.manifest.secondary !== proposal.secondary ||
         String(prior.manifest.outputs) !== String(proposal.outputs)
@@ -161,6 +162,9 @@ export async function buildCommand(
     "SELECT max(version) AS code FROM android_builds WHERE app=$1",
     app,
   );
+  // The application row is locked. A replay already returned the original
+  // request above. A fresh key cannot resurrect a superseded failed job.
+  if (spec && last.code !== spec.version) throw Error("Build superseded");
   const [success] = await rows(
     "SELECT manifest FROM android_builds WHERE app=$1 AND status='SUCCEEDED' ORDER BY version DESC LIMIT 1",
     app,
