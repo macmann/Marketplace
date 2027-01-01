@@ -9,6 +9,7 @@ on:
       - "lib/builds/**"
       - "scripts/android-ci.ts"
       - "scripts/rc-*"
+      - "scripts/stage-sign*"
       - "scripts/android-account.py"
       - "scripts/android-emulator.sh"
       - "scripts/android-catalogue.py"
@@ -136,6 +137,7 @@ jobs:
             export RC_DIRECTORY="$RUNNER_TEMP/rc-tests"
             echo "RC_DIRECTORY=$RC_DIRECTORY" >> "$GITHUB_ENV"
             bash scripts/rc-pair.sh
+            if [[ "$GITHUB_REF" == refs/heads/prod-01 ]]; then bash scripts/stage-sign-check.sh; fi
           fi
           node --import tsx scripts/android-worker.ts --once
           node --import tsx scripts/android-worker.ts --once
