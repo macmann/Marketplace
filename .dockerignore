@@ -15,3 +15,11 @@ mobile/android/
 *.jks
 *.keystore
 staging.env
+*.env
+*.env.*
+!staging.env.example
+**/*.env
+**/.env*
+**/accounts.json
+**/*.pem
+**/*.key

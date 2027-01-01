@@ -37,6 +37,7 @@ CMD ["npm","run","worker"]
 
 FROM tools AS android
 USER root
-RUN apt-get update && apt-get install -y --no-install-recommends python3 openjdk-17-jre-headless unzip && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends python3 openjdk-17-jdk-headless unzip && rm -rf /var/lib/apt/lists/*
+RUN java -version && jarsigner -help >/dev/null && keytool -help >/dev/null && python3 --version
 USER node
 CMD ["node","--import","tsx","scripts/android-worker.ts"]
