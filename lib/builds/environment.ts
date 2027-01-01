@@ -9,10 +9,14 @@ export function studioEnvironment() {
     return "localhost";
   }
   const e = process.env;
+  const root =
+    e.DEPLOYMENT_ENV === "staging"
+      ? "staging.zaysine.online"
+      : "zaysine.online";
   if (
-    e.PLATFORM_ROOT_DOMAIN !== "zaysine.online" ||
+    e.PLATFORM_ROOT_DOMAIN !== root ||
     e.WHITE_LABEL_ENABLED !== "true" ||
-    e.APP_URL !== "https://zaysine.online" ||
+    e.APP_URL !== "https://" + root ||
     e.MOBILE_API_ORIGIN !== e.APP_URL ||
     e.COOKIE_SECURE !== "true" ||
     e.BUILD_PROVIDER !== "github" ||

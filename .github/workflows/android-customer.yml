@@ -68,10 +68,10 @@ jobs:
           java -version
           test "$(javac -version | cut -d' ' -f2 | cut -d. -f1)" = 17
           sdkmanager --version
-          sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-36" "build-tools;35.0.0"
           test -x "$ANDROID_HOME/platform-tools/adb"
           test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner"
-          test -f "$ANDROID_HOME/platforms/android-35/android.jar"
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
           mobile/android/gradlew --version
       - uses: actions/setup-node@v4
         with:
@@ -143,7 +143,7 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         if: github.event_name == 'workflow_dispatch'
         with:
-          api-level: 35
+          api-level: 36
           arch: x86_64
           disable-animations: true
           script: bash mobile/android/scripts/emulator.sh

@@ -53,7 +53,7 @@ def check(file, ext, identity, code, pin):
         output = run(tools / "apksigner", "verify", "--print-certs", file)
         require(re.findall(r"certificate SHA-256 digest: (\w+)", output) == [pin], "APK certificate")
         info = run(tools / "aapt", "dump", "badging", file)
-        require("application-debuggable" not in info and
+        require("targetSdkVersion:'36'" in info and "application-debuggable" not in info and
                 f"package: name='{identity['package']}' versionCode='{code}'" in info,
                 "APK identity or debug flag")
         tree = run(tools / "aapt", "dump", "xmltree", file, "AndroidManifest.xml")
@@ -65,6 +65,7 @@ def check(file, ext, identity, code, pin):
         ns = "{http://schemas.android.com/apk/res/android}"
         require(manifest.get("package") == identity["package"] and
                 manifest.get(ns+"versionCode") == str(code), "AAB identity")
+        require(manifest.find("uses-sdk").get(ns+"targetSdkVersion") == "36", "Target SDK")
         app = manifest.find("application")
         for flag in ["debuggable", "usesCleartextTraffic", "allowBackup"]:
             require(app.get(ns+flag, "false") == "false", flag)

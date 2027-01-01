@@ -23,7 +23,9 @@ export const schema = z.strictObject({
   package: z.string(),
   installation: z.string(),
   domain: z.string(),
-  origin: z.literal("https://zaysine.online").optional(),
+  origin: z
+    .enum(["https://zaysine.online", "https://staging.zaysine.online"])
+    .optional(),
   slug: z.string(),
   name: z
     .string()
@@ -64,7 +66,11 @@ export function validate(raw: unknown, approved: string) {
     (m.origin && m.signing?.profile !== "MERCHANT_PREVIEW") ||
     m.package !== "online.zaysine.shops." + m.slug ||
     m.installation !== m.package + ".preview" ||
-    m.domain !== m.slug + ".zaysine.online"
+    m.domain !==
+      m.slug +
+        (m.origin === "https://staging.zaysine.online"
+          ? ".staging.zaysine.online"
+          : ".zaysine.online")
   )
     throw Error("Binding mismatch");
   const binding = { shopId: m.storeId, host: m.domain };

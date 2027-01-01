@@ -351,7 +351,7 @@ fun Desk.Login() {
             onClick = {
                 runCatching {
                     context.startActivity(
-                        Intent(Intent.ACTION_VIEW, Uri.parse("https://zaysine.online/recover"))
+                        Intent(Intent.ACTION_VIEW, Uri.parse("https://${BuildConfig.LINK_ROOT}/recover"))
                     )
                 }
             }
@@ -390,7 +390,7 @@ fun Desk.Shortcuts(create: Boolean) {
         if (!create) {
             val context = LocalContext.current
             val domain = shop?.domain.orEmpty()
-            if (can("products") && domain.matches(Regex("[a-z0-9-]+[.]zaysine[.]online"))) {
+            if (can("products") && domain.matches(Regex("[a-z0-9-]+[.]" + Regex.escape(BuildConfig.LINK_ROOT)))) {
                 Line(t("Advanced catalogue in browser", "အဆင့်မြင့်ဆက်တင်များ"), domain) {
                     context.browse("https://" + domain + "/manage/products")
                 }

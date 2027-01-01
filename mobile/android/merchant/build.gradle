@@ -5,6 +5,8 @@ plugins {
     id 'org.jetbrains.kotlin.plugin.serialization'
 }
 def rcOrigin = providers.gradleProperty('rcOrigin').orNull
+def staging = rcOrigin == 'https://staging.zaysine.online'
+if (rcOrigin != null && !staging && rcOrigin != 'https://uat.zaysine.invalid') throw new GradleException('Unapproved release origin')
 def code = providers.gradleProperty('merchantCode').getOrElse('10').toInteger()
 def appUuid = providers.gradleProperty('merchantUuid').getOrElse('00000003-0000-4000-8000-000000000003')
 def origin = providers.gradleProperty('merchantOrigin').getOrElse('http://localhost:3030')
@@ -12,11 +14,14 @@ if (!(origin ==~ /http:\/\/localhost:3030|https:\/\/[a-z0-9.-]+/)) throw new Gra
 if (!(appUuid ==~ /[0-9a-f-]{36}/)) throw new GradleException('Invalid application UUID')
 android {
     namespace 'online.zaysine.merchant'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
         applicationId 'online.zaysine.merchant'
         minSdk 26
-        targetSdk 35
+        def stageHost = origin == 'https://staging.zaysine.online'
+        manifestPlaceholders = [linkHost: stageHost ? '*.staging.zaysine.online' : '*.zaysine.online', staffLabel: stageHost ? 'ZaySine Merchant STAGING' : 'ZaySine Merchant']
+        buildConfigField 'String','LINK_ROOT',stageHost ? '"staging.zaysine.online"' : '"zaysine.online"'
+        targetSdk 36
         versionCode code
         versionName rcOrigin ? '1.0.0-rc.1' : '1.0.' + (code-10) + '-dev'
         buildConfigField 'String','ORIGIN','"'+origin+'"'
@@ -29,6 +34,7 @@ android {
         debug { applicationIdSuffix '.debug' }
         release {
             debuggable false
+            if (staging) applicationIdSuffix '.staging'
             minifyEnabled false
             shrinkResources false
             buildConfigField 'String','ORIGIN','"'+(rcOrigin ?: '')+'"'
@@ -40,7 +46,7 @@ android {
     testOptions.unitTests.includeAndroidResources = true
     lint { abortOnError true }
 }
-androidComponents { beforeVariants(selector().withBuildType("release")) { it.enable = rcOrigin == 'https://uat.zaysine.invalid' && origin == rcOrigin && code > 10 &&
+androidComponents { beforeVariants(selector().withBuildType("release")) { it.enable = (staging || rcOrigin == 'https://uat.zaysine.invalid') && origin == rcOrigin && code > 10 &&
     providers.gradleProperty('merchantUuid').isPresent() && appUuid ==~ /[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}/ && !appUuid.startsWith('00000003-') } }
 dependencies {
     implementation platform('androidx.compose:compose-bom:2025.04.01')

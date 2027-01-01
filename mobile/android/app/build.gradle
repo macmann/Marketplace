@@ -6,6 +6,8 @@ plugins {
 }
 
 def rcOrigin = providers.gradleProperty('rcOrigin').orNull
+def staging = rcOrigin == 'https://staging.zaysine.online'
+if (rcOrigin != null && !staging && rcOrigin != 'https://uat.zaysine.invalid') throw new GradleException('Unapproved release origin')
 def shops = [
     xyz: ['XYZ Fashion','00000003-0000-4000-8000-000000000001','en','#953c60','#fbeaf1','boutique.v1'],
     abc: ['ABC Electronics','00000003-0000-4000-8000-000000000002','my','#16558a','#e3f2ff','catalog.v1']
@@ -25,16 +27,17 @@ if (merchant) {
     layout.buildDirectory.set(file(generated + '/build'))
     shops = [custom:[merchant.name,merchant.appId,merchant.locale,merchant.primary,merchant.secondary,merchant.template]]
 }
+def domainRoot = (staging || pilotOrigin == 'https://staging.zaysine.online') ? '.staging.zaysine.online' : '.zaysine.online'
 def debugHost = providers.gradleProperty('debugHost').getOrElse('localhost')
 if (!(debugHost in ['localhost','10.0.2.2'])) throw new GradleException('Disposable hosts only')
 
 android {
     namespace 'online.zaysine.customer'
-    compileSdk 35
+    compileSdk 36
     bundle { language { enableSplit = false } }
     defaultConfig {
         minSdk 26
-        targetSdk 35
+        targetSdk 36
         versionCode = (merchant && rcOrigin) ? providers.gradleProperty("rcCode").getOrElse("14").toInteger() : (merchant ? merchant.versionCode : 10)
         versionName merchant ? merchant.versionName : '1.0.0'
         buildConfigField 'String','ENGINE','"2.0.0"'
@@ -52,8 +55,8 @@ android {
                 resValue 'color','brand',merchant?.background ?: values[3]
                 def store = providers.gradleProperty(slug+'Store').getOrElse('')
                 if (store && !(store ==~ /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/)) throw new GradleException('Invalid fixture store UUID')
-                [APP_UUID:values[1],CANONICAL:"online.zaysine.shops.${key}",DOMAIN:key+'.zaysine.online',
-                 FIXTURE_DOMAIN:key+((pilotOrigin || rcOrigin) ? '.zaysine.online' : '.localhost'),STORE_UUID:merchant ? merchant.storeId : store,LANGUAGE:values[2],PRIMARY:values[3],
+                [APP_UUID:values[1],CANONICAL:"online.zaysine.shops.${key}",DOMAIN:key+domainRoot,
+                 FIXTURE_DOMAIN:key+((pilotOrigin || rcOrigin) ? domainRoot : '.localhost'),STORE_UUID:merchant ? merchant.storeId : store,LANGUAGE:values[2],PRIMARY:values[3],
                  SECONDARY:values[4],TEMPLATE:values[5]].each { field, value ->
                     buildConfigField 'String',field,'"'+value+'"'
                 }
@@ -76,6 +79,7 @@ android {
         }
         release {
             debuggable false
+            if (staging) applicationIdSuffix '.staging'
             minifyEnabled false
             shrinkResources false
             buildConfigField 'String','ORIGIN','"'+(rcOrigin ?: '')+'"'
@@ -92,16 +96,16 @@ android {
     lint { abortOnError true }
 }
 androidComponents {
-    beforeVariants(selector().withBuildType("release")) { it.enable = merchant != null && rcOrigin == 'https://uat.zaysine.invalid' }
+    beforeVariants(selector().withBuildType("release")) { it.enable = merchant != null && (staging || rcOrigin == 'https://uat.zaysine.invalid') }
 }
 tasks.configureEach {
     if (name.matches('pre.*ReleaseBuild')) doFirst {
         if (!merchant || merchant.profile != 'DEVELOPMENT' || merchant.channel != 'PREVIEW' || merchant.signing ||
-            merchant.package != 'online.zaysine.shops.'+merchant.slug || merchant.domain != merchant.slug+'.zaysine.online' ||
+            merchant.package != 'online.zaysine.shops.'+merchant.slug || merchant.domain != merchant.slug+domainRoot ||
             !(merchant.slug ==~ /[a-z][a-z0-9]{1,62}/) || merchant.versionCode < 1 ||
             !(merchant.appId ==~ /[a-f0-9-]{36}/) || !(merchant.storeId ==~ /[a-f0-9-]{36}/) ||
-            pilotOrigin || rcOrigin != 'https://uat.zaysine.invalid')
-            throw new GradleException('Only isolated unsigned release candidates are allowed')
+            pilotOrigin || !rcOrigin)
+            throw new GradleException('Only approved unsigned release candidates are allowed')
     }
 }
 dependencies {

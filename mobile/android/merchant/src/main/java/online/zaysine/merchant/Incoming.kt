@@ -23,7 +23,7 @@ fun orderLink(uri: Uri?): OrderLink? {
     )
         return null
     val host = uri.host ?: return null
-    if (!Regex("[a-z0-9-]+[.]zaysine[.]online").matches(host)) return null
+    if (!Regex("[a-z0-9-]+[.]" + Regex.escape(BuildConfig.LINK_ROOT)).matches(host)) return null
     if (uri.encodedPath == "/manage/imports") return OrderLink(host, "")
     val match =
         Regex("/manage/orders/([a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12})")

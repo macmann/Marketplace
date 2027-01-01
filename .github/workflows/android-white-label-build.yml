@@ -2,7 +2,8 @@ name: Android development builder
 run-name: android-${{ inputs.request || 'ae94c166-4f18-4d1d-8476-54b1d03f10ec' }}
 on:
   push:
-    branches: [wl-06, wl-07, wl-07.1, wl-08, wl-08.1, wl-09, wl-13, wl-14]
+    branches:
+      [wl-06, wl-07, wl-07.1, wl-08, wl-08.1, wl-09, wl-13, wl-14, prod-01]
     paths:
       - ".github/workflows/android-white-label-build.yml"
       - "lib/builds/**"
@@ -85,7 +86,7 @@ jobs:
       - uses: gradle/actions/wrapper-validation@v4
       - uses: gradle/actions/setup-gradle@v4
       - run: |
-          sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-36" "build-tools;35.0.0"
           curl -fsSL https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar -o bundle.jar
           echo "675786493983787ffa11550bdb7c0715679a44e1643f3ff980a529e9c822595c  bundle.jar" | sha256sum -c -
           export ANDROID_USER_HOME="$RUNNER_TEMP/android-user"
@@ -131,7 +132,7 @@ jobs:
           chmod 600 "$BUILD_KEYSTORE" "$BUILD_PASSWORD_FILE"
           export BUILD_CERTIFICATE="$(keytool -exportcert -alias "$BUILD_KEY_ALIAS" -keystore "$BUILD_KEYSTORE" -storepass:file "$BUILD_PASSWORD_FILE" | sha256sum | cut -d' ' -f1)"
           node --import tsx scripts/android-demo.ts
-          if [[ "$GITHUB_REF" == refs/heads/wl-14 ]]; then
+          if [[ "$GITHUB_REF" == refs/heads/wl-14 || "$GITHUB_REF" == refs/heads/prod-01 ]]; then
             export RC_DIRECTORY="$RUNNER_TEMP/rc-tests"
             echo "RC_DIRECTORY=$RC_DIRECTORY" >> "$GITHUB_ENV"
             bash scripts/rc-pair.sh
@@ -150,7 +151,7 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         if: github.event_name == 'push'
         with:
-          api-level: 35
+          api-level: 36
           arch: x86_64
           disable-animations: true
           script: bash scripts/android-emulator.sh

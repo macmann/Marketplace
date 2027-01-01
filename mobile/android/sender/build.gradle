@@ -1,11 +1,11 @@
 plugins { id 'com.android.application' }
 android {
     namespace 'online.zaysine.sender'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
         applicationId 'online.zaysine.sender.debug'
         minSdk 26
-        targetSdk 35
+        targetSdk 36
     }
     sourceSets.main.assets.srcDir layout.buildDirectory.dir('samples')
 }

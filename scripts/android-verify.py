@@ -39,7 +39,7 @@ for kind in m["outputs"]:
         require(re.findall(r"certificate SHA-256 digest: (\w+)", signature) == [expected], "APK certificate")
         info = run(tools / "aapt", "dump", "badging", file)
         for field in [f"package: name='{m['installation']}' versionCode='{m['versionCode']}' versionName='{m['versionName']}'",
-                      f"application-label:'{m['name']}'", "sdkVersion:'26'", "targetSdkVersion:'35'",
+                      f"application-label:'{m['name']}'", "sdkVersion:'26'", "targetSdkVersion:'36'",
                       "application-debuggable", "launchable-activity: name='online.zaysine.customer.MainActivity'"]:
             require(field in info, field)
     else:
