@@ -140,3 +140,7 @@ Engineering QA owns these remaining checks. Use [validation](wl-12.1/validation.
 - [ ] Run the complete Golden Rose share-to-sale walkthrough on installed apps. Record customer and merchant status, COD, pickup, replacement evidence, refund, reports and simulated alert counts.
 - [ ] Measure constrained-device timing and memory. Complete native-speaker review in WL-14.
 - [ ] Confirm signing continuity, approved domains, provider readiness and the [future pilot checklist](wl-12.1/crown-pilot.md).
+
+## WL-14 handoff
+
+Begin with the [30-minute walkthrough](30-MINUTE-SMOKE-TEST.md), then use the [full checklist](FINAL-UAT-CHECKLIST.md) and [spreadsheet](wl-14/uat.csv). Keep device, editorial, live provider, infrastructure and Play evidence separate. No owner sign-off is recorded.

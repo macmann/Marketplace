@@ -1,6 +1,8 @@
 # ZaySine operator guide · Android and shared commerce
 
-This is a future authorized installation procedure. WL-13 has not changed a live service. Only development and hosted **preview** builds are supported. Both are debuggable. Direct release, Play upload and automatic Play submission are disabled. Keep production credentials and real customer data out of previews. Do not send an APK compiled for localhost to a merchant.
+WL-14 adds isolated, non-debug engineering binaries only. See [candidate limitations](wl-14/release-candidate.md) and [final gates](FINAL-PRODUCTION-CHECKLIST.md). Hosted Studio remains restricted to previews.
+
+This is a future authorized installation procedure. WL-13 has not changed a live service. The operational service supports development and hosted **preview** builds. Both are debuggable. Direct release, Play upload and automatic Play submission are disabled. Keep production credentials and real customer data out of previews. Do not send an APK compiled for localhost to a merchant.
 
 Use one installation per environment. One deployment serves the apex and all merchants. Use a separate database, Redis namespace, keys, buckets, host and GitHub permissions for each environment. Hosted Studio currently accepts only the approved apex and main branch. Leave it off on other hosts. Do not point a test service at live infrastructure. Check each box only after obtaining the indicated evidence. Examples are placeholders. **Private** values belong in secret settings or protected files. All other examples are public configuration. Redeploy after environment changes. No app restart is required for database-backed administrator settings.
 
