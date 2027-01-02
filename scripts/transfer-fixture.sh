@@ -13,7 +13,10 @@ certs="$RUNNER_TEMP/certs"
 mkdir -m 700 "$certs"
 export NODE_EXTRA_CA_CERTS="$certs/public.crt"
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout "$certs/private.key" -out "$NODE_EXTRA_CA_CERTS" -subj '/CN=localhost' -addext 'subjectAltName=IP:127.0.0.1' 2>/dev/null
-docker run --rm -d --name fixture-minio -p 127.0.0.1:9000:9000 -v "$certs:/certs" -e MINIO_ROOT_USER="$BUILD_ACCESS_KEY" -e MINIO_ROOT_PASSWORD="$BUILD_SECRET_KEY" minio/minio:RELEASE.2025-09-07T16-13-09Z server /data --certs-dir /certs
-trap 'docker stop fixture-minio' EXIT
-curl -fsS --retry 10 --retry-connrefused --cacert "$NODE_EXTRA_CA_CERTS" "$BUILD_ENDPOINT/minio/health/live"
+python3 -m venv "$RUNNER_TEMP/s3env"
+"$RUNNER_TEMP/s3env/bin/pip" install -q "moto[server]==5.1.12"
+"$RUNNER_TEMP/s3env/bin/moto_server" -H 127.0.0.1 -p 9000 -c "$NODE_EXTRA_CA_CERTS" -k "$certs/private.key" >/dev/null 2>&1 &
+s3pid=$!
+trap 'kill "$s3pid"' EXIT
+curl -sS --retry 10 --retry-connrefused --cacert "$NODE_EXTRA_CA_CERTS" "$BUILD_ENDPOINT/" -o /dev/null
 node --import tsx scripts/transfer-fixture.ts
