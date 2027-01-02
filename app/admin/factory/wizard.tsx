@@ -23,6 +23,8 @@ type Job = {
 };
 type Data = {
   jobs: Job[];
+  distribution: { version: number; total: string }[];
+  failures: { failure: string; total: string }[];
   stats: Record<string, string>;
   versions: { version: number; status: string }[];
 };
@@ -496,7 +498,16 @@ export default function Wizard({ my, root }: { my: boolean; root: string }) {
               ))}
             {j.state.includes("READY") && (
               <>
-                {button("CUSTOMER", t("Customer QR", "ဝယ်သူ QR"))}
+                {j.files?.APK ? (
+                  button("CUSTOMER", t("Customer QR", "ဝယ်သူ QR"))
+                ) : (
+                  <p>
+                    {t(
+                      "Customer APK expired or removed. Build an update to renew access.",
+                      "ဝယ်သူအက်ပ် သက်တမ်းကုန်ပါပြီ။ အသစ်တည်ဆောက်ပါ။",
+                    )}
+                  </p>
+                )}
                 {j.state === "READY" &&
                   button("MERCHANT", t("Merchant QR", "ဆိုင်ရှင် QR"))}
                 {button("rebuild", t("Build update", "အသစ်တည်ဆောက်ရန်"))}
@@ -550,6 +561,29 @@ export default function Wizard({ my, root }: { my: boolean; root: string }) {
             </p>
           ))}
         </div>
+        {!!data?.distribution.length && (
+          <h3>
+            {t(
+              "Latest successful builds by version code",
+              "နောက်ဆုံးအောင်မြင်သည့် ဗားရှင်းများ",
+            )}
+          </h3>
+        )}
+        {data?.distribution.map((v) => (
+          <p key={v.version}>
+            v{v.version} · {v.total}
+          </p>
+        ))}
+        {!!data?.failures.length && (
+          <h3>
+            {t("Failed builds by cause", "မအောင်မြင်သည့် အကြောင်းရင်းများ")}
+          </h3>
+        )}
+        {data?.failures.map((f) => (
+          <p key={f.failure}>
+            {f.failure} · {f.total}
+          </p>
+        ))}
       </details>
     </main>
   );

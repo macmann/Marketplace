@@ -16,7 +16,11 @@ export async function GET(req: Request) {
     return new Response(null, { status: 403, headers });
   const slug = new URL(req.url).searchParams.get("slug")?.slice(0, 63) ?? "";
   const jobs = await query(
-    `SELECT j.id,j.slug,j.spec->>'name' AS name,j.state,j.failure,j.app,j.build,b.status AS progress,b.failure AS reason,b.version,s.status AS store_status,
+    `SELECT j.id,j.slug,j.spec->>'name' AS name,
+ CASE WHEN j.state='READY' AND NOT EXISTS(
+   SELECT FROM merchant_releases r JOIN mobile_applications m ON m.id=r.app
+   WHERE r.origin=$2 AND r.status='CURRENT' AND m.status='ACTIVE' AND NOT m.maintenance AND m.minimum_build<=r.version
+ ) THEN 'PARTIALLY_READY' ELSE j.state END state,j.failure,j.app,j.build,b.status AS progress,b.failure AS reason,b.version,s.status AS store_status,
  k.suspended,k.certificate,(SELECT jsonb_object_agg(f.kind,f.id) FROM android_artifacts f WHERE f.build=b.id AND f.deleted IS NULL AND expires>now()) files,
  (SELECT count(*) FROM factory_events x WHERE x.job=j.id AND action='CUSTOMER_DOWNLOAD') customer_downloads,
  (SELECT count(*) FROM factory_events x WHERE x.job=j.id AND action='MERCHANT_DOWNLOAD') merchant_downloads,
@@ -25,7 +29,7 @@ export async function GET(req: Request) {
  EXISTS(SELECT FROM shop_orders WHERE store_id=j.store) orders
  FROM factory_jobs j LEFT JOIN stores s ON s.id=j.store LEFT JOIN factory_signers k ON k.app=j.app LEFT JOIN android_builds b ON b.id=j.build
  WHERE j.slug LIKE $1 ORDER BY j.created DESC LIMIT 50`,
-    [slug.replace(/[^a-z0-9]/g, "") + "%"],
+    [slug.replace(/[^a-z0-9]/g, "") + "%", process.env.APP_URL],
   );
   const [stats] = await query(`SELECT (SELECT count(*) FROM stores) merchants,
  count(*) filter(where state='INVITED') pending,count(*) filter(where state='READY') ready,count(*) filter(where state='FAILED') failed,
@@ -34,7 +38,7 @@ export async function GET(req: Request) {
  (SELECT count(*) FROM android_builds WHERE status='QUEUED') queued,
  (SELECT round(avg(extract(epoch from updated-created))) FROM android_builds WHERE status='SUCCEEDED') build_seconds,
  (SELECT count(*) FROM android_builds WHERE status in ('RUNNING','VERIFYING','UPLOADING')) running,
- (SELECT count(*) FROM factory_signers WHERE NOT suspended) signed,
+ (SELECT count(*) FROM factory_signers WHERE NOT suspended AND expires>now()) signed,
  (SELECT count(*) FROM factory_events WHERE action='CUSTOMER_DOWNLOAD') customer,
  (SELECT count(*) FROM factory_events WHERE action='MERCHANT_DOWNLOAD') merchant,
  (SELECT count(*) FROM factory_signers WHERE suspended) blocked FROM factory_jobs`);
@@ -42,7 +46,16 @@ export async function GET(req: Request) {
     "select version,status,minimum from merchant_releases where origin=$1 order by version desc limit 10",
     [process.env.APP_URL],
   );
-  return Response.json({ jobs, stats, versions }, { headers });
+  const distribution = await query(`SELECT version,count(*) total FROM (
+    SELECT DISTINCT ON (app) app, version FROM android_builds WHERE status='SUCCEEDED' ORDER BY app,version DESC
+  ) latest GROUP BY version ORDER BY version DESC`);
+  const failures = await query(
+    `SELECT failure,count(*) total FROM android_builds WHERE status='FAILED' AND failure IS NOT NULL GROUP BY failure ORDER BY total DESC`,
+  );
+  return Response.json(
+    { jobs, stats, versions, distribution, failures },
+    { headers },
+  );
 }
 async function image(file: FormDataEntryValue | null) {
   if (!(file instanceof File) || !file.size) return;

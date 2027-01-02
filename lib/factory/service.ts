@@ -246,7 +246,7 @@ export async function control(actor: string, key: string, action: string) {
       } = await db.query(
         action === "CUSTOMER"
           ? "SELECT id FROM android_artifacts WHERE build=$1 AND kind='APK' AND deleted IS NULL AND expires>now()"
-          : "SELECT id FROM merchant_releases WHERE origin=$1 AND status='CURRENT'",
+          : "SELECT r.id FROM merchant_releases r JOIN mobile_applications m ON m.id=r.app WHERE r.origin=$1 AND r.status='CURRENT' AND m.status='ACTIVE' AND NOT m.maintenance AND m.minimum_build<=r.version",
         [action === "CUSTOMER" ? j.build : process.env.APP_URL],
       );
       ensure(file);
