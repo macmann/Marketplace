@@ -22,10 +22,18 @@ primary pull --ignore-buildable db cache web worker
 test "$(operations --profile '*' config --services)" = operator
 if docker compose --env-file /dev/null -f compose.staging.android.yaml --profile android config -q 2>/dev/null; then exit 1; fi
 # Both isolated services must carry the same App Studio and storage settings.
-for file in compose.staging.yaml compose.staging.*.yaml; do
+for file in compose.staging.yaml compose.staging.operator.yaml compose.staging.android.yaml; do
   sed -n '/^x-staging:/,/^  BUILD_SECRET_KEY:/p' "$file" >"$work/$file"
   cmp "$work/compose.staging.yaml" "$work/$file"
 done
+# The optional factory overlay inherits the verifier environment. It must not
+# publish ports, create another service, or put its key into the primary project.
+(
+  export ANDROID_TOOLS_DIR=/opt/android-staging MARKETPLACE_ANDROID_IMAGE=staging-verifier:test FACTORY_ROOT_FILE="$work/private.key"
+  docker compose --env-file /dev/null -f compose.staging.android.yaml -f compose.staging.factory.yaml --profile android config --format json |
+    jq -e '(.services|keys)==["android"] and (.services.android.ports//[]|length)==0 and any(.services.android.volumes[]; .target=="/run/factory/root" and .read_only)' >/dev/null
+  primary config --format json | jq -e 'all(.services[]; (.environment.FACTORY_KEY_FILE==null and all(.volumes[]?; .target!="/run/factory/root")))' >/dev/null
+)
 # Model the observed managed Compose rewrite on the four primary services.
 echo 'services:' >"$work/managed.yaml"
 for svc in web worker cache db; do
@@ -46,7 +54,7 @@ test "$(docker inspect -f '{{.State.ExitCode}}' legacy-job)" = 0
 docker rm -f legacy-job
 time compose up -d --wait --wait-timeout 240
 sql(){ compose exec -T db psql -v ON_ERROR_STOP=1 -Atq -U staging zaysine_staging -c "$1"; }
-migration_history(){ sql "select md5(string_agg(name||checksum||applied_at::text,',' order by name)) from schema_migrations"; }
+migration_history(){ sql "select md5(string_agg(name||checksum||applied_at::text,',' order by name)) from schema_migrations ${1:-}"; }
 before=$(migration_history)
 test -n "$before"
 for svc in web worker;do
@@ -98,6 +106,11 @@ export MARKETPLACE_WEB_IMAGE=wl-drill-web MARKETPLACE_TOOLS_IMAGE=wl-drill-tools
 docker build --target tools -t "$MARKETPLACE_TOOLS_IMAGE" .
 docker build --target runner -t "$MARKETPLACE_WEB_IMAGE" .
 compose up -d --force-recreate --wait --wait-timeout 240
+# Preserve every legacy checksum and timestamp while allowing the additive factory migration.
+test "$(migration_history "WHERE name <> '035_factory.sql'")" = "$before"
+test "$(sql "select count(*) from schema_migrations where name='035_factory.sql'")" = 1
+test "$(sql "select to_regclass('factory_jobs')")" = factory_jobs
+before=$(migration_history)
 for svc in db web worker; do
   compose restart --no-deps "$svc"
   compose up -d --wait --wait-timeout 240

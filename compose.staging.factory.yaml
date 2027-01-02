@@ -1,0 +1,13 @@
+# Optional overlay for the independent Android project only.
+services:
+  android:
+    environment:
+      FACTORY_KEY_FILE: /run/factory/root
+      FACTORY_TMP: /run/preview
+    volumes:
+      - "${FACTORY_ROOT_FILE:?Select the protected 32-byte root file}:/run/factory/root:ro"
+    tmpfs:
+      - /run/preview:rw,noexec,nosuid,nodev,size=16m,uid=1000,gid=1000,mode=0700
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]

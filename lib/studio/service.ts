@@ -14,7 +14,8 @@ import { renderBrand, inspectSource } from "./artwork";
 import { design, defaults, roles, transform, type Design } from "./design";
 import { query } from "../db";
 import { signing } from "../builds/signing";
-import { studioEnvironment, hosted, registered } from "../builds/environment";
+import { resolveSigner } from "../factory/registry";
+import { studioEnvironment, hosted } from "../builds/environment";
 import type { PoolClient } from "pg";
 
 export class StudioError extends Error {}
@@ -204,6 +205,7 @@ async function createProject(
     app = null,
     brand = 0,
     art: Buffer | null = null,
+    splash: Buffer | null = null,
     launcher: Buffer | null = null;
   const d: Design = {
     name,
@@ -244,7 +246,7 @@ async function createProject(
     brand = s.brand_revision;
     const [last] = (
       await db.query(
-        "SELECT asset,manifest FROM android_builds WHERE app=$1 AND status='SUCCEEDED' ORDER BY version DESC LIMIT 1",
+        "SELECT asset,splash,manifest FROM android_builds WHERE app=$1 AND status='SUCCEEDED' ORDER BY version DESC LIMIT 1",
         [app],
       )
     ).rows;
@@ -268,6 +270,7 @@ async function createProject(
     art = (await db.query("SELECT logo FROM stores WHERE id=$1", [store]))
       .rows[0].logo;
     launcher = last?.asset ?? art;
+    splash = last?.splash ?? null;
   } else {
     const [existing] = (
       await db.query(
@@ -291,6 +294,7 @@ async function createProject(
     [key, actor, store, app, d, base, brand],
   );
   if (art) d.logo = await put(db, key, art);
+  if (splash) d.splash = await put(db, key, splash);
   if (launcher) d.launcher = await put(db, key, launcher);
   await db.query(
     "UPDATE studio_projects SET design=$2,published=CASE WHEN base>0 THEN $2::jsonb END WHERE id=$1",
@@ -627,7 +631,7 @@ export async function studio(actor: string, input: unknown, file?: File) {
       if (hosted()) {
         const pkg = "online.zaysine.shops." + p.slug;
         try {
-          registered(app, pkg, "MERCHANT_PREVIEW");
+          await resolveSigner(app, pkg, db);
         } catch {
           await db.query("ROLLBACK TO SAVEPOINT preview");
           return {

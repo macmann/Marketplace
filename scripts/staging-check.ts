@@ -115,7 +115,13 @@ if (hosted) {
   await check(
     "preview signer",
     () => {
-      const entries = JSON.parse(e.ANDROID_SIGNERS!);
+      const entries = JSON.parse(e.ANDROID_SIGNERS || "[]");
+      if (
+        e.FACTORY_ENABLED === "true" &&
+        Array.isArray(entries) &&
+        !entries.length
+      )
+        return true;
       return entries.some(
         (p: { app: string; package: string; profile: string }) =>
           p.profile === "MERCHANT_PREVIEW" &&

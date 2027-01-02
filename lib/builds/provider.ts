@@ -136,6 +136,7 @@ class GitHubActions implements BuildProvider {
         inputs: {
           request: m.buildId,
           ...(m.origin ? { preview_app: m.appId } : {}),
+          ...(m.signing?.managed ? { factory: "unsigned" } : {}),
           manifest: fixture ? JSON.stringify(m) : "private",
         },
       }).catch(() => undefined);

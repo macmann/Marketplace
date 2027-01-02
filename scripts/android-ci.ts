@@ -113,7 +113,19 @@ async function main() {
   const dir = env.RUNNER_TEMP + "/merchant";
   let vault: string | undefined;
   try {
-    if (m.origin) {
+    if (m.signing?.managed) {
+      if (
+        !privateRun ||
+        env.FACTORY_MODE !== "unsigned" ||
+        env.GITHUB_REF !== "refs/heads/main" ||
+        env.PREVIEW_APP !== m.appId ||
+        env.STUDIO_RUNNER_ORIGIN !== m.origin ||
+        encodedStore ||
+        secret ||
+        alias
+      )
+        throw new BuildFailure("PREVIEW_BINDING");
+    } else if (m.origin) {
       if (
         !privateRun ||
         env.GITHUB_REF !== "refs/heads/main" ||
@@ -152,8 +164,16 @@ async function main() {
       );
   }
   await step("ARTIFACT_INVALID", async () => {
+    if (m.signing?.managed && m.outputs.includes("APK")) {
+      const base = dir + "/build/outputs/apk/custom/debug/app-custom-debug";
+      await copyFile(base + "-unsigned.apk", base + ".apk");
+    }
     const certificate = (
-      await run("python3", ["scripts/android-verify.py", dir])
+      await run("python3", [
+        "scripts/android-verify.py",
+        dir,
+        ...(m.signing?.managed ? ["--unsigned"] : []),
+      ])
     ).stdout.trim();
     await mkdir(dir + "/result");
     await writeFile(dir + "/result/certificate.txt", certificate);

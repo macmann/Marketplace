@@ -10,7 +10,7 @@ export async function compile(
   dir: string,
   splash?: Buffer,
 ) {
-  const kind = await verifySigner(m);
+  const kind = m.signing?.managed ? undefined : await verifySigner(m);
   const env = { ...process.env, ...(kind ? { BUILD_STORE_TYPE: kind } : {}) };
   const head = await step("SOURCE_MISMATCH", async () => {
     const head = (await run("git", ["rev-parse", "HEAD"])).stdout.trim();
@@ -39,7 +39,7 @@ export async function compile(
   ).catch((error) => {
     throw gradleFailure(error);
   });
-  if (m.outputs.includes("AAB"))
+  if (!m.signing?.managed && m.outputs.includes("AAB"))
     await step("AAB_SIGN", () =>
       run("python3", ["scripts/android-sign.py", dir], {
         env,

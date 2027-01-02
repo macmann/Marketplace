@@ -105,6 +105,11 @@ export default async function Admin({
       <h1>{ui("Marketplace administration")}</h1>
       {u.role === "ADMIN" && process.env.WHITE_LABEL_ENABLED === "true" && (
         <>
+          {process.env.FACTORY_ENABLED === "true" && (
+            <a className="button primary compact" href="/admin/factory">
+              New shop · ဆိုင်အသစ်
+            </a>
+          )}
           <a className="button primary compact" href="/admin/app-studio">
             App Studio
           </a>{" "}

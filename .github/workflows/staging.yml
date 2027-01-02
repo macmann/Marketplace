@@ -1,7 +1,7 @@
 name: Isolated staging rehearsal
 on:
   push:
-    branches: [prod-01, prod-01.1, prod-01.2, main]
+    branches: [prod-01, prod-01.1, prod-01.2, prod-02, main]
     paths:
       - "compose.staging*.yaml"
       - "Dockerfile"

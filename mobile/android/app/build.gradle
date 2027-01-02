@@ -63,7 +63,9 @@ android {
             }
         }
     }
-    if (merchant?.signing) {
+    if (merchant?.signing?.managed) {
+        buildTypes.debug.signingConfig = null
+    } else if (merchant?.signing) {
         def secret = file(System.getenv('BUILD_PASSWORD_FILE')).getText('UTF-8').replaceFirst(/[\r\n]+$/, '')
         signingConfigs.debug.storeType = System.getenv('BUILD_STORE_TYPE') ?: 'PKCS12'
         signingConfigs.debug.storeFile = file(System.getenv('BUILD_KEYSTORE'))

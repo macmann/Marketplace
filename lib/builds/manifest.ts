@@ -38,6 +38,7 @@ export const schema = z.strictObject({
   channel: z.literal("PREVIEW"),
   signing: z
     .strictObject({
+      managed: z.literal(true).optional(),
       profile: z.enum(["PERSISTENT_DEVELOPMENT", "MERCHANT_PREVIEW"]),
       certificate: z.string().regex(/^[0-9a-f]{64}$/),
     })
@@ -63,6 +64,7 @@ export function validate(raw: unknown, approved: string) {
   const m = schema.parse(raw);
   if (
     m.source !== approved ||
+    (m.signing?.managed && !m.origin) ||
     (m.origin && m.signing?.profile !== "MERCHANT_PREVIEW") ||
     m.package !== "online.zaysine.shops." + m.slug ||
     m.installation !== m.package + ".preview" ||

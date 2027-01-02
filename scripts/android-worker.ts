@@ -1,13 +1,12 @@
+import { advance } from "../lib/factory/worker";
+import { signPreview } from "../lib/factory/vault";
+import { resolveSigner } from "../lib/factory/registry";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { query, pool } from "../lib/db";
-import {
-  studioEnvironment,
-  hosted,
-  applicationSigner,
-} from "../lib/builds/environment";
+import { studioEnvironment, hosted } from "../lib/builds/environment";
 import { transaction } from "../lib/commerce/stores";
 import { identity } from "../lib/commerce/applications";
 import { liveStore } from "../lib/mobile/configuration";
@@ -87,7 +86,7 @@ async function processOne() {
       (hosted() &&
         (row.provider !== "github" ||
           row.dispatch_mode !== "private" ||
-          applicationSigner(m.appId, m.package)?.certificate !==
+          (await resolveSigner(m.appId, m.package))?.certificate !==
             m.signing?.certificate)) ||
       m.buildId !== row.id ||
       m.appId !== row.app ||
@@ -99,6 +98,9 @@ async function processOne() {
         await identity(db, row.actor, true);
         const store = await liveStore(db, m.storeId);
         if (
+          (m.signing?.managed &&
+            (await resolveSigner(m.appId, m.package, db))?.certificate !==
+              m.signing.certificate) ||
           store.slug !== m.slug ||
           store.brand_revision !== m.brandingRevision ||
           !(
@@ -130,6 +132,11 @@ async function processOne() {
       ).length
     )
       throw Error();
+    if (m.signing?.managed) {
+      if (expected !== m.signing.certificate) throw Error();
+      await authorize();
+      await signPreview(m, dir);
+    }
     const cert = (
       await run("python3", ["scripts/android-verify.py", dir], {
         timeout: 600000,
@@ -269,6 +276,14 @@ try {
     do {
       await beat();
       await cleanup();
+      if (process.env.FACTORY_ENABLED === "true")
+        for (let n = 0; n < 4; n++)
+          if (
+            !(await advance().catch(() =>
+              console.error("Factory checkpoint failed"),
+            ))
+          )
+            break;
       if (!(await processOne()) && !process.argv.includes("--once"))
         await delay(5000);
     } while (!drain && !process.argv.includes("--once"));

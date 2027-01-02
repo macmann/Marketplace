@@ -9,6 +9,10 @@ npm run db:migrate
 npm run db:seed
 node --import tsx scripts/staging.ts init --authorize-fictional-data
 export STUDIO_HOSTED=true BUILD_PROVIDER=github BUILD_REF=main BUILD_COMMIT="$GITHUB_SHA" BUILD_GITHUB_TOKEN=fixture BUILD_STORAGE=s3 BUILD_BUCKET=fixture BUILD_REGION=us-east-1 BUILD_PATH_STYLE=true BUILD_ENDPOINT=https://127.0.0.1:9000 BUILD_ACCESS_KEY=fixture BUILD_SECRET_KEY=fixture-disposable BUILD_CONCURRENCY=1
+if [[ "${FACTORY_TEST:-}" == load ]]; then
+  FACTORY_ENABLED=true BUILD_DAILY_LIMIT=150 node --import tsx scripts/factory-load.ts
+  exit
+fi
 certs="$RUNNER_TEMP/certs"
 mkdir -m 700 "$certs"
 export NODE_EXTRA_CA_CERTS="$certs/public.crt"
@@ -19,4 +23,4 @@ python3 -m venv "$RUNNER_TEMP/s3env"
 s3pid=$!
 trap 'kill "$s3pid"' EXIT
 curl -sS --retry 10 --retry-connrefused --cacert "$NODE_EXTRA_CA_CERTS" "$BUILD_ENDPOINT/" -o /dev/null
-node --import tsx scripts/transfer-fixture.ts
+if [[ "${FACTORY_TEST:-}" == yes ]]; then source scripts/factory-fixture.sh; else node --import tsx scripts/transfer-fixture.ts; fi

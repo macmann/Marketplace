@@ -7,5 +7,14 @@ export const metadata = { title: "App Studio", robots: { index: false } };
 export default async function Page() {
   const admin = await requireAdmin();
   if (process.env.WHITE_LABEL_ENABLED !== "true") notFound();
-  return <Studio user={admin.name} language={await locale()} />;
+  return (
+    <>
+      {process.env.FACTORY_ENABLED === "true" && (
+        <a className="button primary" href="/admin/factory">
+          Merchant onboarding · ဆိုင်အသစ်
+        </a>
+      )}
+      <Studio user={admin.name} language={await locale()} />
+    </>
+  );
 }
