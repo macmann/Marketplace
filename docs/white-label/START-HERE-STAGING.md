@@ -1,5 +1,7 @@
 # Install ZaySine staging
 
+> For the staging-only merchant factory use the [PROD-02 upgrade](prod-02/migration-and-rollback.md) and [administrator guide](prod-02/administrator-guide.md). Keep production signing disabled. Existing pilots retain their protected environments.
+
 **Already running staging?** Use the [in-place Coolify upgrade checklist](prod-01.2/README.md). The following procedure is for a new installation.
 
 1. **Coolify** — Create a new project called `zaysine-staging` and an isolated Staging environment. Disable automatic deployments. Leave production resources untouched. Use a dedicated test host if shared capacity is unknown.

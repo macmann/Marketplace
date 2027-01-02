@@ -1,5 +1,7 @@
 # ZaySine operator guide · Android and shared commerce
 
+> For the staging-only merchant factory use the [PROD-02 upgrade](prod-02/migration-and-rollback.md) and [administrator guide](prod-02/administrator-guide.md). Keep production signing disabled. Existing pilots retain their protected environments.
+
 For existing staging use the [PROD-01.2 upgrade and rollback checklist](prod-01.2/README.md). Staging now gates each process on migrations and derives DATABASE_URL from STAGING_DB_PASSWORD. The separate migrate service, seed and shared URLs below apply to production compose.yaml only. For new staging use the [isolated staging installation](START-HERE-STAGING.md). Keep databases, storage, credentials, signing profiles and DNS separate. Require [staging evidence](prod-01/status.md) before considering any production change.
 
 WL-14 adds isolated, non-debug engineering binaries only. See [candidate limitations](wl-14/release-candidate.md) and [final gates](FINAL-PRODUCTION-CHECKLIST.md). Hosted Studio remains restricted to previews.

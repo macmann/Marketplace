@@ -1,0 +1,7 @@
+# One-time GitHub authorization
+
+Repository settings → Environments → factory-preview. Restrict deployments to protected main only. Set environment variable STUDIO_RUNNER_ORIGIN=https://staging.zaysine.online. Supply **no signing secrets**. Check organization and repository inheritance for PREVIEW_STORE, PREVIEW_PASSWORD and PREVIEW_ALIAS. Keep those only on the existing preview-UUID environments with their own reviewers. Leave pilot environments intact. Preserve required organization approvals. A mandatory reviewer on the shared unsigned environment would still require an approval per run.
+
+Retain the existing BUILD_GITHUB_TOKEN restricted to this repository with Actions write and contents read on the controller. No secret administration permission. Protect workflow files and main. Keep STUDIO_HOSTED=true, BUILD_PROVIDER=github, private TLS endpoint and bucket settings per [hosted setup](../prod-01/staging-builds.md). Use the upgraded android-white-label-build.yml. The server chooses unsigned factory mode for registered managed keys. The runner receives artwork and a bound manifest through private OIDC exchange and returns unsigned archives. Repository, workflow, ref, commit, run, environment and manifest checks guard exchange. Legacy private previews use preview-UUID and the existing signed path.
+
+If blocked, inspect environment policy, source pin, run status, controller clock and callback reachability. Resume the same job after a transient outage. Never manually dispatch another build to fix a missed callback.

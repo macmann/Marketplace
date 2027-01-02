@@ -1,0 +1,7 @@
+# Decisions for the next phase
+
+1. After approval, complete the one-time setup and separately authorize a staging canary. Validate the real protected environment, private OIDC callback, object lifecycle and protected account verification. Do not copy fixture APKs, keys or UUIDs. Keep the existing Golden Rose preview UUID 33ec914a-eb01-4068-bb31-f9d71da2cb55 and protected signing environment intact.
+2. Have the release custodian independently authorize the actual universal Merchant APK. Confirm multi-store switching and permission revocation against the intended staging registry. Connected acceptance must use its actual application UUID and trusted direct certificate.
+3. Review recovery custody and off-host backups. Before production, separate signing trust further, consider hardware-backed custody, verify the approved signing policy and define Play Console ownership. Production remains locked.
+4. Benchmark sustained queueing on representative resources, monitor expiration and add paced bulk intake if justified. Improve job browsing beyond the latest 50 matching records. Audit Burmese translations, screen-reader support and small-screen usability with representative devices.
+5. The factory uses the last factory-requested build for handover. Review explicit adoption of independent Studio builds and release rollback UX. Draft form content is transient. Existing registered app labels and hostnames remain identity-sensitive. Version reporting counts built apps, without device installation telemetry.
