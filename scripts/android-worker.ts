@@ -76,6 +76,7 @@ async function processOne() {
       )
     : undefined;
   const started = Date.now();
+  let storing = false;
   let stage = "VALIDATION";
   const uploaded: string[] = [];
   try {
@@ -173,6 +174,7 @@ async function processOne() {
         ),
       );
       const digest = sha(bytes);
+      storing = true;
       await backend.put(key, bytes);
       uploaded.push(key);
       if (
@@ -180,6 +182,7 @@ async function processOne() {
         sha(await backend.get(key)) !== digest
       )
         throw Error("Storage mismatch");
+      storing = false;
       artifacts.push([
         row.id,
         kind,
@@ -226,7 +229,7 @@ async function processOne() {
         event: "studio.worker",
         build: row.id,
         stage,
-        code: stage === "UPLOAD" ? "STORAGE_FAILURE" : stage + "_FAILED",
+        code: storing ? "STORAGE_FAILURE" : stage + "_FAILED",
         durationMs: Date.now() - started,
       }),
     );

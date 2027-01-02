@@ -55,15 +55,26 @@ function http(
     } else req.end(body);
   });
 }
+if (!process.argv.includes("--compile")) {
+  assert(
+    e.DATABASE_URL === "postgres://postgres@127.0.0.1:5494/zaysine_staging" &&
+      e.BUILD_ENDPOINT === "https://127.0.0.1:9000" &&
+      e.BUILD_GITHUB_TOKEN === "fixture" &&
+      e.GITHUB_ACTIONS === "true",
+  );
+}
 if (process.argv.includes("--compile")) {
   global.fetch = async (input, init) => {
     const url = new URL(String(input));
-    if (url.origin === "https://issuer.invalid")
-      return Response.json({ value: "fixture" });
+    if (url.origin === "https://issuer.invalid") {
+      assert(
+        url.searchParams.get("audience") === "zaysine-build-" + e.REQUEST_ID,
+      );
+      return Response.json({ value: await readFile(e.JWT_FILE!, "utf8") });
+    }
     assert(url.origin === "https://" + host && url.pathname === path);
     const headers = Object.fromEntries(new Headers(init?.headers));
-    // Fresh short-lived workload identity from the parent for each operation.
-    headers.authorization = "Bearer " + (await readFile(e.JWT_FILE!, "utf8"));
+
     const bytes = init?.body as Uint8Array | undefined;
     if (bytes) headers["content-length"] = String(bytes.length);
     if (bytes) {
@@ -71,7 +82,11 @@ if (process.argv.includes("--compile")) {
       assert.equal((await http(3213, headers, bytes)).status, 403);
       console.log("baseline signed PUT 403 ms", Date.now() - start);
     }
-    return http(3214, headers, bytes);
+    const start = Date.now();
+    const res = await http(3215, headers, bytes);
+    if (bytes)
+      console.log("fixed signed PUT", res.status, "ms", Date.now() - start);
+    return res;
   };
   await import("./android-ci");
 } else if (process.argv.includes("--verify")) {
@@ -93,12 +108,6 @@ if (process.argv.includes("--compile")) {
   };
   await import("./android-worker");
 } else {
-  assert(
-    e.DATABASE_URL === "postgres://postgres@127.0.0.1:5494/zaysine_staging" &&
-      e.BUILD_ENDPOINT === "https://127.0.0.1:9000" &&
-      e.BUILD_GITHUB_TOKEN === "fixture" &&
-      e.GITHUB_ACTIONS === "true",
-  );
   const temp = await mkdtemp(e.RUNNER_TEMP + "/transfer-");
   const { privateKey, publicKey } = await generateKeyPair("RS256");
   const servers: ReturnType<typeof spawn>[] = [];
@@ -307,20 +316,29 @@ if (process.argv.includes("--compile")) {
       "ALTER TABLE studio_runner_results DROP CONSTRAINT fixture_failure",
     );
     // Simulate states on this newly created fixture only, including a stale timestamp.
-    async function state(status: string, minutes: number) {
+    async function state(
+      status: string,
+      minutes: number,
+      application = app.id,
+    ) {
       const db = await pool.connect();
       try {
         await db.query("BEGIN");
         await db.query("SET LOCAL session_replication_role=replica");
         await db.query(
-          "UPDATE android_builds SET status=$2,updated=now()-$3::int*interval '1 minute' WHERE id=$1",
-          [id, status, minutes],
+          "UPDATE android_builds SET status=$2,app=$4,updated=now()-$3::int*interval '1 minute' WHERE id=$1",
+          [id, status, minutes, application],
         );
         await db.query("COMMIT");
       } finally {
         db.release(true);
       }
     }
+    const [other] = await query(
+      "select id from mobile_applications where identifier='online.zaysine.shops.novatech'",
+    );
+    await state("RUNNING", 0, other.id);
+    await send(small, 409);
     await state("CANCELLED", 0);
     await send(small, 409);
     await state("RUNNING", 31);
@@ -358,6 +376,7 @@ if (process.argv.includes("--compile")) {
         logs.some((l) => l.includes(code)),
         code,
       );
+    const signedPeak = await server(".", 3215);
     const oldPeak = await server("/tmp/prior14", 3213);
     const jwt = temp + "/jwt";
     const refresh = async () => writeFile(jwt, await token(), { mode: 0o600 });
@@ -414,7 +433,8 @@ if (process.argv.includes("--compile")) {
       archiveBytes: zip.length,
       digest: sha(zip),
       oldPeakKiB: await oldPeak(),
-      fixedPeakKiB: await peak(),
+      fixedPeakKiB: await signedPeak(),
+      matrixPeakKiB: await peak(),
     });
     const client = new S3Client({
       endpoint: e.BUILD_ENDPOINT,

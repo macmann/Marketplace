@@ -40,15 +40,15 @@ async function exchange(bytes?: Buffer<ArrayBuffer>) {
     throw Error("Invalid runner service");
   const url = new URL(tokenUrl!);
   url.searchParams.set("audience", "zaysine-build-" + id);
-  const jwt = await (
-    await fetch(url, {
-      redirect: "error",
-      headers: {
-        authorization: "Bearer " + token,
-      },
-    })
-  ).json();
-  if (!jwt.value) throw Error("No workload token");
+  const issued = await fetch(url, {
+    redirect: "error",
+    headers: {
+      authorization: "Bearer " + token,
+    },
+  });
+  if (!issued.ok) throw new BuildFailure("HTTP_REJECTED");
+  const jwt = await issued.json().catch(() => null);
+  if (!jwt?.value) throw new BuildFailure("HTTP_REJECTED");
   for (let i = 0; i < 15; i++) {
     const response = await fetch(new URL("/api/studio/runner", origin), {
       method: bytes ? "PUT" : "GET",
@@ -62,7 +62,8 @@ async function exchange(bytes?: Buffer<ArrayBuffer>) {
         ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
         : undefined,
     });
-    if (response.ok) return bytes ? null : response.json();
+    if (bytes ? response.status === 204 : response.ok)
+      return bytes ? null : response.json();
     if (bytes || response.status !== 409)
       throw new BuildFailure(
         response.status === 422 ? "INTEGRITY_REJECTED" : "HTTP_REJECTED",
