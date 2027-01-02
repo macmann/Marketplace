@@ -1,9 +1,10 @@
 import { z } from "zod";
-import { stat } from "node:fs/promises";
+import { lstat, readFile } from "node:fs/promises";
 import { isAbsolute } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { sha, type Manifest } from "./manifest";
+import { BuildFailure, step } from "./diagnostics";
+import { type Manifest } from "./manifest";
 export const profiles = [
   "EPHEMERAL_DEVELOPMENT",
   "PERSISTENT_DEVELOPMENT",
@@ -28,44 +29,60 @@ export function signing(env = process.env) {
   };
 }
 export async function verifySigner(m: Manifest) {
-  const pin = signing();
+  const pin = await step("PIN_MISMATCH", () => signing());
   if (
     pin?.profile !== m.signing?.profile ||
     pin?.certificate !== m.signing?.certificate
   )
-    throw Error("Signing profile mismatch");
+    throw new BuildFailure("PIN_MISMATCH");
   if (!pin) return;
   const {
     BUILD_KEYSTORE: store,
     BUILD_PASSWORD_FILE: password,
     BUILD_KEY_ALIAS: alias,
   } = process.env;
-  if (
-    !store ||
-    !password ||
-    !alias ||
-    !isAbsolute(store) ||
-    !isAbsolute(password) ||
-    !/^[a-zA-Z0-9_.-]+$/.test(alias)
-  )
-    throw Error("Missing signing material");
-  for (const file of [store, password]) {
-    const info = await stat(file);
-    if (!info.isFile() || (info.mode & 0o077) !== 0)
-      throw Error("Private signing file required");
+  if (!store || !password || !alias)
+    throw new BuildFailure("CREDENTIAL_MISSING");
+  if (!/^[a-zA-Z0-9_.-]+$/.test(alias)) throw new BuildFailure("ALIAS_INVALID");
+  const kind = await step("FILE_ACCESS", async () => {
+    for (const file of [store, password]) {
+      const info = await lstat(file);
+      if (
+        !isAbsolute(file) ||
+        !info.isFile() ||
+        (info.mode & 0o077) !== 0 ||
+        info.uid !== process.getuid?.()
+      )
+        throw new BuildFailure("FILE_ACCESS");
+    }
+    const value = (await readFile(password, "utf8")).replace(/[\r\n]+$/, "");
+    if (!value || /[\r\n\0]/.test(value))
+      throw new BuildFailure("PASSWORD_FORMAT");
+    const data = await readFile(store);
+    if (data.length < 4) throw new BuildFailure("STORE_INVALID");
+    if (data.readUInt32BE() === 0xfeedfeed) return "JKS";
+    if (data[0] !== 0x30) throw new BuildFailure("STORE_INVALID");
+    return "PKCS12";
+  });
+  const errors = {
+    11: "STORE_INVALID",
+    12: "STORE_PASSWORD",
+    13: "ALIAS_INVALID",
+    14: "PRIVATE_KEY",
+    15: "PIN_MISMATCH",
+  } as const;
+  try {
+    await promisify(execFile)("java", ["scripts/PreviewKey.java"], {
+      timeout: 30000,
+      env: { ...process.env, BUILD_STORE_TYPE: kind },
+    });
+  } catch (e) {
+    const status = (e as { code?: number }).code;
+    throw new BuildFailure(
+      status && Object.hasOwn(errors, status)
+        ? errors[status as keyof typeof errors]
+        : "PREFLIGHT_TOOL",
+    );
   }
-  const result = await promisify(execFile)(
-    "keytool",
-    [
-      "-exportcert",
-      "-keystore",
-      store,
-      "-alias",
-      alias,
-      "-storepass:file",
-      password,
-    ],
-    { encoding: "buffer", timeout: 20000 },
-  );
-  if (sha(result.stdout) !== pin.certificate) throw Error("Signer changed");
+  return kind;
 }

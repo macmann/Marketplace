@@ -3,7 +3,18 @@ run-name: android-${{ inputs.request || 'ae94c166-4f18-4d1d-8476-54b1d03f10ec' }
 on:
   push:
     branches:
-      [wl-06, wl-07, wl-07.1, wl-08, wl-08.1, wl-09, wl-13, wl-14, prod-01]
+      [
+        wl-06,
+        wl-07,
+        wl-07.1,
+        wl-08,
+        wl-08.1,
+        wl-09,
+        wl-13,
+        wl-14,
+        prod-01,
+        prod-01.3,
+      ]
     paths:
       - ".github/workflows/android-white-label-build.yml"
       - "lib/builds/**"
@@ -86,6 +97,7 @@ jobs:
           packages: "platform-tools"
       - uses: gradle/actions/wrapper-validation@v4
       - uses: gradle/actions/setup-gradle@v4
+        if: inputs.manifest != 'private'
       - run: |
           sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-36" "build-tools;35.0.0"
           curl -fsSL https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar -o bundle.jar

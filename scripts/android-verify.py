@@ -57,7 +57,9 @@ for kind in m["outputs"]:
         names = archive.namelist()
         require(not archive.testzip() and len(set(names)) == len(names), "Archive")
         require(sum(n.endswith("/mark.png") for n in names) >= 5, "Icons")
-        require(not any(n.endswith((".jks",".keystore",".env",".pem")) for n in names), "Secrets")
+        private_suffixes = (".jks", ".keystore", ".p12", ".pfx", ".pass", ".password", ".env", ".pem", ".key")
+        require(not any(n.lower().endswith(private_suffixes) or Path(n).name.lower() == "password"
+                        for n in names), "Secrets")
         dex = b"".join(archive.read(n) for n in names if n.endswith(".dex"))
         for field in [m["appId"], m["storeId"], m["package"], m["domain"] if m.get("origin") else m["slug"]+".localhost",
                       m.get("origin","http://localhost:3030"), m["template"]]:

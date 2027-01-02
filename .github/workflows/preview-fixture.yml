@@ -1,0 +1,52 @@
+name: Disposable private preview
+on:
+  push:
+    branches: [prod-01.3, main]
+    paths:
+      - ".github/workflows/preview-fixture.yml"
+      - "scripts/preview-fixture.ts"
+      - "scripts/PreviewKey.java"
+      - "scripts/android-ci.ts"
+      - "scripts/android-sign.py"
+      - "scripts/android-verify.py"
+      - "lib/builds/**"
+      - "mobile/android/app/build.gradle"
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - run: |
+          java -version
+          test "$(javac -version | cut -d' ' -f2 | cut -d. -f1)" = 25
+          echo "JAVA_HOME_25_X64=$JAVA_HOME" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools"
+      - uses: gradle/actions/wrapper-validation@v4
+      - run: |
+          java -version
+          test "$(javac -version | cut -d' ' -f2 | cut -d. -f1)" = 17
+          sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-36" "build-tools;35.0.0"
+          curl -fsSL https://github.com/google/bundletool/releases/download/1.18.1/bundletool-all-1.18.1.jar -o bundle.jar
+          echo "675786493983787ffa11550bdb7c0715679a44e1643f3ff980a529e9c822595c  bundle.jar" | sha256sum -c -
+          npm ci
+          export BUNDLETOOL="$PWD/bundle.jar" ANDROID_USER_HOME="$RUNNER_TEMP/android-user"
+          mkdir -m 700 "$ANDROID_USER_HOME"
+          node --import tsx scripts/preview-fixture.ts

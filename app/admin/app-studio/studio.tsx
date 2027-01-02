@@ -783,7 +783,7 @@ function Job({
         {
           action,
           id,
-          ...(action === "retry" ? { key: crypto.randomUUID() } : {}),
+          ...(action === "retry" ? { key: id } : {}),
         },
         true,
       );
