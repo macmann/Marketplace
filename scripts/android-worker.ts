@@ -75,6 +75,7 @@ async function processOne() {
         15000,
       )
     : undefined;
+  const started = Date.now();
   let stage = "VALIDATION";
   const uploaded: string[] = [];
   try {
@@ -220,7 +221,15 @@ async function processOne() {
     );
     if (failed.length)
       await Promise.allSettled(uploaded.map((k) => storage().remove(k)));
-    console.error(row.id, stage);
+    console.error(
+      JSON.stringify({
+        event: "studio.worker",
+        build: row.id,
+        stage,
+        code: stage === "UPLOAD" ? "STORAGE_FAILURE" : stage + "_FAILED",
+        durationMs: Date.now() - started,
+      }),
+    );
     if (process.argv.includes("--once")) process.exitCode = 1;
   } finally {
     clearInterval(heartbeat);

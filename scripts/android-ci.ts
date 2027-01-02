@@ -58,10 +58,15 @@ async function exchange(bytes?: Buffer) {
         "x-build": id,
         ...(bytes ? { "x-checksum": sha(bytes) } : {}),
       },
-      body: bytes ? new Uint8Array(bytes) : undefined,
+      body: bytes
+        ? new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)
+        : undefined,
     });
     if (response.ok) return bytes ? null : response.json();
-    if (response.status !== 409) throw Error("Transfer denied");
+    if (bytes || response.status !== 409)
+      throw new BuildFailure(
+        response.status === 422 ? "INTEGRITY_REJECTED" : "HTTP_REJECTED",
+      );
     await delay(3000);
   }
   throw Error("Run association timeout");
@@ -159,8 +164,8 @@ async function main() {
       await copyFile(dir + "/build/outputs/" + path, dir + "/result/" + kind);
     }
   });
-  if (privateRun)
-    await step("PRIVATE_TRANSFER", async () => {
+  if (privateRun) {
+    const archive = await step("PACKAGE_FAILED", async () => {
       await run(
         "zip",
         ["-q", "../result.zip", "certificate.txt", ...m.outputs],
@@ -168,8 +173,10 @@ async function main() {
           cwd: dir + "/result",
         },
       );
-      await exchange(await readFile(dir + "/result.zip"));
+      return readFile(dir + "/result.zip");
     });
+    await step("NETWORK_FAILED", () => exchange(archive));
+  }
 }
 try {
   await main();
