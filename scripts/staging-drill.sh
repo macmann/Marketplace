@@ -54,7 +54,7 @@ test "$(docker inspect -f '{{.State.ExitCode}}' legacy-job)" = 0
 docker rm -f legacy-job
 time compose up -d --wait --wait-timeout 240
 sql(){ compose exec -T db psql -v ON_ERROR_STOP=1 -Atq -U staging zaysine_staging -c "$1"; }
-migration_history(){ sql "select md5(string_agg(name||checksum||applied_at::text,',' order by name)) from schema_migrations"; }
+migration_history(){ sql "select md5(string_agg(name||checksum||applied_at::text,',' order by name)) from schema_migrations ${1:-}"; }
 before=$(migration_history)
 test -n "$before"
 for svc in web worker;do
@@ -106,6 +106,11 @@ export MARKETPLACE_WEB_IMAGE=wl-drill-web MARKETPLACE_TOOLS_IMAGE=wl-drill-tools
 docker build --target tools -t "$MARKETPLACE_TOOLS_IMAGE" .
 docker build --target runner -t "$MARKETPLACE_WEB_IMAGE" .
 compose up -d --force-recreate --wait --wait-timeout 240
+# Preserve every legacy checksum and timestamp while allowing the additive factory migration.
+test "$(migration_history "WHERE name <> '035_factory.sql'")" = "$before"
+test "$(sql "select count(*) from schema_migrations where name='035_factory.sql'")" = 1
+test "$(sql "select to_regclass('factory_jobs')")" = factory_jobs
+before=$(migration_history)
 for svc in db web worker; do
   compose restart --no-deps "$svc"
   compose up -d --wait --wait-timeout 240
