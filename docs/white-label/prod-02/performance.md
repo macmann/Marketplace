@@ -16,3 +16,5 @@ The first row includes browser setup and a cold build. Lake Beauty excludes the 
 Start staging with one build at a time. Monitor CPU, memory, queue age, failure categories, signing heartbeat and object storage before raising limits. Android builds buffer artifacts and share host resources. Compare ready time separately from successful build time. An older installation can exhaust daily build limits during bulk onboarding. Schedule batches within the platform quota.
 
 In the [subsequent scale job](https://github.com/macmann/Marketplace/actions/runs/53329985872/job/165158024272), invitation processing reached 618 ms and the queue checkpoint reached 104,388 ms. The database clone and verification of 100 restored signers then took about 33 seconds. This is separate from build timing.
+
+[Corrected browser fixture revision](https://github.com/macmann/Marketplace/actions/runs/53331286019/job/165162191942) measured 1,428 ms through claims, 83,916 ms cumulative through queue insertion and approximately 26.5 seconds more through restored signer verification. Runner variance makes the range more useful than a single best time.

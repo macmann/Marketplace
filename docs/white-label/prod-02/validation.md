@@ -24,7 +24,14 @@ Earlier staging checks treated the overlay as a complete project and expected an
 ## Additional runs
 
 - [Merchant Android](https://github.com/macmann/Marketplace/actions/runs/53329153100) exercised multi-store permissions, business recovery, native tests, lint, shared intents, upgrade and session isolation.
-- [Factory acceptance](https://github.com/macmann/Marketplace/actions/runs/53329985872) includes runtime publication, launcher change and vault restoration. Its scale job verified 100 distinct pins after restoring a PostgreSQL archive to a separate database.
+- [Factory acceptance](https://github.com/macmann/Marketplace/actions/runs/53331286019) includes runtime publication, launcher change and vault restoration. Its scale job verified 100 distinct pins after restoring a PostgreSQL archive to a separate database.
 - [Customer Android](https://github.com/macmann/Marketplace/actions/runs/53330021795) covers the separate customer workflow and emulator.
 - [Branch checks](https://github.com/macmann/Marketplace/actions?query=branch%3Aprod-02) include formatting, unit tests, integration, mobile contracts, migration replay, build, type checks, browser tests and production dependency audit.
-- [Validation on the implementation revision](https://github.com/macmann/Marketplace/actions/runs/53329985869) passed.
+- [Validation on the implementation revision](https://github.com/macmann/Marketplace/actions/runs/53331285962) passed.
+
+
+## Browser fixture correction
+
+The initial Chrome relay dropped file bytes from a multipart form. A direct comparison with the same disk-backed image showed 184 bytes without image data and 46,768 bytes with the full file after browser serialization. This explains why clearing the first fixture launcher could leave an unchanged monogram. Runs 53329838213 and 53329985872 caught the mismatch. The revised test serializes the browser multipart request before interception, checks the persisted upload against the first build and requires a distinct Studio-generated launcher for the upgrade. Earlier build timings reflect the original fallback artwork.
+
+The application test run recorded 65 unit, 40 integration and 26 browser passes. The production dependency audit passed the high severity gate with three moderate findings in the existing BullMQ, cron-parser and semver chain. Review the proposed breaking queue-library upgrade separately.
