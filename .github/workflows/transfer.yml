@@ -1,7 +1,7 @@
 name: Private transfer rehearsal
 on:
   push:
-    branches: [prod-01.4, main]
+    branches: [prod-01.4, prod-02, main]
     paths:
       - ".github/workflows/transfer.yml"
       - "scripts/transfer-fixture.*"

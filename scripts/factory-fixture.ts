@@ -1,3 +1,4 @@
+import { browserFixture } from "./factory-browser";
 import { query, pool } from "../lib/db";
 import { create, control, redeem } from "../lib/factory/service";
 import { advance } from "../lib/factory/worker";
@@ -87,6 +88,7 @@ const server = spawn(
     },
   },
 );
+let browser: Awaited<ReturnType<typeof browserFixture>> | undefined;
 try {
   const client = new S3Client({
     endpoint: e.BUILD_ENDPOINT,
@@ -113,6 +115,9 @@ try {
         slug,
       ]);
       await control(admin.id, j.id, "rebuild");
+    } else if (index === 0) {
+      browser = await browserFixture(admin.id, buyer.id, out);
+      await browser.start();
     } else await onboard(slug);
     for (let i = 0; i < 5; i++) await advance();
     const [j] = await query(
@@ -219,6 +224,13 @@ try {
     );
     await control(admin.id, j.id, "revoke");
     await assert.rejects(redeem(t));
+    if (index === 0) {
+      const p = spawn("bash", ["scripts/factory-merchant.sh"], {
+        stdio: "inherit",
+      });
+      assert.equal(await new Promise((resolve) => p.on("exit", resolve)), 0);
+      await browser!.finish();
+    }
     if (index === 2) {
       await writeFile(tmp + "/other", randomBytes(32), { mode: 0o600 });
       await rotate(tmp + "/other");
@@ -226,6 +238,7 @@ try {
     }
   }
 } finally {
+  await browser?.close();
   server.kill();
   await pool.end();
 }
