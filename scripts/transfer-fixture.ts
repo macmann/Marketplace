@@ -90,11 +90,20 @@ if (process.argv.includes("--compile")) {
   };
   await import("./android-ci");
 } else if (process.argv.includes("--verify")) {
+  let first = true;
   global.fetch = async (input) => {
     assert(
       String(input) ===
         "https://api.github.com/repos/" + repository + "/actions/runs/" + run,
     );
+    if (first && e.FIXTURE_RUN) {
+      first = false;
+      console.log("Simulating transient provider outage");
+      return new Response(null, {
+        status: 503,
+        headers: { "retry-after": "0" },
+      });
+    }
     return Response.json({
       id: run,
       path: ".github/workflows/android-white-label-build.yml",
@@ -219,6 +228,7 @@ if (process.argv.includes("--compile")) {
     const ref = "refs/heads/main";
     function token(extra: Record<string, string> = {}) {
       return new SignJWT({
+        environment: "preview-" + app.id,
         repository,
         event_name: "workflow_dispatch",
         sha: e.BUILD_COMMIT,
@@ -257,6 +267,7 @@ if (process.argv.includes("--compile")) {
         { ...(await auth()), host: other, "x-forwarded-host": host },
         404,
       );
+    await get(await auth({ environment: "factory-preview" }), 403);
     await get(await auth({ repository: "wrong/repo" }), 403);
     await get(await auth({ sha: "0".repeat(40) }), 403);
     await get(await auth({ run_id: "123" }), 409);

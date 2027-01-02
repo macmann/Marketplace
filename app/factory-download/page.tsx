@@ -5,6 +5,11 @@ export default function Download() {
   return (
     <main className="container">
       <h1>ZaySine · Android</h1>
+      <p>
+        <a href="/login" target="_blank" rel="noopener">
+          Merchant app users, sign in first · ဆိုင်ရှင်များ အရင်ဝင်ပါ
+        </a>
+      </p>
       <p>Private preview · သီးသန့် စမ်းသပ်ဗားရှင်း</p>
       <button
         className="button primary"

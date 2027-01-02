@@ -242,7 +242,7 @@ export async function control(actor: string, key: string, action: string) {
     return {};
   });
 }
-export async function redeem(token: string) {
+export async function redeem(token: string, user?: string) {
   const digest = sha(
     z
       .string()
@@ -257,8 +257,8 @@ export async function redeem(token: string) {
  LEFT JOIN merchant_releases r ON r.id=g.release AND r.origin=$2 AND r.status='CURRENT' AND EXISTS(SELECT FROM mobile_applications m WHERE m.id=r.app AND m.status='ACTIVE' AND NOT m.maintenance AND m.minimum_build<=r.version)
  WHERE g.digest=$1 AND g.revoked IS NULL AND g.expires>now() AND j.state IN ('READY','PARTIALLY_READY')
  AND NOT EXISTS(SELECT FROM factory_signers WHERE app=a.id AND suspended)
- AND ((g.kind='CUSTOMER' AND f.id IS NOT NULL AND g.release IS NULL) OR (g.kind='MERCHANT' AND r.id IS NOT NULL AND g.artifact IS NULL))`;
-  const args = [digest, process.env.APP_URL];
+ AND ((g.kind='CUSTOMER' AND f.id IS NOT NULL AND g.release IS NULL) OR (g.kind='MERCHANT' AND EXISTS(SELECT FROM store_memberships member JOIN users u ON u.id=member.user_id WHERE member.store_id=j.store AND member.user_id=$3 AND member.status='ACTIVE' AND NOT u.suspended AND u.deleted_at IS NULL) AND r.id IS NOT NULL AND g.artifact IS NULL))`;
+  const args = [digest, process.env.APP_URL, user];
   const [file] = await query(sql, args);
   ensure(file);
   const bytes = await storage().get(file.object_key);

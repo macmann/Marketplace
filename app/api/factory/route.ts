@@ -64,7 +64,7 @@ export async function POST(req: Request) {
         60,
         600,
       );
-      const file = await redeem(token);
+      const file = await redeem(token, (await currentUser())?.id);
       return new Response(new Uint8Array(file.bytes), {
         headers: {
           ...headers,
@@ -76,7 +76,8 @@ export async function POST(req: Request) {
     const actor = await currentUser();
     ensure(actor?.role === "ADMIN");
     await rateLimit("factory:" + actor.id, 90, 600);
-    ensure(Number(req.headers.get("content-length")) <= 8500000);
+    const size = Number(req.headers.get("content-length"));
+    ensure(size > 0 && size <= 8500000);
     const f = await req.formData(),
       action = String(f.get("action")),
       id = String(f.get("id"));

@@ -74,6 +74,8 @@ export async function exchange(
  AND a.status='ACTIVE' AND NOT a.maintenance AND s.status='ACTIVE' AND NOT u.suspended AND u.deleted_at IS NULL AND u.role='ADMIN'
  AND a.store_id::text=b.manifest->>'storeId' AND a.identifier=b.manifest->>'package' AND a.id::text=b.manifest->>'appId'
  AND EXISTS(SELECT FROM mobile_configuration_revisions c WHERE c.application_id=a.id AND c.status='PUBLISHED' AND c.revision::text=b.manifest->>'revision')
+ AND (b.manifest->'signing'->>'managed' IS DISTINCT FROM 'true' OR EXISTS(
+ SELECT FROM factory_signers k WHERE k.app=b.app AND k.store=s.id AND k.package=a.identifier AND k.origin=b.manifest->>'origin' AND k.certificate=b.manifest->'signing'->>'certificate' AND NOT k.suspended))
  AND b.updated>now()-interval '30 minutes' AND s.brand_revision::text=b.manifest->>'brandingRevision'`;
   const [row] = await query(
     `SELECT b.manifest,b.digest,b.asset,b.splash ${eligible}`,
@@ -109,7 +111,10 @@ export async function exchange(
     manifest.signing?.managed
       ? claims.environment !== "factory-preview" ||
         process.env.FACTORY_ENABLED !== "true"
-      : claims.environment === "factory-preview"
+      : claims.environment === "factory-preview" ||
+        (manifest.origin &&
+          process.env.STUDIO_HOSTED === "true" &&
+          claims.environment !== "preview-" + manifest.appId)
   )
     return respond("IDENTITY_INVALID", 403);
   if (manifest.buildId !== id || sha(JSON.stringify(manifest)) !== row.digest)

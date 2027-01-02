@@ -1,3 +1,4 @@
+import { administer } from "../lib/commerce/stores";
 import { browserFixture } from "./factory-browser";
 import { query, pool } from "../lib/db";
 import { create, control, redeem } from "../lib/factory/service";
@@ -59,13 +60,18 @@ async function onboard(slug: string) {
   await assert.rejects(accept(buyer.id, secret, true));
   return key;
 }
-async function task(script: string, args: string[], env: NodeJS.ProcessEnv) {
+async function task(
+  script: string,
+  args: string[],
+  env: NodeJS.ProcessEnv,
+  expected = 0,
+) {
   const p = spawn(
     process.execPath,
     ["--import", "tsx", "scripts/" + script + ".ts", ...args],
     { env, stdio: "inherit" },
   );
-  assert.equal(await new Promise((resolve) => p.on("exit", resolve)), 0);
+  assert.equal(await new Promise((resolve) => p.on("exit", resolve)), expected);
 }
 const { privateKey, publicKey } = await generateKeyPair("RS256");
 e.FACTORY_KEY_FILE = tmp + "/root";
@@ -103,14 +109,34 @@ try {
   await writeFile(tmp + "/merchant-id", merchant.id);
   await delay(1000);
   const certs = new Set();
-  for (const [index, slug] of [
+  for (const [attempt, slug] of [
     "riverfashion",
+    "lakebeauty",
     "lakebeauty",
     "sunmobile",
     "riverfashion",
   ].entries()) {
-    const start = Date.now();
-    if (index === 3) {
+    const start = Date.now(),
+      index = attempt > 1 ? attempt - 1 : attempt;
+    if (index === 2) {
+      // Exercise a failed compile and a new idempotent request before real compilation.
+      const job = await onboard(slug);
+      for (let i = 0; i < 4; i++) await advance();
+      const [queued] = await query(
+        "select build from factory_jobs where id=$1",
+        [job],
+      );
+      await query("UPDATE android_builds SET status='RUNNING' WHERE id=$1", [
+        queued.build,
+      ]);
+      await query(
+        "UPDATE android_builds SET status='FAILED',failure='COMPILE' WHERE id=$1",
+        [queued.build],
+      );
+      await advance();
+      await control(admin.id, job, "retry");
+      await assert.rejects(control(admin.id, job, "retry"));
+    } else if (index === 3) {
       const [j] = await query("SELECT id FROM factory_jobs WHERE slug=$1", [
         slug,
       ]);
@@ -118,7 +144,7 @@ try {
     } else if (index === 0) {
       browser = await browserFixture(admin.id, buyer.id, out);
       await browser.start();
-    } else await onboard(slug);
+    } else if (attempt !== 2) await onboard(slug);
     for (let i = 0; i < 5; i++) await advance();
     const [j] = await query(
       "SELECT id,app,state,build,failure FROM factory_jobs WHERE slug=$1",
@@ -126,7 +152,7 @@ try {
     );
     assert.equal(j.state, "BUILDING", j.failure);
     const id = j.build,
-      run = 1234 + index;
+      run = 1234 + attempt;
     await query("UPDATE android_builds SET status='RUNNING' WHERE id=$1", [id]);
     await query("INSERT INTO android_runs(build,run_id) VALUES($1,$2)", [
       id,
@@ -185,11 +211,31 @@ try {
       "INSERT INTO studio_leases(build,lease,leased_until) VALUES($1,gen_random_uuid(),now()-interval '1 minute')",
       [id],
     );
-    await task("transfer-fixture", ["--verify", "--once"], {
-      ...e,
-      REQUEST_ID: id,
-      FIXTURE_RUN: String(run),
-    });
+    await task(
+      "transfer-fixture",
+      ["--verify", "--once"],
+      {
+        ...e,
+        REQUEST_ID: id,
+        FIXTURE_RUN: String(run),
+        ...(attempt === 1 ? { BUILD_BUCKET: "missing-intentionally" } : {}),
+      },
+      attempt === 1 ? 1 : 0,
+    );
+    if (attempt === 1) {
+      await advance();
+      assert.equal(
+        (await query("select failure from android_builds where id=$1", [id]))[0]
+          .failure,
+        "UPLOAD",
+      );
+      assert(
+        !(await query("select from android_artifacts where build=$1", [id]))
+          .length,
+      );
+      await control(admin.id, j.id, "retry");
+      continue;
+    }
     await advance();
     const files = await query(
       "select id,kind,digest,certificate from android_artifacts where build=$1",
@@ -222,6 +268,23 @@ try {
       sha((await redeem(t)).bytes),
       files.find((f) => f.kind === "APK")!.digest,
     );
+    if (index === 1) {
+      const grant = await control(admin.id, j.id, "MERCHANT");
+      const privateToken = grant.link!.split("#")[1];
+      await assert.rejects(redeem(privateToken));
+      await assert.rejects(redeem(privateToken, admin.id));
+      await redeem(privateToken, buyer.id);
+      await administer(admin.id, { action: "SUSPENDED", slug });
+      await assert.rejects(redeem(t));
+      await administer(admin.id, { action: "ACTIVE", slug });
+      await redeem(t);
+      await query(
+        "UPDATE factory_grants SET expires=now()-interval '1 second' WHERE job=$1",
+        [j.id],
+      );
+      await assert.rejects(redeem(t));
+      console.log("Membership, suspension, restoration and expiry passed");
+    }
     await control(admin.id, j.id, "revoke");
     await assert.rejects(redeem(t));
     if (index === 0) {

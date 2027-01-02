@@ -98,6 +98,9 @@ async function processOne() {
         await identity(db, row.actor, true);
         const store = await liveStore(db, m.storeId);
         if (
+          (m.signing?.managed &&
+            (await resolveSigner(m.appId, m.package, db))?.certificate !==
+              m.signing.certificate) ||
           store.slug !== m.slug ||
           store.brand_revision !== m.brandingRevision ||
           !(
