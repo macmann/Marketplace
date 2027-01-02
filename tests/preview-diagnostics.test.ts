@@ -40,6 +40,10 @@ test("Subprocess, network and validation failures disclose only approved codes",
     "RESOURCES_FAILED",
     "ARTIFACT_INVALID",
     "PRIVATE_TRANSFER",
+    "PACKAGE_FAILED",
+    "NETWORK_FAILED",
+    "HTTP_REJECTED",
+    "INTEGRITY_REJECTED",
   ] as const) {
     await assert.rejects(
       step(code, () => {

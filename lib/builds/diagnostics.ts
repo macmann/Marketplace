@@ -22,6 +22,10 @@ const stages = {
   APK_SIGN: "signing",
   AAB_SIGN: "signing",
   ARTIFACT_INVALID: "verification",
+  PACKAGE_FAILED: "transfer",
+  NETWORK_FAILED: "transfer",
+  HTTP_REJECTED: "transfer",
+  INTEGRITY_REJECTED: "transfer",
   PRIVATE_TRANSFER: "transfer",
   RUNNER_FAILED: "runner",
 } as const;

@@ -63,3 +63,7 @@ export function proxy(request: NextRequest) {
     headers: { "Cache-Control": "private, no-store" },
   });
 }
+
+// Next clones proxy bodies up to 10 MiB. Only this route owns its host gate
+// and bounded stream. Keep descendants and similarly named routes covered.
+export const config = { matcher: ["/((?!api/studio/runner$).*)"] };
