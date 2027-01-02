@@ -11,6 +11,7 @@ export async function runnerIdentity(
   source: string,
   ref: string,
   getKey: JWTVerifyGetKey = keys,
+  claims?: { environment?: unknown },
 ) {
   z.uuid().parse(build);
   if (!["wl-07.1", "wl-07", "main"].includes(ref)) throw Error();
@@ -33,6 +34,7 @@ export async function runnerIdentity(
         ref
   )
     throw Error();
+  if (claims) claims.environment = p.environment;
   return z
     .string()
     .regex(/^[1-9]\d+$/)
@@ -56,12 +58,14 @@ export async function exchange(
   log.code = "BUILD_INVALID";
   const id = z.uuid().parse(req.headers.get("x-build"));
   log.code = "IDENTITY_INVALID";
+  const claims: { environment?: unknown } = {};
   const run = await runnerIdentity(
     req.headers.get("authorization")?.replace(/^Bearer /, "") ?? "",
     id,
     process.env.BUILD_COMMIT!,
     process.env.BUILD_REF!,
     getKey,
+    claims,
   );
   log.code = "DATABASE_FAILURE";
   const eligible = ` FROM android_builds b JOIN android_runs r ON r.build=b.id
@@ -101,6 +105,13 @@ export async function exchange(
     (!manifest.origin || manifest.origin !== process.env.APP_URL)
   )
     throw Error("Controller mismatch");
+  if (
+    manifest.signing?.managed
+      ? claims.environment !== "factory-preview" ||
+        process.env.FACTORY_ENABLED !== "true"
+      : claims.environment === "factory-preview"
+  )
+    return respond("IDENTITY_INVALID", 403);
   if (manifest.buildId !== id || sha(JSON.stringify(manifest)) !== row.digest)
     throw Error();
   if (

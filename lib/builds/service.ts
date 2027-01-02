@@ -1,4 +1,4 @@
-import { applicationSigner } from "./environment";
+import { resolveSigner } from "../factory/registry";
 import { monogram } from "./manifest";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -156,6 +156,10 @@ export async function buildCommand(
  WHERE p.app=$1 AND p.published IS NOT NULL`,
     app,
   );
+  const splash = studio
+    ? studio.splash
+    : (await rows("SELECT splash FROM factory_jobs WHERE app=$1", app))[0]
+        ?.splash;
   const artwork =
     (studio ? studio.launcher : asset.logo) ?? (await monogram(a.display_name));
   const [last] = await rows(
@@ -170,7 +174,7 @@ export async function buildCommand(
     app,
   );
   const source = process.env.BUILD_COMMIT!;
-  const pin = applicationSigner(app, a.identifier);
+  const pin = await resolveSigner(app, a.identifier, db);
   if (success?.manifest.signing && !pin) throw Error("Missing signing profile");
   if (
     pin &&
@@ -208,7 +212,7 @@ export async function buildCommand(
       outputs: proposal.outputs,
       icon: sha(artwork),
       ...(studio ? { background: studio.background } : {}),
-      ...(studio?.splash ? { splash: sha(studio.splash) } : {}),
+      ...(splash ? { splash: sha(splash) } : {}),
       primary: s.accent,
       secondary: proposal.secondary,
       locale: s.locale,
@@ -286,7 +290,7 @@ export async function buildCommand(
     sha(JSON.stringify(m)),
     fingerprint(m),
     artwork,
-    studio?.splash ?? null,
+    splash ?? null,
     backend,
     mode,
   );

@@ -18,7 +18,7 @@ const e = process.env,
   host = "staging.zaysine.online",
   path = "/api/studio/runner",
   repository = "macmann/Marketplace",
-  run = 1234567;
+  run = Number(e.FIXTURE_RUN || 1234567);
 function http(
   port: number,
   headers: Record<string, string>,
@@ -77,7 +77,7 @@ if (process.argv.includes("--compile")) {
 
     const bytes = init?.body as Uint8Array | undefined;
     if (bytes) headers["content-length"] = String(bytes.length);
-    if (bytes) {
+    if (bytes && !e.FACTORY_MODE) {
       const start = Date.now();
       assert.equal((await http(3213, headers, bytes)).status, 403);
       console.log("baseline signed PUT 403 ms", Date.now() - start);

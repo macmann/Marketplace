@@ -186,72 +186,82 @@ export function decide(
     await audit(null, "application." + next, id, { revision });
   });
 }
+type Work = Parameters<Parameters<typeof transaction>[1]>;
 export function publish(actor: string, id: string, revision: number) {
-  return transaction(actor, async (db, audit) => {
-    await identity(db, actor, true);
-    const [a] = (
-      await db.query(
-        "SELECT * FROM merchant_applications WHERE id=$1 AND reserved_until>now() FOR UPDATE",
-        [id],
-      )
-    ).rows;
-    ensure(
-      a &&
-        a.revision === revision &&
-        a.status === "APPROVED" &&
-        a.applicant &&
-        !a.store_id,
-      "stale",
-    );
-    const owner = await identity(db, a.applicant);
-    ensure(owner.phone_verified || owner.email_verified, "verify");
-    const p = profile.parse(a.profile);
-    await validate(db, p);
-    const slug = a.hostname.split(".")[0];
-    ensure(domain(slug) === a.hostname, "address");
-    const [s] = (
-      await db.query(
-        "INSERT INTO stores(slug,display_name,description,locale,accent,created_by,public_info,logo) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id",
-        [
-          slug,
-          p.name,
-          p.description,
-          p.locale,
-          p.primary,
-          actor,
-          split(p),
-          a.logo,
-        ],
-      )
-    ).rows;
-    await membership(db, s.id, actor, {
-      user: a.applicant,
-      role: "OWNER",
-      status: "ACTIVE",
-    });
+  return transaction(actor, (db, audit) =>
+    publishStore(actor, id, revision, db, audit),
+  );
+}
+export async function publishStore(
+  actor: string,
+  id: string,
+  revision: number,
+  db: Work[0],
+  audit: Work[1],
+) {
+  await identity(db, actor, true);
+  const [a] = (
     await db.query(
-      "UPDATE merchant_applications SET store_id=$2,reserved_until=NULL,revision=revision+1,updated_at=now() WHERE id=$1",
-      [id, s.id],
-    );
+      "SELECT * FROM merchant_applications WHERE id=$1 AND reserved_until>now() FOR UPDATE",
+      [id],
+    )
+  ).rows;
+  ensure(
+    a &&
+      a.revision === revision &&
+      a.status === "APPROVED" &&
+      a.applicant &&
+      !a.store_id,
+    "stale",
+  );
+  const owner = await identity(db, a.applicant);
+  ensure(owner.phone_verified || owner.email_verified, "verify");
+  const p = profile.parse(a.profile);
+  await validate(db, p);
+  const slug = a.hostname.split(".")[0];
+  ensure(domain(slug) === a.hostname, "address");
+  const [s] = (
     await db.query(
-      "INSERT INTO store_domains(store_id,hostname,active,is_primary,verified_at) VALUES($1,$2,true,true,now())",
-      [s.id, a.hostname],
-    );
-    await db.query(
-      "UPDATE stores SET status='ACTIVE',activated_at=now() WHERE id=$1",
-      [s.id],
-    );
-    await audit(s.id, "create", s.id);
-    await audit(s.id, "membership", a.applicant, {
-      role: "OWNER",
-      status: "ACTIVE",
-    });
-    await audit(s.id, "assign", a.hostname);
-    await audit(s.id, "published", id, {
-      revision,
-      owner: a.applicant,
-      hostname: a.hostname,
-    });
-    return s.id as string;
+      "INSERT INTO stores(slug,display_name,description,locale,accent,created_by,public_info,logo) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id",
+      [
+        slug,
+        p.name,
+        p.description,
+        p.locale,
+        p.primary,
+        actor,
+        split(p),
+        a.logo,
+      ],
+    )
+  ).rows;
+  await membership(db, s.id, actor, {
+    user: a.applicant,
+    role: "OWNER",
+    status: "ACTIVE",
   });
+  await db.query(
+    "UPDATE merchant_applications SET store_id=$2,reserved_until=NULL,revision=revision+1,updated_at=now() WHERE id=$1",
+    [id, s.id],
+  );
+  await db.query(
+    "INSERT INTO store_domains(store_id,hostname,active,is_primary,verified_at) VALUES($1,$2,true,true,now())",
+    [s.id, a.hostname],
+  );
+  await db.query(
+    "UPDATE stores SET status='ACTIVE',activated_at=now() WHERE id=$1",
+    [s.id],
+  );
+  await audit(s.id, "create", s.id);
+  await audit(s.id, "membership", a.applicant, {
+    role: "OWNER",
+    status: "ACTIVE",
+  });
+  await audit(s.id, "assign", a.hostname);
+  await audit(s.id, "published", id, {
+    revision,
+    owner: a.applicant,
+    hostname: a.hostname,
+  });
+  return s.id as string;
 }

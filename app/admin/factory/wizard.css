@@ -1,0 +1,98 @@
+.factory {
+  max-width: 980px;
+  margin: 32px auto;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.factoryGrid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 20px;
+}
+.factory section,
+.factory aside {
+  border: 1px solid #879e954d;
+  border-radius: 20px;
+  padding: 24px;
+  margin: 14px 0;
+}
+.factory .steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.92em;
+  margin-bottom: 16px;
+}
+.factory .steps strong {
+  opacity: 0.55;
+  padding-bottom: 8px;
+}
+.factory .steps [aria-current] {
+  opacity: 1;
+  border-bottom: 3px solid #1b9876;
+}
+.factory fieldset {
+  border: 0;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+.factory label {
+  display: block;
+  margin: 14px 0;
+}
+.factory input:not([type="checkbox"]),
+.factory select {
+  display: block;
+  padding: 10px;
+  border: 1px solid #899e97;
+  border-radius: 10px;
+  width: 100%;
+  height: auto;
+  margin-top: 6px;
+  color: inherit;
+  background: transparent;
+}
+.factory button {
+  padding: 10px 15px;
+  border-radius: 22px;
+  border: 1px solid #879e9577;
+  margin: 5px 6px 5px 0;
+  color: inherit;
+  cursor: pointer;
+  background: transparent;
+}
+.factory button:hover,
+.factory .go {
+  background: #11604d;
+  color: white;
+}
+.factory .mock {
+  border: 6px solid #162e2a;
+  border-radius: 30px;
+  text-align: center;
+  padding: 55px 10px;
+  min-height: 290px;
+}
+.factory .mock b {
+  font-size: 58px;
+}
+.factory img {
+  display: block;
+  margin: auto;
+  border-radius: 14px;
+  max-width: 100%;
+}
+@media (max-width: 680px) {
+  .factoryGrid {
+    display: block;
+  }
+  .factory section,
+  .factory aside {
+    padding: 15px;
+  }
+  .factory .mock {
+    min-height: 0;
+    padding: 15px;
+  }
+}

@@ -30,13 +30,17 @@ home = Path(os.getenv("ANDROID_USER_HOME", Path.home() / ".android"))
 expected = m.get("signing",{}).get("certificate") or os.getenv("BUILD_CERTIFICATE") or fingerprint(
     "-list", "-v", "-keystore", home / "debug.keystore",
     "-alias", "androiddebugkey", "-storepass", "android")
+unsigned = sys.argv[2:] == ["--unsigned"]
+if unsigned:
+    require(m["signing"]["managed"] and m["origin"], "Wrong signing mode")
 for kind in m["outputs"]:
     apk = kind == "APK"
     file = root / ("build/outputs/apk/custom/debug/app-custom-debug.apk" if apk
                    else "build/outputs/bundle/customDebug/app-custom-debug.aab")
     if apk:
-        signature = run(tools / "apksigner", "verify", "--print-certs", file)
-        require(re.findall(r"certificate SHA-256 digest: (\w+)", signature) == [expected], "APK certificate")
+        if not unsigned:
+            signature = run(tools / "apksigner", "verify", "--print-certs", file)
+            require(re.findall(r"certificate SHA-256 digest: (\w+)", signature) == [expected], "APK certificate")
         info = run(tools / "aapt", "dump", "badging", file)
         for field in [f"package: name='{m['installation']}' versionCode='{m['versionCode']}' versionName='{m['versionName']}'",
                       f"application-label:'{m['name']}'", "sdkVersion:'26'", "targetSdkVersion:'36'",
@@ -50,11 +54,15 @@ for kind in m["outputs"]:
         require(manifest.get("package") == m["installation"] and
                 manifest.get(android+"versionCode") == str(m["versionCode"]) and
                 manifest.get(android+"versionName") == m["versionName"], "Bundle identity")
-        result = run("jarsigner", "-verify", file)
-        require("jar verified." in result and "unsigned entries" not in result, "Bundle signature")
-        require(fingerprint("-printcert", "-jarfile", file) == expected, "Bundle certificate")
+        if not unsigned:
+            result = run("jarsigner", "-verify", file)
+            require("jar verified." in result and "unsigned entries" not in result, "Bundle signature")
+            require(fingerprint("-printcert", "-jarfile", file) == expected, "Bundle certificate")
     with ZipFile(file) as archive:
         names = archive.namelist()
+        require(sum(i.file_size for i in archive.infolist()) <= 500000000, "Expansion")
+        if unsigned:
+            require(not any(n.upper().startswith("META-INF/") and n.upper().endswith((".SF",".RSA",".EC",".DSA")) for n in names), "Unexpected signature")
         require(not archive.testzip() and len(set(names)) == len(names), "Archive")
         require(sum(n.endswith("/mark.png") for n in names) >= 5, "Icons")
         private_suffixes = (".jks", ".keystore", ".p12", ".pfx", ".pass", ".password", ".env", ".pem", ".key")

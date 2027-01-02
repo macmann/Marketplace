@@ -37,6 +37,9 @@ on:
         description: Development build UUID
         required: true
         default: ae94c166-4f18-4d1d-8476-54b1d03f10ec
+      factory:
+        description: Unsigned private preview for local signing
+        required: false
       preview_app:
         description: Protected preview application UUID (private main dispatch only)
         required: false
@@ -51,7 +54,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
-    environment: ${{ github.ref == 'refs/heads/main' && inputs.manifest == 'private' && inputs.preview_app && format('preview-{0}', inputs.preview_app) || 'disposable-build' }}
+    environment: ${{ github.ref == 'refs/heads/main' && inputs.manifest == 'private' && inputs.factory == 'unsigned' && 'factory-preview' || github.ref == 'refs/heads/main' && inputs.manifest == 'private' && inputs.preview_app && format('preview-{0}', inputs.preview_app) || 'disposable-build' }}
     runs-on: ubuntu-latest
     timeout-minutes: 48
     services:
@@ -112,6 +115,7 @@ jobs:
           node --import tsx --test tests/android.test.ts
       - run: node --import tsx scripts/android-ci.ts
         env:
+          FACTORY_MODE: ${{ inputs.factory }}
           PREVIEW_APP: ${{ inputs.preview_app }}
           PREVIEW_STORE: ${{ secrets.PREVIEW_STORE }}
           PREVIEW_PASSWORD: ${{ secrets.PREVIEW_PASSWORD }}

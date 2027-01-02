@@ -19,4 +19,4 @@ python3 -m venv "$RUNNER_TEMP/s3env"
 s3pid=$!
 trap 'kill "$s3pid"' EXIT
 curl -sS --retry 10 --retry-connrefused --cacert "$NODE_EXTRA_CA_CERTS" "$BUILD_ENDPOINT/" -o /dev/null
-node --import tsx scripts/transfer-fixture.ts
+if [[ "${FACTORY_TEST:-}" == yes ]]; then source scripts/factory-fixture.sh; else node --import tsx scripts/transfer-fixture.ts; fi
