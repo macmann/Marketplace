@@ -81,7 +81,7 @@ async function inspect(store: string, password: string) {
 }
 export async function checkVault() {
   const key = await root();
-  const rows = await query("SELECT * FROM factory_signers ORDER BY app");
+  const rows = await query<Binding & { sealed: Buffer; expires: Date }>("SELECT * FROM factory_signers ORDER BY app");
   for (const row of rows) {
     if (row.origin !== process.env.APP_URL) throw Error("Wrong environment");
     const data = open(key, row, row.sealed);
