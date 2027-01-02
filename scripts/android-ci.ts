@@ -28,7 +28,7 @@ for (const name of [
   "ACTIONS_ID_TOKEN_REQUEST_TOKEN",
 ])
   delete env[name];
-async function exchange(bytes?: Buffer) {
+async function exchange(bytes?: Buffer<ArrayBuffer>) {
   const origin = new URL(process.env.STUDIO_RUNNER_ORIGIN!);
   if (
     origin.protocol !== "https:" ||

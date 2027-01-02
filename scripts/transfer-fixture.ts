@@ -373,6 +373,7 @@ if (process.argv.includes("--compile")) {
     };
     try {
       const env: NodeJS.ProcessEnv = {
+        NODE_ENV: "production",
         GITHUB_SHA: e.BUILD_COMMIT,
         GITHUB_ACTIONS: "true",
         GITHUB_REF: "refs/heads/main",
