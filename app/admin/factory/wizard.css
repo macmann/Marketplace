@@ -96,3 +96,80 @@
     padding: 15px;
   }
 }
+.factory input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  vertical-align: middle;
+  margin: 0 8px 0 0;
+  accent-color: var(--green);
+}
+.factory input[type="color"] {
+  padding: 3px;
+  height: 44px;
+  cursor: pointer;
+}
+.factory a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.factory h1 {
+  margin: 16px 0 6px;
+}
+.factory h2 {
+  margin-top: 6px;
+}
+.factory section,
+.factory aside {
+  background: color-mix(in srgb, var(--paper) 93%, var(--ink));
+  min-width: 0;
+}
+.factory .factoryStatus {
+  display: inline-block;
+  font-weight: 650;
+  border-radius: 12px;
+  padding: 4px 10px;
+  background: color-mix(in srgb, var(--green) 12%, var(--paper));
+  margin: 0 10px 0 0;
+}
+.factory .factoryStatus[data-state="READY"] {
+  background: #d7efe5;
+  color: #145333;
+}
+.factory .factoryStatus[data-state="FAILED"] {
+  background: #fce0d4;
+  color: #882d14;
+}
+.factory .factoryMetric {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 10px;
+}
+.factory .factoryMetric p {
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.factory .mock {
+  background: #fffaf0;
+  box-shadow: 0 12px 24px #172e2914;
+  overflow: hidden;
+}
+.factory .mock hr {
+  border: 0;
+  height: 5px;
+  width: 50px;
+  border-radius: 4px;
+}
+.factory .mock h2 {
+  margin-bottom: 0;
+}
+.factory .mock small {
+  display: block;
+}
+.factory .factoryLink {
+  scroll-margin: 120px;
+}
+.factory fieldset[hidden] {
+  display: none;
+}

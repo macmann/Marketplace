@@ -14,7 +14,8 @@ import { renderBrand, inspectSource } from "./artwork";
 import { design, defaults, roles, transform, type Design } from "./design";
 import { query } from "../db";
 import { signing } from "../builds/signing";
-import { studioEnvironment, hosted, registered } from "../builds/environment";
+import { resolveSigner } from "../factory/registry";
+import { studioEnvironment, hosted } from "../builds/environment";
 import type { PoolClient } from "pg";
 
 export class StudioError extends Error {}
@@ -627,7 +628,7 @@ export async function studio(actor: string, input: unknown, file?: File) {
       if (hosted()) {
         const pkg = "online.zaysine.shops." + p.slug;
         try {
-          registered(app, pkg, "MERCHANT_PREVIEW");
+          await resolveSigner(app, pkg, db);
         } catch {
           await db.query("ROLLBACK TO SAVEPOINT preview");
           return {

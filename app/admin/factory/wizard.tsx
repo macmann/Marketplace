@@ -52,6 +52,38 @@ export default function Wizard({ my, root }: { my: boolean; root: string }) {
     mall: false,
     pickup: true,
   });
+  const statuses: Record<string, string> = {
+    INVITED: t("Waiting for verified owner", "ပိုင်ရှင်လက်ခံရန် စောင့်နေသည်"),
+    APPLICATION: t("Creating app", "အက်ပ်ဖန်တီးနေသည်"),
+    SIGNING: t("Preparing signature", "လက်မှတ် ပြင်ဆင်နေသည်"),
+    REQUEST: t("Requesting build", "တည်ဆောက်ရန် တောင်းနေသည်"),
+    BUILDING: t("Building", "တည်ဆောက်နေသည်"),
+    READY: t("Applications ready", "အက်ပ်များ အဆင်သင့်"),
+    PARTIALLY_READY: t("Customer app ready", "ဝယ်သူအက်ပ် အဆင်သင့်"),
+    FAILED: t("Needs attention", "ပြင်ဆင်ရန် လိုသည်"),
+    CANCELLED: t("Cancelled", "ပယ်ဖျက်ပြီး"),
+    QUEUED: t("Queued", "စောင့်ဆိုင်းနေသည်"),
+    RUNNING: t("Compiling", "တည်ဆောက်နေသည်"),
+    VERIFYING: t("Checking signature", "လက်မှတ် စစ်နေသည်"),
+    UPLOADING: t("Storing privately", "သီးသန့် သိမ်းနေသည်"),
+    SUSPENDED: t("Suspended", "ဆိုင်းငံ့ထားသည်"),
+    ARCHIVED: t("Archived", "သိမ်းဆည်းပြီး"),
+  };
+  const metrics: Record<string, string> = {
+    merchants: t("Shops", "ဆိုင်များ"),
+    ready: t("Ready", "အဆင်သင့်"),
+    pending: t("Invitations", "ဖိတ်စာများ"),
+    failed: t("Failed", "မအောင်မြင်"),
+    processing: t("In progress", "ဆောင်ရွက်နေသည်"),
+    seconds: t("Average onboarding (s)", "ပျမ်းမျှ ကြာချိန် (စက္ကန့်)"),
+    build_seconds: t("Average build (s)", "တည်ဆောက်ချိန် (စက္ကန့်)"),
+    blocked: t("Suspended keys", "ပိတ်ထားသော လက်မှတ်များ"),
+    queued: t("Queued builds", "တန်းစီနေသည်"),
+    running: t("Running builds", "တည်ဆောက်နေသည်"),
+    signed: t("Active keys", "လက်မှတ်များ"),
+    customer: t("Customer downloads", "ဝယ်သူ ဒေါင်းလုဒ်"),
+    merchant: t("Merchant downloads", "ဆိုင်ရှင် ဒေါင်းလုဒ်"),
+  };
   const titles = [
     t("Business", "လုပ်ငန်း"),
     t("Brand", "အမှတ်တံဆိပ်"),
@@ -129,6 +161,11 @@ export default function Wizard({ my, root }: { my: boolean; root: string }) {
       const result = await r.json();
       if (result.link) {
         setLink(result.link);
+        requestAnimationFrame(() =>
+          document
+            .querySelector(".factoryLink")
+            ?.scrollIntoView({ block: "center" }),
+        );
         if (["MERCHANT", "CUSTOMER"].includes(action))
           setQr(await QRCode.toDataURL(result.link, { width: 240 }));
       }
@@ -157,6 +194,12 @@ export default function Wizard({ my, root }: { my: boolean; root: string }) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
+  useEffect(
+    () => () => {
+      if (preview) URL.revokeObjectURL(preview);
+    },
+    [preview],
+  );
   return (
     <main className="factory">
       <a href="/admin/app-studio">← App Studio</a>
@@ -291,6 +334,20 @@ export default function Wizard({ my, root }: { my: boolean; root: string }) {
                   {spec.email} · {spec.category} · {spec.locale} ·{" "}
                   {spec.template}
                 </p>
+                {!spec.existing && (
+                  <p>
+                    {spec.pickup
+                      ? t("Cash at pickup", "ဆိုင်တွင်ငွေချေ")
+                      : t(
+                          "Free delivery · cash on delivery",
+                          "အခမဲ့ပို့၍ ငွေချေ",
+                        )}{" "}
+                    ·{" "}
+                    {spec.mall
+                      ? t("Marketplace enabled", "ဈေးကွက်ပါဝင်သည်")
+                      : t("Store only", "ဆိုင်အတွက်သာ")}
+                  </p>
+                )}
                 <p>
                   {spec.slug}.{root}
                   <br />
@@ -331,7 +388,11 @@ export default function Wizard({ my, root }: { my: boolean; root: string }) {
               <b style={{ color: spec.primary }}>{spec.name[0] || "Z"}</b>
             )}
             <h2>{spec.display || spec.name || "ZaySine"}</h2>
-            {spec.template}
+            <hr style={{ background: spec.primary }} />
+            <small>
+              {spec.slug || "shop"}.{root}
+            </small>
+            {spec.template.split(".")[0]}
           </div>
           {data?.stats.build_seconds && (
             <p>
@@ -355,7 +416,7 @@ export default function Wizard({ my, root }: { my: boolean; root: string }) {
         </p>
       )}
       {link && (
-        <section aria-live="polite">
+        <section className="factoryLink" aria-live="polite">
           <h2>{caption}</h2>
           <p>
             {qr
@@ -396,11 +457,27 @@ export default function Wizard({ my, root }: { my: boolean; root: string }) {
               {j.name} · {j.slug}
             </h2>
             <p>
-              {j.store_status} {j.state} {j.progress}{" "}
-              {j.version && "v" + j.version} {j.failure} {j.reason}
+              <span className="factoryStatus" data-state={j.state}>
+                {statuses[j.state]}
+              </span>
+              {statuses[j.store_status]}{" "}
+              {j.state === "BUILDING" && statuses[j.progress]}{" "}
+              {j.version && "v" + j.version}
+              {j.failure && (
+                <span>
+                  {statuses[j.failure]} ·{" "}
+                  {j.reason ||
+                    t(
+                      "Check the shop, signer and build limits before retrying.",
+                      "ဆိုင်နှင့် လက်မှတ် အခြေအနေ စစ်ပြီး ပြန်ကြိုးစားပါ။",
+                    )}
+                </span>
+              )}
             </p>
             {j.state === "INVITED" &&
               button("invite", t("Replace invitation", "ဖိတ်စာအသစ်"))}
+            {j.state === "CANCELLED" &&
+              button("retry", t("Resume", "ပြန်စရန်"))}
             {j.state === "FAILED" &&
               button("retry", t("Retry failed step", "ပြန်ကြိုးစားရန်"))}
             {j.state === "PARTIALLY_READY" && (
@@ -455,20 +532,24 @@ export default function Wizard({ my, root }: { my: boolean; root: string }) {
                 "ဒေါင်းလုဒ် · ဝယ်သူ / ဆိုင်ရှင်",
               )}{" "}
               {j.customer_downloads} / {j.merchant_downloads} ·{" "}
-              {j.authenticated ? "Merchant session · " : ""}
-              {j.product ? "Published · " : ""}
-              {j.orders ? "Orders" : ""}
+              {j.authenticated
+                ? t("Merchant signed in · ", "ဆိုင်ရှင် ဝင်ထားသည် · ")
+                : ""}
+              {j.product ? t("Published · ", "ထုတ်ဝေပြီး · ") : ""}
+              {j.orders ? t("Orders", "အော်ဒါများ") : ""}
             </small>
           </section>
         );
       })}
       <details>
         <summary>{t("Operations", "လုပ်ငန်းအခြေအနေ")}</summary>
-        {Object.entries(data?.stats || {}).map(([k, v]) => (
-          <p key={k}>
-            {k} · {v ?? "—"}
-          </p>
-        ))}
+        <div className="factoryMetric">
+          {Object.entries(data?.stats || {}).map(([k, v]) => (
+            <p key={k}>
+              {metrics[k] || k} · {v ?? "—"}
+            </p>
+          ))}
+        </div>
       </details>
     </main>
   );

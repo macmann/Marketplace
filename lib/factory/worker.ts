@@ -14,6 +14,14 @@ export async function advance() {
   )
     return;
   studioEnvironment();
+  if (
+    (
+      await query(
+        "SELECT pause_builds FROM operations_policy ORDER BY revision DESC LIMIT 1",
+      )
+    )[0]?.pause_builds
+  )
+    return false;
   const [job] =
     await query(`UPDATE factory_jobs SET lease=gen_random_uuid(),until_at=now()+interval '3 minutes'
  WHERE id=(SELECT j.id FROM factory_jobs j LEFT JOIN merchant_applications m ON m.id=j.id LEFT JOIN android_builds b ON b.id=j.build
@@ -181,13 +189,14 @@ export async function advance() {
               .length,
           );
           await rows(
-            "INSERT INTO factory_signers(app,store,package,origin,certificate,sealed) VALUES($1,$2,$3,$4,$5,$6)",
+            "INSERT INTO factory_signers(app,store,package,origin,certificate,sealed,expires) VALUES($1,$2,$3,$4,$5,$6,$7)",
             app,
             store,
             pkg,
             process.env.APP_URL,
             key.certificate,
             key.sealed,
+            key.expires,
           );
           await audit(store, "preview.register", app, {
             certificate: key.certificate,
@@ -201,7 +210,13 @@ export async function advance() {
             action: "request",
             app,
             key: job.request_key,
-            versionName: "1.0.0",
+            versionName:
+              (
+                await rows(
+                  "SELECT manifest->>'versionName' AS name FROM android_builds WHERE app=$1 ORDER BY version DESC LIMIT 1",
+                  app,
+                )
+              )[0]?.name ?? "1.0.0",
             outputs: ["APK", "AAB"],
             secondary: spec.secondary,
           },

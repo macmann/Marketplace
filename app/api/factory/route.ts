@@ -33,6 +33,10 @@ export async function GET(req: Request) {
  round(avg(extract(epoch from ready-created))) seconds,
  (SELECT count(*) FROM android_builds WHERE status='QUEUED') queued,
  (SELECT round(avg(extract(epoch from updated-created))) FROM android_builds WHERE status='SUCCEEDED') build_seconds,
+ (SELECT count(*) FROM android_builds WHERE status in ('RUNNING','VERIFYING','UPLOADING')) running,
+ (SELECT count(*) FROM factory_signers WHERE NOT suspended) signed,
+ (SELECT count(*) FROM factory_events WHERE action='CUSTOMER_DOWNLOAD') customer,
+ (SELECT count(*) FROM factory_events WHERE action='MERCHANT_DOWNLOAD') merchant,
  (SELECT count(*) FROM factory_signers WHERE suspended) blocked FROM factory_jobs`);
   const versions = await query(
     "select version,status,minimum from merchant_releases where origin=$1 order by version desc limit 10",

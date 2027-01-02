@@ -141,6 +141,29 @@ export async function control(actor: string, key: string, action: string) {
           .parse(action),
       id,
     );
+    if (action === "retry" && j.state === "CANCELLED") {
+      if (!j.store)
+        ensure(
+          (
+            await exec(
+              "UPDATE merchant_applications SET status='SUBMITTED',reserved_until=now()+interval '7 days' WHERE id=$1 AND status='WITHDRAWN'",
+            )
+          ).rowCount,
+        );
+      await exec(
+        "UPDATE factory_jobs SET state=CASE WHEN store IS NULL THEN 'INVITED' WHEN app IS NULL THEN 'APPLICATION' ELSE 'SIGNING' END,failure=null,build=null,request_key=gen_random_uuid(),updated=now() WHERE id=$1",
+      );
+      if (
+        !j.store &&
+        !(
+          await exec(
+            "SELECT FROM merchant_applications WHERE id=$1 AND applicant IS NOT NULL",
+          )
+        ).rowCount
+      )
+        return { link: await invitation(db, actor, id, j.spec.email) };
+      return {};
+    }
     if (action === "invite" || action === "revoke" || action === "cancel") {
       if (!j.spec.existing)
         await exec(

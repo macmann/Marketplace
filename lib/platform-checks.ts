@@ -70,7 +70,7 @@ export function issues(e: Environment = process.env) {
     problems.push("BUILD_BUCKET / credentials / endpoint");
   if (
     on("STUDIO_HOSTED") &&
-    (!e.ANDROID_SIGNERS ||
+    ((!e.ANDROID_SIGNERS && !on("FACTORY_ENABLED")) ||
       e.BUILD_REF !== "main" ||
       e.BUILD_STORAGE !== "s3" ||
       e.BUILD_PROVIDER !== "github" ||

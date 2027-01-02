@@ -111,6 +111,10 @@ export async function release(id: string) {
     "SELECT id,version,status,created,updated,extract(epoch from updated-created)::int duration_seconds FROM android_builds WHERE app=$1 ORDER BY version DESC LIMIT 20",
     [id],
   );
+  const [managed] = await query(
+    "SELECT origin,package,suspended,expires FROM factory_signers WHERE app=$1",
+    [id],
+  );
   const profiles = [
     "MERCHANT_PREVIEW",
     "DIRECT_DISTRIBUTION_RELEASE",
@@ -118,6 +122,17 @@ export async function release(id: string) {
     "PLAY_APP_SIGNING_REFERENCE",
   ].map((profile) => {
     try {
+      if (managed && profile === "MERCHANT_PREVIEW")
+        return {
+          profile,
+          expires: managed.expires,
+          registered:
+            managed.expires.getTime() > Date.now() &&
+            !managed.suspended &&
+            managed.package === row.identifier &&
+            managed.origin === process.env.APP_URL &&
+            process.env.FACTORY_ENABLED === "true",
+        };
       const p = registered(
         id,
         row.identifier,

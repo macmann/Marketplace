@@ -101,6 +101,7 @@ export async function browserFixture(
   const admin = await session(actor),
     owner = await session(buyer);
   async function shot(page: Page, name: string) {
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await page.screenshot({
       path: directory + "/" + name + ".png",
       fullPage: true,

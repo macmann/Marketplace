@@ -13,7 +13,7 @@ import { spawn } from "node:child_process";
 import assert from "node:assert/strict";
 import { generateKeyPair, exportJWK, SignJWT } from "jose";
 import { setTimeout as delay } from "node:timers/promises";
-import { rotate } from "../lib/factory/vault";
+import { rotate, checkVault } from "../lib/factory/vault";
 const e = process.env;
 assert(
   e.GITHUB_ACTIONS === "true" &&
@@ -277,12 +277,16 @@ try {
       await administer(admin.id, { action: "SUSPENDED", slug });
       await assert.rejects(redeem(t));
       await administer(admin.id, { action: "ACTIVE", slug });
-      await redeem(t);
+      await assert.rejects(redeem(t));
+      const renewed = (await control(admin.id, j.id, "CUSTOMER")).link!.split(
+        "#",
+      )[1];
+      await redeem(renewed);
       await query(
         "UPDATE factory_grants SET expires=now()-interval '1 second' WHERE job=$1",
         [j.id],
       );
-      await assert.rejects(redeem(t));
+      await assert.rejects(redeem(renewed));
       console.log("Membership, suspension, restoration and expiry passed");
     }
     await control(admin.id, j.id, "revoke");
@@ -297,7 +301,9 @@ try {
     if (index === 2) {
       await writeFile(tmp + "/other", randomBytes(32), { mode: 0o600 });
       await rotate(tmp + "/other");
+      await assert.rejects(checkVault());
       e.FACTORY_KEY_FILE = tmp + "/other";
+      assert.equal(await checkVault(), 3);
     }
   }
 } finally {

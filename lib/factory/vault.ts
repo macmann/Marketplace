@@ -1,5 +1,10 @@
 // Verifier process only. No imports from web routes.
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import {
+  X509Certificate,
+  createCipheriv,
+  createDecipheriv,
+  randomBytes,
+} from "node:crypto";
 import { mkdtemp, readFile, writeFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { query, pool } from "../db";
@@ -63,14 +68,39 @@ const args = (store: string, password: string) => [
   "-storepass:file",
   password,
 ];
-async function pin(store: string, password: string) {
-  return sha(
-    (
-      await run("keytool", ["-exportcert", ...args(store, password)], {
-        encoding: "buffer",
-      })
-    ).stdout,
+async function inspect(store: string, password: string) {
+  const { stdout } = await run(
+    "keytool",
+    ["-exportcert", ...args(store, password)],
+    { encoding: "buffer" },
   );
+  return {
+    certificate: sha(stdout),
+    expires: new Date(new X509Certificate(stdout).validTo),
+  };
+}
+export async function checkVault() {
+  const key = await root();
+  const rows = await query("SELECT * FROM factory_signers ORDER BY app");
+  for (const row of rows) {
+    if (row.origin !== process.env.APP_URL) throw Error("Wrong environment");
+    const data = open(key, row, row.sealed);
+    try {
+      await temporary(async (store, password) => {
+        await writeFile(password, data.subarray(0, 64), { mode: 0o600 });
+        await writeFile(store, data.subarray(64), { mode: 0o600 });
+        const pin = await inspect(store, password);
+        if (
+          pin.certificate !== row.certificate ||
+          pin.expires.getTime() !== row.expires.getTime()
+        )
+          throw Error("Wrong signer");
+      });
+    } finally {
+      data.fill(0);
+    }
+  }
+  return rows.length;
 }
 export async function generateKey(binding: Omit<Binding, "certificate">) {
   const key = await root();
@@ -93,9 +123,10 @@ export async function generateKey(binding: Omit<Binding, "certificate">) {
       ],
       { timeout: 60000 },
     );
-    const certificate = await pin(store, password);
+    const { certificate, expires } = await inspect(store, password);
     return {
       certificate,
+      expires,
       sealed: seal(
         key,
         { ...binding, certificate },
@@ -120,7 +151,7 @@ export async function signPreview(m: Manifest, dir: string) {
  JOIN android_runs r ON r.build=b.id JOIN studio_runner_results x ON x.build=b.id
  JOIN mobile_applications a ON a.id=k.app AND a.store_id=k.store AND a.identifier=k.package
  JOIN stores s ON s.id=k.store
- WHERE k.app=$1 AND k.store=$2 AND k.certificate=$3 AND k.origin=$4 AND k.package=$5 AND NOT k.suspended AND b.id=$6 AND b.digest=$7
+ WHERE k.app=$1 AND k.store=$2 AND k.certificate=$3 AND k.origin=$4 AND k.package=$5 AND NOT k.suspended AND k.expires>now() AND b.id=$6 AND b.digest=$7
  AND b.status='VERIFYING' AND b.provider='github' AND b.dispatch_mode='private' AND s.status='ACTIVE' AND a.status='ACTIVE' AND NOT a.maintenance`,
     [
       m.appId,
@@ -148,7 +179,9 @@ export async function signPreview(m: Manifest, dir: string) {
     await temporary(async (store, password) => {
       await writeFile(password, bytes.subarray(0, 64), { mode: 0o600 });
       await writeFile(store, bytes.subarray(64), { mode: 0o600 });
-      if ((await pin(store, password)) !== m.signing!.certificate)
+      if (
+        (await inspect(store, password)).certificate !== m.signing!.certificate
+      )
         throw Error("Pin");
       if (m.outputs.includes("APK"))
         await run(

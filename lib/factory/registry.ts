@@ -10,12 +10,13 @@ export async function resolveSigner(
     const {
       rows: [row],
     } = await db.query(
-      "SELECT package,origin,certificate,suspended FROM factory_signers WHERE app=$1",
+      "SELECT package,origin,certificate,suspended,expires<=now() expired FROM factory_signers WHERE app=$1",
       [app],
     );
     if (row) {
       if (
         row.suspended ||
+        row.expired ||
         row.package !== pkg ||
         row.origin !== process.env.APP_URL ||
         process.env.FACTORY_ENABLED !== "true"
