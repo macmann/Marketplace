@@ -204,6 +204,10 @@ export async function advance() {
         }
         state = "REQUEST";
       } else if (job.state === "REQUEST") {
+        const [design] = await rows(
+          "SELECT published FROM studio_projects WHERE app=$1",
+          app,
+        );
         const result = await buildCommand(
           actor,
           {
@@ -211,14 +215,16 @@ export async function advance() {
             app,
             key: job.request_key,
             versionName:
+              design?.published?.versionName ??
               (
                 await rows(
                   "SELECT manifest->>'versionName' AS name FROM android_builds WHERE app=$1 ORDER BY version DESC LIMIT 1",
                   app,
                 )
-              )[0]?.name ?? "1.0.0",
+              )[0]?.name ??
+              "1.0.0",
             outputs: ["APK", "AAB"],
-            secondary: spec.secondary,
+            secondary: design?.published?.secondary ?? spec.secondary,
           },
           db,
           audit,

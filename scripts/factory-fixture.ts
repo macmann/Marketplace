@@ -1,3 +1,4 @@
+import { studio } from "../lib/studio/service";
 import { administer } from "../lib/commerce/stores";
 import { browserFixture } from "./factory-browser";
 import { query, pool } from "../lib/db";
@@ -140,6 +141,44 @@ try {
       const [j] = await query("SELECT id FROM factory_jobs WHERE slug=$1", [
         slug,
       ]);
+      const [shop] = await query(
+        "SELECT store,app FROM factory_jobs WHERE id=$1",
+        [j.id],
+      );
+      await studio(admin.id, { action: "start", store: shop.store });
+      const [project] = await query(
+        "SELECT id,design,revision FROM studio_projects WHERE app=$1",
+        [shop.app],
+      );
+      const edit = async (patch: object, expected: string) => {
+        Object.assign(project.design, patch);
+        const base = { id: project.id, revision: project.revision };
+        await studio(admin.id, {
+          ...base,
+          action: "save",
+          step: 3,
+          design: project.design,
+        });
+        base.revision = ++project.revision;
+        const plan = await studio(admin.id, {
+          ...base,
+          action: "plan",
+          outputs: ["APK", "AAB"],
+        });
+        assert.equal(Reflect.get(plan as object, "action"), expected);
+        await studio(admin.id, { ...base, action: "publish" });
+      };
+      await edit({ secondary: "#e4f2ef" }, "PUBLISH_CONFIGURATION");
+      assert.equal(
+        (await query("SELECT id FROM android_builds WHERE app=$1", [shop.app]))
+          .length,
+        1,
+      );
+      assert(project.design.launcher);
+      await edit({ launcher: null }, "REBUILD_REQUIRED");
+      console.log(
+        "Published runtime colour, then requested replacement monogram launcher",
+      );
       await control(admin.id, j.id, "rebuild");
     } else if (index === 0) {
       browser = await browserFixture(admin.id, buyer.id, out);

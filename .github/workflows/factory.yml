@@ -99,3 +99,12 @@ jobs:
       - run: |
           npm ci
           FACTORY_TEST=load bash scripts/transfer-fixture.sh
+      - name: Restore encrypted signing records in a separate database
+        env:
+          PG_SERVICE: ${{ job.services.postgres.id }}
+        run: |
+          docker exec "$PG_SERVICE" createdb -U postgres factory_restore
+          docker exec "$PG_SERVICE" pg_dump -U postgres -Fc zaysine_staging | docker exec -i "$PG_SERVICE" pg_restore -U postgres --exit-on-error -d factory_restore
+          export DATABASE_URL=postgres://postgres@127.0.0.1:5494/factory_restore
+          export APP_URL=https://staging.zaysine.online FACTORY_KEY_FILE="$RUNNER_TEMP/load-key"
+          node --import tsx scripts/factory-check.ts | grep -Fx 'Restorable preview identities 100'
