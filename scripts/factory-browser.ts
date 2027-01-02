@@ -42,6 +42,24 @@ export async function browserFixture(
         httpOnly: true,
       },
     ]);
+    // CDP request interception can omit disk-backed file parts. Serialize the
+    // browser's own multipart body before relaying it to the loopback server.
+    await ctx.addInitScript(() => {
+      const send = window.fetch.bind(window);
+      window.fetch = async (target, init) => {
+        if (init?.body instanceof FormData) {
+          const wire = new Response(init.body);
+          const headers = new Headers(init.headers);
+          headers.set("Content-Type", wire.headers.get("Content-Type")!);
+          return send(target, {
+            ...init,
+            headers,
+            body: await wire.arrayBuffer(),
+          });
+        }
+        return send(target, init);
+      };
+    });
     await ctx.route("**/*", async (route) => {
       const r = route.request(),
         u = new URL(r.url());

@@ -58,7 +58,9 @@ export async function GET(req: Request) {
   );
 }
 async function image(file: FormDataEntryValue | null) {
-  if (!(file instanceof File) || !file.size) return;
+  if (file === null || file === "") return;
+  ensure(typeof file !== "string");
+  if (!file.name && !file.size) return;
   const data = await logo(file);
   const meta = await sharp(data).metadata();
   ensure(Math.min(meta.width, meta.height) >= 96);

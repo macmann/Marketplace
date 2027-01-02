@@ -1,3 +1,4 @@
+import { initialTransform } from "../lib/studio/design";
 import { studio } from "../lib/studio/service";
 import { administer } from "../lib/commerce/stores";
 import { browserFixture } from "./factory-browser";
@@ -175,9 +176,18 @@ try {
         1,
       );
       assert(project.design.launcher);
-      await edit({ launcher: null }, "REBUILD_REQUIRED");
+      const artwork = await studio(admin.id, {
+        action: "derive",
+        id: project.id,
+        revision: project.revision,
+        source: project.design.launcher,
+        edit: { ...initialTransform, padding: 22, background: "#136652" },
+      });
+      const launcher = Reflect.get(artwork as object, "launcher");
+      assert(launcher && launcher !== project.design.launcher);
+      await edit({ launcher }, "REBUILD_REQUIRED");
       console.log(
-        "Published runtime colour, then requested replacement monogram launcher",
+        "Published runtime colour, then requested replacement Studio launcher",
       );
       await control(admin.id, j.id, "rebuild");
     } else if (index === 0) {
@@ -190,6 +200,19 @@ try {
       [slug],
     );
     assert.equal(j.state, "BUILDING", j.failure);
+    if (index === 0 || index === 3) {
+      const [art] = await query(
+        "SELECT j.logo,b.asset FROM factory_jobs j JOIN android_builds b ON b.id=j.build WHERE j.id=$1",
+        [j.id],
+      );
+      assert(art.logo?.length, "Browser logo was not persisted");
+      assert.equal(sha(art.logo) === sha(art.asset), index === 0);
+      console.log(
+        index === 0
+          ? "Initial launcher matches uploaded logo"
+          : "Update contains a distinct launcher",
+      );
+    }
     const id = j.build,
       run = 1234 + attempt;
     await query("UPDATE android_builds SET status='RUNNING' WHERE id=$1", [id]);
